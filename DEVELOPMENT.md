@@ -4,8 +4,8 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Current priorities
 
-1. Prevent the bridge mantle bypass (#3).
-2. Test saved class and settings integrity and accessibility at low resolutions.
+1. Test saved class and settings integrity.
+2. Improve accessibility at low resolutions.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -42,6 +42,12 @@ Rounds now resolve sooner, center-mass hits count, and the light and objective m
 
 ## 5 · Squad rally
 
-On `codex/squad-rally`, press T on open ground to send up to two allies to separate positions near you. The order lasts 14 seconds or until cancelled. Friends still fight and revive, carriers disengage and planting clears the order. The minimap rings, arrival count and blue timeout bar show progress.
+In [PR #8](https://github.com/jvanschaack/dustline/pull/8), press T on open ground to send up to two allies to separate positions near you. The order lasts 14 seconds or until cancelled. Friends still fight and revive, carriers disengage and planting clears the order. The minimap rings, arrival count and blue timeout bar show progress.
 
 An independent check saw both allies arrive on 15 spawn calls across both sides and modes. Fixed a window sill case discovered during review. Node and browser checks cover input spam, arrivals, cancellation, expiry, solo play, caller death and EMP priorities. [Before](docs/rally/rally000.jpg) · [After](docs/rally/rally045.jpg) · [Four-second bridge maneuver](docs/rally/rally.webm). This is an automated staged encounter rendered at 15 simulation frames per second, without audio.
+
+## 6 · Mantle clearance
+
+On `codex/mantle-clearance`, the player lifts first and then moves over a ledge. The full body must clear the route, including any ceiling. Tested all stances, both bridges, spawn crates and low beams. A seeded Chromium sweep of 178,140 jumps sampled 40 points per accepted climb. The baseline found 1,142 clips in 8,297 climbs. The new path had none in 8,130 climbs. All 16 targeted scenarios, 19 Node tests and the lighting, access and rally suites passed.
+
+Automated W and Space from the same position on the west bank previously took the player through the wall onto the road. Now the player stays on the bank. [Before](docs/mantle/before-bridge.jpg) · [After](docs/mantle/after-bridge.jpg).

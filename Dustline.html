@@ -422,7 +422,14 @@ function moving(a,v,h){
 }
 function movement(a,v,speed){
  let p=a.p;
- if(a.mantle){let m=a.mantle,f=clamp((now-m.start)/m.time,0,1);p.lerpVectors(m.from,m.to,f);p.y=mix(m.from.y,m.to.y,Math.min(1,f*2))+.21*Math.sin(pi*f);if(f>=1)a.mantle=null;return}
+ if(a.mantle){
+ let m=a.mantle,f=clamp((now-m.start)/m.time,0,1);
+ // Lift clear of the lip before moving across, even when pressed against it.
+ p.lerpVectors(m.from,m.to,T.MathUtils.smoothstep(f,.5,1));
+ p.y=mix(m.from.y,m.to.y,T.MathUtils.smoothstep(f,0,.5))+m.arc*Math.sin(pi*f);
+ if(f>=1){p.copy(m.to);a.mantle=null}
+ return
+ }
  let h=C.height[a.stance];if(h<a.h||clear(p.x,p.y,p.z,h))a.h=mix(a.h,h,Math.min(1,dt*16));
  a.move.lerp(v.multiplyScalar(speed),Math.min(1,dt*(a.grounded?19:6)));let step=a.move.clone().multiplyScalar(dt),old=p.clone();
  if(!moving(a,step,a.h)){moving(a,V(step.x,0,0),a.h);moving(a,V(0,0,step.z),a.h)}
@@ -432,10 +439,25 @@ function movement(a,v,speed){
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,a.h))a.vy=0;else p.y=next}
  if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||'grass';sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
 }
+function mantleClear(from,to,h){
+ // Sweep the full standing, crouched or prone body up and then over the ledge.
+ if(!clear(from.x,from.y,from.z,to.y-from.y+h))return false;
+ let top=V(from.x,to.y,from.z),step=to.clone().sub(top),r=C.radius;
+ for(let b of solids){
+ if(b.y1<=to.y+.002||b.y0>=to.y+h-.005)continue;
+ if(slab(top,step,b.x0-r,b.y0-h+.005,b.z0-r,b.x1+r,b.y1-.002,b.z1+r)<=1)return false
+ }
+ return true
+}
 function jump(){
  if(!me.grounded||me.mantle)return;
  for(let u=.39;u<1.35;u+=.19){let q=me.p.clone().addScaledVector(dir(me.yaw),u),y=floorAt(q.x,q.z,me.p.y+C.mantle-C.step,.1);
- if(y>me.p.y+.34&&y<=me.p.y+C.mantle&&clear(q.x,y,q.z,me.h)&&clear(me.p.x,y,me.p.z,me.h)){q.y=y;me.mantle={from:me.p.clone(),to:q,start:now,time:me.kit.p===0?.26:.41};return}}
+ if(y<=me.p.y+C.step||y>me.p.y+C.mantle)continue;
+ q.y=y;
+ if(!mantleClear(me.p,q,me.h))continue;
+ let arc=mantleClear(me.p,q,me.h+.21)?.21:0;
+ me.mantle={from:me.p.clone(),to:q,start:now,time:me.kit.p===0?.26:.41,arc};return
+ }
  me.vy=C.jump;me.grounded=false
 }
 function control(){
