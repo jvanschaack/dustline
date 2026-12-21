@@ -594,7 +594,14 @@ function interact(a){
  if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
  else if(name==='Capture'){target.taken=true;dynamic.remove(target.o);let j=Math.floor(rand()*4);a.awards.push(j);if(a===me){if(!a.kit.s.includes(j))a.bonus=j;announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')}}
  else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
- else{if(name==='Defuse'){a.defuses++;a.score+=150;emp.planted=false;if(now>=ends)result(-1,'Time expired')}emp.carrier=a;announce(a.name+' has the EMP')}
+ else{
+ if(name==='Defuse'){
+ a.defuses++;a.score+=150;emp.planted=false;
+ if(!standing(emp.team))result(a.team,'EMP defused');
+ else if(now>=ends)result(-1,'Time expired')
+ }
+ emp.carrier=a;if(phase==='live')announce(a.name+' has the EMP')
+ }
  a.action=null
  }
  return true
@@ -622,6 +629,7 @@ function finish(){
 function result(t,reason){
  if(phase!=='live')return;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
 }
+function standing(team){return units.some(a=>a.team===team&&!a.dead)}
 function roundLogic(){
  if(phase==='warm'&&now>=ends){phase='live';ends=now+C.round;announce('Secure the EMP')}
  if(phase==='result'&&now>=ends){if(Math.max(...score)>=C.wins)finish();else newRound();return}
@@ -630,8 +638,14 @@ function roundLogic(){
  if(emp.planted){
  let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.beep=now+clamp(left/22,.17,.92)}
  if(left<=0){explosion(emp.p,12);result(emp.team,'EMP detonated');return}
- }else if(now>=ends){result(-1,'Time expired');return}
- for(let t of [0,1])if(!units.some(a=>a.team===t&&(!a.dead||a.down))){result(1-t,'Elimination');return}
+ // The device stays dangerous even if the last attacker falls.
+ if(!standing(1-emp.team))result(emp.team,'Site secured');
+ return
+ }
+ let blueUp=standing(0),redUp=standing(1);
+ if(!blueUp&&!redUp)result(-1,'Mutual elimination');
+ else if(!blueUp||!redUp)result(+redUp,'Elimination');
+ else if(now>=ends)result(-1,'Time expired')
 }
 // A* orders, staggered perception, burst fighting and cover
 let pathBudget=1;
@@ -911,9 +925,28 @@ function map(x,y,s,full=false){
  ctx.translate(me.p.x,me.p.z);ctx.rotate(me.yaw);ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2.3);ctx.lineTo(0,1.3);ctx.lineTo(2,2.3);ctx.fill();ctx.restore();
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
+function empMarker(){
+ let carrier=emp.carrier,enemy=carrier?.team===1;
+ let name=emp.planted?(emp.team?'DEFUSE':'PROTECT'):carrier===me?'PLANT':carrier?(enemy?'INTERCEPT':'ESCORT'):'TAKE EMP';
+ let p=carrier===me?sites[1]:emp.p;
+ let color=emp.planted?(emp.team?red:blue):enemy?red:carrier&&carrier!==me?blue:gold;
+ marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
+}
 function marker(p,text,c,objective=false){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
- if(objective){let a=wrap(angle(me.p,p)-me.yaw);label('◆',innerWidth/2+clamp(a*178,-184,184),97,12,c);if(v.z>1||v.z<0){x=a>0?innerWidth:0;y=innerHeight*.44}x=clamp(x,69,innerWidth-69);y=clamp(y,122,innerHeight-125);label('◇',x,y,26,c);label(text+'  '+Math.round(dist(p,me.p))+'m',x,y-24,14,c)}
+ if(objective){
+ let a=wrap(angle(me.p,p)-me.yaw),behind=v.z>1||v.z<0;
+ if(behind){x=a>0?innerWidth:0;y=innerHeight*.44}
+ let side=x<=0?-1:x>=innerWidth?1:0;
+ x=clamp(x,80,innerWidth-80);y=clamp(y,145,innerHeight-125);
+ // Leave the reticle clear while tracking a carrier or aiming at the site.
+ if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
+ let caption=text+'  '+Math.round(dist(p,me.p))+'m';
+ ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
+ paint(x-w/2,y-32,w,23,ink);paint(x-w/2,y-32,3,23,c);
+ label(caption,x,y-20,14,c);
+ label(side?(side>0?'▶':'◀'):'◆',x,y+2,15,c)
+ }
  else if(v.z>0&&v.z<1)label(text,x,y,14,c)
 }
 function hudDraw(){
@@ -939,10 +972,9 @@ function hudDraw(){
  }
  if(!hc&&Math.max(hit,killed)>now)for(let j of [-1,1])for(let k of [-1,1])line(x+j*5,y+k*5,x+j*13,y+k*13,killed>now?red:white,2.3);
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b))))marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),(b.down?'+ REVIVE  ':'')+b.name,blue,b.down);
- if(emp){
- if(!emp.planted)sites.forEach((p,t)=>marker(p.clone().add(V(0,3,0)),t?'ATTACK':'DEFEND',t?red:blue,true));
- if(emp.carrier!==me)marker(emp.p.clone().add(V(0,2.24,0)),emp.planted?(emp.team?'DEFUSE ':'PLANTED ')+timeStr(emp.end-now):'EMP',gold,true);
- else label('CARRYING EMP',x,h-80,18,gold)
+ if(emp&&phase==='live'){
+ empMarker();
+ if(emp.carrier===me)label('CARRYING EMP',x,h-80,18,gold)
  }
  for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
@@ -967,7 +999,10 @@ function hudDraw(){
  }
  paint(x-111,19,222,44,ink);
  for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
- label(timeStr(ends-now),x,35,21,white,'center','Consolas');label(opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ let armed=phase==='live'&&emp?.planted,fuse=armed?emp.end-now:0;
+ label(timeStr(armed?fuse:ends-now),x,35,21,armed&&fuse<=10?red:white,'center','Consolas');
+ label(armed?'EMP ARMED':opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(!hc)for(let j=-4;j<=4;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*178;
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,88,heading%3?11:14,heading%3?'#ddd':white)}
  feed.filter(f=>now-f.time<5).forEach((f,j)=>{let Y=42+j*26;paint(w-297,Y-12,269,24,'#10191e99');label(f.a?.name||'WORLD',w-285,Y,14,teamColor(f.a),'left');label(' ▰━ '+f.weapon+(f.head?' ⊕':''),w-166,Y,13,white);label(f.b.name,w-38,Y,14,teamColor(f.b),'right')});
