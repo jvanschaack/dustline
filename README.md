@@ -1,0 +1,34 @@
+# Dustline
+
+A single-player 3D arena shooter built with vanilla JavaScript and Three.js. Fight alongside five AI teammates against six opponents on Mill Creek, a rural map with a farmhouse, barn, and dry riverbed. Both teams’ bot counts are adjustable.
+
+## Play
+
+Download [Dustline.html](Dustline.html) and open it in a desktop browser with WebGL enabled. An internet connection is required to load Three.js from jsDelivr. All other game code, graphics, and sounds are generated in the file. No install or build step is needed.
+
+Choose **Deploy** and then **Start Match**. For mouse capture, open the file directly in Chrome or Firefox. If the browser denies capture, move the cursor to either edge to keep turning. Move it back toward the center to stop. Hold **X** to reposition the cursor without aiming, or press **P** to retry capture.
+
+## Modes
+
+- **Team Deathmatch** — Reach 75 kills or lead when the ten-minute timer expires.
+- **Cyber Attack** — Secure the EMP and plant it at the opposing data center. Defusing transfers the device to the defuser. Revive teammates and win six rounds to take the match.
+
+Hardcore is on by default in Cyber Attack and can be toggled for either mode. Custom classes and settings are saved in the browser.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| WASD / Mouse | Move / look |
+| Left / right mouse | Fire / aim down sights |
+| Shift / double-tap Shift | Sprint / tactical sprint |
+| Shift while scoped | Steady aim |
+| Space | Jump or mantle |
+| C / Z | Crouch or slide while sprinting / go prone |
+| R / V | Reload / melee |
+| 1, 2 or mouse wheel | Swap weapons |
+| G / Q | Lethal / tactical grenade |
+| Hold F | Pick up, plant, defuse, revive, or capture |
+| 3, 4, 5 | Activate equipped streaks |
+| Arrow keys | Aim when mouse capture is unavailable |
+| Tab / Esc | Scoreboard / pause |
