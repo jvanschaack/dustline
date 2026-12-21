@@ -25,12 +25,48 @@ h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label)
 [hidden]{display:none!important}@media(max-width:800px){.tag,#place{display:none}nav{gap:14px}.brand{margin-right:24px}nav button{font-size:11px;letter-spacing:1px}section{max-width:86vw}.grid{gap:8px}.panel{padding:18px}}
 .tag.warning{color:var(--gold)}.tag.warning:before{background:currentColor;box-shadow:none}
 @media(max-width:800px){.tag.warning{display:flex;position:absolute;right:12px;top:66px;background:#111b21;padding:5px 9px;z-index:1;font-size:10px}}
+input:focus-visible{outline:2px solid white}
+button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.help{gap:8px}.help kbd{white-space:nowrap}.help span{text-align:right}
+@media(max-height:850px){
+ .wide{padding:16px 22px}.wide .grid{gap:8px 18px}
+ .wide select{padding:6px;margin-top:3px}.wide h2{margin-bottom:12px}
+ .wide .primary,.veil .primary{margin-top:14px;height:44px}
+ .wide .grid+br{display:none}.wide small{display:block;margin-top:12px}
+}
+@media(max-height:670px){
+ header{height:48px}footer{height:34px;gap:14px}main{padding-block:8px}
+ h1{font-size:clamp(35px,8.6vh,52px);margin-block:5px}p{margin-bottom:8px}
+ section:not(.wide){width:380px;padding:8px 14px;background:#0c151cc9}
+ .row{min-height:30px}.step button{padding:4px 6px}
+ .primary,.wide .primary,.veil .primary{height:38px;margin-top:10px;font-size:17px}
+ .wide,.veil .panel{padding:12px 20px}
+ .wide h2,.veil .panel h2{font-size:28px;margin:4px 0 10px}
+ .wide .grid,.veil .grid{gap:5px 18px}
+ .wide select{font-size:14px;padding:4px 5px;margin-top:2px}
+ .wide label{font-size:11px}.wide small{margin-top:6px}
+ .help{min-height:26px;font-size:13px}
+ .tag.warning{top:52px}#place{bottom:10vh}
+}
+@media(max-height:670px) and (min-width:760px){
+ .wide .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:510px) and (max-width:759px){
+ .wide{padding-block:7px}.wide .grid{row-gap:4px}
+ .wide .kicker{display:none}.wide h2{margin:0 0 6px}
+ .wide select{padding-block:3px}
+}
+@media(max-width:720px){
+ .help{font-size:12px}.help kbd{font-size:11px;padding:3px 5px}
+ .brand{font-size:22px;gap:6px;margin-right:16px}footer small{font-size:10px;letter-spacing:.5px}
+}
 </style></head>
 <body><canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
-<div class="veil" hidden id="overlay"></div><div class="panel" id="board" hidden></div>
+<div class="veil" hidden id="overlay" role="dialog" aria-modal="true" aria-label="Controls"></div><div class="panel" id="board" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 'use strict';
@@ -974,12 +1010,17 @@ function air(){
 
 // Front end and input
 const icons={left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',go:'M4 5l7 7-7 7m9-14 7 7-7 7',rank:'M3 6l9 5 9-5M3 11l9 5 9-5M3 16l9 5 9-5',people:'M14 19v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2zm-3-13a3 3 0 1 0 0 .1M16 4a3 3 0 0 1 0 6m1 3q5 0 5 6h-5',skull:'M8 21v-4l-4-2V8l4-5h8l4 5v7l-4 2v4zM8 10l2 2H8zm8 0-2 2h2zM12 18v2',sun:'M17 12a5 5 0 1 1 0-.1M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',pin:'M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12M15 10a3 3 0 1 1 0-.1'};
-const icon=s=>'<svg viewBox="0 0 24 24"><path d="'+icons[s]+'"/></svg>',button=(s,code)=>'<button onclick="'+code+'">'+s+'</button>',primary=(s,code)=>'<button class="primary" onclick="'+code+'">'+s+icon('go')+'</button>',arrow=(k,t)=>button(icon(t<0?'left':'right'),"step('"+k+"',"+t+")");
+const icon=s=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[s]+'"/></svg>',primary=(s,code)=>'<button class="primary" onclick="'+code+'">'+s+icon('go')+'</button>';
+function arrow(k,t){
+ let name={mode:'game mode',diff:'bot difficulty',allies:'allied bots',enemies:'enemy bots',weather:'time of day'}[k];
+ let current=String(options[k][opt[k]-(k==='enemies'?1:0)]).replace('<br>',' ');
+ return '<button aria-label="'+(t<0?'Previous ':'Next ')+name+', current '+current+'" onclick="step(\''+k+'\','+t+')">'+icon(t<0?'left':'right')+'</button>'
+}
 const options={mode:['Team<br>Deathmatch','Cyber<br>Attack'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
 let page=0,first=true,hadLock=false,tip='',cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=!!opt.mode;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
-function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
+function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
 function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
 function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
 function loadout(){
@@ -992,18 +1033,32 @@ function settings(){
  return s+toggle('shadows','Sun shadows','sun')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
+ const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
+ const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
+ if(!samePage)$('main').scrollTop=0;
  page=p;paused=true;tab=false;save();$('menu').hidden=false;$('board').hidden=true;$('leave').hidden=!playing;
- $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button class="'+(p===i?'active':'')+'" onclick="menu('+i+')">'+v+'</button>').join('');
+ $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
  $('foot').textContent='LOADOUT  /  '+classes[opt.slot].toUpperCase()+'    •    '+W[opt.kits[opt.slot].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
  $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Time of day','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+tip+'</small></section>'
+ if(navFocus)$('nav').children[p].focus();
+ else if(index>=0)controls()[index]?.focus();
+ else if(!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
 }
+let guideOpener;
 function help(deploying){
+ if(!$('overlay').hidden)return;
+ guideOpener=document.activeElement;
+ $('menu').inert=true;
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5','Use streaks'],['Tab / Esc','Scoreboard / menu']];
  list.push(['T','Rally allies here / cancel'],['6','Use bonus streak']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ $('overlay').querySelector('.primary').focus()
 }
-function hideHelp(){$('overlay').hidden=true}
+function hideHelp(){
+ if($('overlay').hidden)return;
+ $('overlay').hidden=true;$('menu').inert=false;guideOpener?.focus()
+}
 function quit(){playing=finished=false;resetKeys();targeting=-1;dynamic.clear();for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
 function deploy(){if(first)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
@@ -1106,7 +1161,14 @@ onmousedown=e=>{
 onmouseup=e=>mouse[e.button]=false;
 onwheel=e=>{if(!paused&&!me.dead)swap(me.weapon===5?me.kit.w:5)};
 onkeydown=e=>{
- let k=e.code;if(paused){if(k==='KeyH'&&!finished)help(false);if(k==='Escape')hideHelp();return}
+ let k=e.code;if(paused){
+ if(k==='KeyH'&&!finished)help(false);
+ if(k==='Escape')hideHelp();
+ if(k==='Tab'&&!$('overlay').hidden){
+ e.preventDefault();$('overlay').querySelector('.primary').focus()
+ }
+ return
+ }
  if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys[k]=true;
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
  if(k==='Tab')tab=true;if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}

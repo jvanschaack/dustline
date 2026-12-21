@@ -2,10 +2,14 @@
 
 Dustline stays a single HTML file with procedural Three.js graphics and Web Audio. Open it directly with WebGL and network access for Three.js 0.160.0. Run `node --test` from the repository root for regression checks. No build step or CI workflow existed at kickoff.
 
+## Run summary
+
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide.
+
 ## Current priorities
 
-1. Improve accessibility at low resolutions.
-2. Reassess gameplay feedback and settings after the next cycle.
+1. Prototype grenade threat feedback with cover checks and original fuses.
+2. Offer a lower-brightness flashbang effect without shortening blindness.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -54,6 +58,16 @@ Automated W and Space from the same position on the west bank previously took th
 
 ## 7 · Loadout recovery
 
-On `codex/loadout-recovery`, damaged settings and kits no longer strand players at the loading screen. The browser preserves the last damaged save before writing repairs. A warning identifies session-only play if storage is blocked. The format and key remain unchanged.
+In [PR #10](https://github.com/jvanschaack/dustline/pull/10), damaged settings and kits no longer strand players at the loading screen. The browser preserves the last damaged save before writing repairs. A warning identifies session-only play if storage is blocked. The format and key remain unchanged.
 
 Reproduced four startup failures and verified all four recovered. In automated Chromium input, Custom 02 retained its Lodestar and suppressor across a reload, corruption of another class and deployment. [Repaired lobby](docs/recovery.jpg). All 25 Node tests and four optional browser suites passed.
+
+## 8 · Field guide and keyboard navigation
+
+On `codex/field-guide`, the lobby, class editor, settings and first-match guide fit the tested desktop sizes from 640×480 to 1366×768. Mode and option controls have accessible names, toggle states and retained keyboard focus. The dialog restores focus after clicking empty space and pressing Tab. All 25 Node tests and the Chromium menu suite passed. [Before](docs/guide/before854-3.jpg) · [After](docs/guide/after854-3.jpg) · [Compact loadout](docs/guide/after640-4.jpg).
+
+### Design review after eight cycles
+
+Rally made the squad useful during a player-led maneuver without introducing a separate command menu. Retain its short timeout and priorities. Next focus on surviving combat. A small, fast grenade can land behind a player without clear warning, and the full-screen white flash is difficult to tolerate. Test directional feedback that respects cover and lets players decide when to run. Keep hardcore sparse. No human balance evidence yet.
+
+Temporary worktrees for the merged combat, access and mantle branches have been removed. No owner decisions pending.
