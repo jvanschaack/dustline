@@ -11,7 +11,7 @@ Choose **Deploy** and then **Start Match**. For mouse capture, open the file dir
 ## Modes
 
 - **Team Deathmatch** — Reach 75 kills or lead when the ten-minute timer expires.
-- **Cyber Attack** — Secure the EMP and plant it at the opposing data center. Defusing transfers the device to the defuser. Revive teammates and win six rounds to take the match.
+- **Cyber Attack** — Follow the objective marker to secure the EMP and plant it at the opposing data center. Hold **F** to interact or revive. Before a plant, losing your last standing teammate ends the round. Once armed, the EMP stays live for 35 seconds even if all attackers fall. Defuse it to take possession or win against a wiped squad. Win six rounds to take the match.
 
 Hardcore is on by default in Cyber Attack and can be toggled for either mode. Custom classes and settings are saved in the browser.
 
