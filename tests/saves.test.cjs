@@ -29,7 +29,7 @@ function boot(raw, failure) {
 
 test('valid legacy settings and custom classes round trip, including zero values', () => {
   const original = boot(null).opt;
-  Object.assign(original, {slot:9, volume:0, shadows:0, hc:true, allies:0, enemies:10, mode:1});
+  Object.assign(original, {slot:9, volume:0, shadows:0, darkFlash:1, hc:true, allies:0, enemies:10, mode:1});
   original.kits[9] = {w:4, a:4, l:1, t:1, p:2, q:2, r:1, s:[3,0,2]};
   const game = boot(JSON.stringify(original));
   assert.deepEqual(game.opt, original);

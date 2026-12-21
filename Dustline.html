@@ -91,7 +91,7 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,shadows:1,scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,kits:classes.map((_,i)=>defaults(i))};
+let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
@@ -111,7 +111,7 @@ function restoreOptions(data){
  for(let [key,count] of Object.entries({slot:classes.length,mode:2,diff:3,weather:3,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
  opt.hc=!!opt.mode;
- for(let key of ['hc','shadows'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
+ for(let key of ['hc','shadows','darkFlash'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
  if(data.kits.length>opt.kits.length)repaired=true;
@@ -747,18 +747,37 @@ function launch(a,i,v,end){
  let o=mesh(dynamic,i===1?'rust':i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
  grenades.push({o,a,i,v,p:eye(a),end:Number.isFinite(end)?end:now+[C.frag,C.sticky,C.flash,1.75][i]});sound(252,.23,.2,a.p,.8)
 }
+const grenadeRadius=7;
+function blastDamage(p,b,r){
+ let q=eye(b),l=q.distanceTo(p);
+ if(l>=r||trace(p,q.sub(p).normalize(),l).obj)return 0;
+ return 155*(1-l/r)
+}
 function blast(p,a,r,name){
- explosion(p,r);for(let b of units)if(!b.dead){let q=eye(b),l=q.distanceTo(p);if(l<r&&(!trace(p,q.sub(p).normalize(),l).obj||l<1.9))damage(b,a,155*(1-l/r),name)}
+ explosion(p,r);for(let b of units)if(!b.dead){
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name)
+ }
+}
+function grenadeThreat(){
+ let threat=null;
+ for(let g of grenades){
+ if(g.i>1||g.end<=now||g.end>=(threat?.end??Infinity))continue;
+ if(g.a!==me&&(!opt.hc&&g.a.team===me.team||me.safe>g.end))continue;
+ // Ignore a fresh throw leaving our hand, but warn about a short cook or a rebound.
+ if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>0)continue;
+ if(blastDamage(g.p,me,grenadeRadius))threat=g
+ }
+ return threat
 }
 function equipment(){
  for(let g of grenades){
  if(!g.stuck){
  g.v.y-=15*dt;let d=g.v.clone().multiplyScalar(dt),h=trace(g.p,d.clone().normalize(),d.length()),p=g.p.clone().add(d);
- if(h.obj||p.y<=ground(p.x,p.z)+.08){sound(378,.075,.19,p,.8);let floor=p.y<=ground(p.x,p.z)+.08;
+ if(h.obj||p.y<=ground(p.x,p.z)+.08){g.bounced=true;sound(378,.075,.19,p,.8);let floor=p.y<=ground(p.x,p.z)+.08;
  if(g.i===1)g.stuck=true;else{if(floor||d.y<0&&clear(p.x,p.y+.35,p.z,.1,.04)){g.v.y*=-.39;g.v.x*=.57;g.v.z*=.57}else g.v.multiplyScalar(-.43);if(g.v.length()<1.3)g.stuck=true}
  }else g.p.copy(p);g.o.position.copy(g.p)}
  if(now<g.end)continue;dynamic.remove(g.o);
- if(g.i<2)blast(g.p,g.a,7,g.i?'Sticky':'Frag');
+ if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag');
  else if(g.i===2){for(let a of units)if(!a.dead&&dist(a.p,g.p)<17&&visible(g.p,eye(a))){a.blind=now+3.7*(1-dist(a.p,g.p)/19);if(a===me)sound(2820,2.7,.32)}sound(690,.29,.66,g.p,1)}
  else{let o=group(dynamic);o.position.copy(g.p);for(let i=0;i<19;i++)mesh(o,'slate',rand()-.5,rand()*.45,rand()-.5,1.35,1.25,1.35,ball,rand(),rand());smoke.push({o,p:g.p.clone().add(V(0,1,0)),r:0,end:now+C.smoke})}
  }
@@ -1030,7 +1049,7 @@ function loadout(){
 function settings(){
  let s='<section class="wide"><div class="kicker">System</div><h2>Settings</h2>';
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
- return s+toggle('shadows','Sun shadows','sun')+primary('Done','menu(0)')+'</section>'
+ return s+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','sun')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
@@ -1241,6 +1260,22 @@ function marker(p,text,c,objective=false){
  }
  else if(v.z>0&&v.z<1)label(text,x,y,14,c)
 }
+function grenadeWarning(g,x,y){
+ let angleTo=wrap(angle(me.p,g.p)-me.yaw),left=g.end-now;
+ let r=clamp(y*.34,94,135),c=left<=1?red:gold;
+ let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
+ if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
+ if(Math.abs(u-x)<126)v=Math.max(v,112);
+ circle(u,v,20,'#10181ef2');
+ ctx.save();ctx.translate(u,v);ctx.rotate(angleTo);
+ ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(8,-22);ctx.lineTo(-8,-22);ctx.fill();
+ ctx.restore();
+ ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();
+ ctx.arc(u,v,17,-pi/2,-pi/2+TAU*clamp(left/(g.i?C.sticky:C.frag),0,1));ctx.stroke();
+ // Grenade silhouette stays upright while the outer pointer tracks the threat.
+ circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
+ line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
+}
 function hudDraw(){
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,i=a.weapon,gun=W[i],hc=opt.hc,m=clamp(h*.21,122,196),scoping=scoped(me)&&ads>.88&&!me.dead;
  ctx.clearRect(0,0,w,h);
@@ -1315,7 +1350,14 @@ function hudDraw(){
  paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
- if(me.blind>now)paint(0,0,w,h,'rgba(255,255,255,'+Math.min(1,me.blind-now)+')');
+ if(!a.dead&&phase==='live'){
+ let threat=grenadeThreat();
+ if(threat){
+ if(!threat.warned){sound(1240,.18,.44,threat.p,.17);threat.warned=true}
+ if(!hc&&!targetingActive()&&!tab)grenadeWarning(threat,x,y)
+ }
+ }
+ if(me.blind>now)paint(0,0,w,h,'rgba('+(opt.darkFlash?'10,14,18':'255,255,255')+','+Math.min(1,me.blind-now)+')');
  if(tab)scoreboard()
 }
 // Simulation and rolling three-second killcam
