@@ -29,6 +29,10 @@ Hardcore is on by default in Cyber Attack and can be toggled for either mode. Cu
 | 1, 2 or mouse wheel | Swap weapons |
 | G / Q | Lethal / tactical grenade |
 | Hold F | Pick up, plant, defuse, revive, or capture |
+| T | Rally up to two allies at your current position / cancel |
 | 3, 4, 5 | Activate equipped streaks |
+| 6 | Use a bonus streak from a supply drop |
 | Arrow keys | Aim when mouse capture is unavailable |
 | Tab / Esc | Scoreboard / pause |
+
+**Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
