@@ -4,16 +4,30 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Current priorities
 
-1. Restore chest hit detection and weapon timing on `codex/combat-hit-zones`. Verify bot lethality in both modes.
-2. Improve Mill Creek lighting and sky across all three weather settings (#1).
-3. Address upstairs objectives (#2), through-wall interactions and the bridge mantle bypass (#3).
+1. Integrate upstairs bot navigation and prevent interactions through walls (#2).
+2. Prevent the bridge mantle bypass (#3).
+3. Check bot lethality again with active human players before changing difficulty.
+
+Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
 
 ## 1 · Cyber Attack rounds and objectives
 
-On `codex/cyber-rounds`, an unarmed squad wipe ends the round on the next tick. A mutual wipe draws. An armed EMP still requires a defuse if defenders survive, including in overtime. One contextual marker replaces three competing labels. The fuse takes over the scoreboard clock.
+In [PR #4](https://github.com/jvanschaack/dustline/pull/4), an unarmed squad wipe ends the round on the next tick. A mutual wipe draws. An armed EMP still requires a defuse if defenders survive, including in overtime. One contextual marker replaces three competing labels. The fuse takes over the scoreboard clock.
 
 Compared with `16dc5c2`, all six baseline simulated rounds waited 30 seconds after a wipe. In six follow-up rounds, five wipes resolved on the next tick and one round ended by detonation. Seed 42, 60 Hz, default bots, idle human slot. Shorter rounds change subsequent random sequences. An independent full match reached 2–6. All 11 Node tests passed.
 
 Automated Chromium input covered deploy, movement and firing. Rendered captures use fixed simulation frames (the FPS label has no sample yet). [Before](docs/cyber/base-take.jpg) · [After](docs/cyber/rounds-take.jpg) · [Armed](docs/cyber/rounds-defuse.jpg).
 
 Baseline at 1280×720 in headless Chromium with SwiftShader measured 175 ms mean frame interval over 24 frames and 71.6 ms for 600 simulation ticks. Follow-up measured 170 ms and 79.7 ms respectively. These short software-rendered samples do not predict desktop GPU performance. No human playtest or controller coverage.
+
+## 2 · Hit zones and weapon recovery
+
+In [PR #5](https://github.com/jvanschaack/dustline/pull/5), chest hits now use torso damage. The larger arm volume previously covered almost the entire chest. Bolt and pump recovery survive swapping, and melee recovery remains shared. Sustained automatic fire carries fractional ticks without banking shots while idle.
+
+All 19 Node tests passed. At eight steady tick rates from 45 to 240 Hz, a minute of continuous test fire without reloads yielded 750 Rift, 900 Flicker and 650 Rampart shots. At 60 Hz the previous counts were 720, 850 and 600. Automated Chromium movement and firing passed. Eight 90-second TDM simulations per build with default bots and an idle human slot saw 319 total kills before and 332 after. Eight hardcore Cyber rounds each saw four plants before and five after. These small, divergent samples warrant follow-up with human input.
+
+## 3 · Mill Creek light
+
+On `codex/mill-creek-light`, the sky and gun follow the world light. Dusk casts long amber shadows and team markings stay visible against the barn. A repeated frame timestamp no longer corrupts movement and blacks out the scene. The procedural shader adds no passes or external assets.
+
+Compared staged bridge scenes at 1280×720 in Chromium. Mean frame times with synchronous pixel readback over four warmed frames per condition were 139/135/133 ms before and 137/139/136 ms after (day/dusk/overcast, SwiftShader). Too short to infer a speed change. [Before dusk](docs/light/prelight-1play.jpg) · [Day](docs/light/lit-0play.jpg) · [Dusk](docs/light/lit-1play.jpg) · [Overcast](docs/light/lit-2play.jpg).
