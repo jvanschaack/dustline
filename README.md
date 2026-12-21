@@ -15,6 +15,8 @@ Choose **Deploy** and then **Start Match**. For mouse capture, open the file dir
 
 Hardcore is on by default in Cyber Attack and can be toggled for either mode. Custom classes and settings are saved in the browser.
 
+If **Save repaired** appears, Dustline kept the valid settings and reset damaged fields. The browser keeps the latest damaged save under `dustline2.recovery`. **Session only** means storage is unavailable and changes may be lost when you close or reload the page.
+
 ## Controls
 
 | Input | Action |

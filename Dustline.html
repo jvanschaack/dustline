@@ -23,6 +23,8 @@ h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label)
 .veil{display:grid;place-items:center;background:#080e13c7;overflow:auto;backdrop-filter:blur(5px);z-index:3}.panel{width:min(92vw,810px);padding:32px;background:#111b21ef;border-top:3px solid var(--gold);box-shadow:0 16px 70px #0006}.panel h2,section h2{font-size:clamp(35px,5vh,66px);margin-bottom:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 25px}.help{display:flex;align-items:center;font-size:14px;color:#dde2e2;min-height:29px}.help span{margin-left:auto}
 .wide{width:min(740px,88vw);padding:24px 32px;background:#0b141bed;border-left:3px solid var(--gold)}select{background:#233139;padding:9px;width:100%;font-size:15px;margin-top:4px}label{font:600 12px "Arial Narrow",Arial;letter-spacing:1.4px;text-transform:uppercase;color:#bec9ce}select{color:#fff}input{accent-color:var(--gold);width:42%;margin-left:auto}table{width:100%;border-collapse:collapse;text-align:right;font:14px Consolas,monospace}td,th{padding:5px 7px}td:first-child,th:first-child{text-align:left}tr:nth-child(odd){background:#ffffff0b}th{color:#aaa;font-size:11px}#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:95vh;overflow:auto;width:min(94vw,940px);z-index:2}#board h2{margin:0 0 12px}#board p{margin-bottom:12px}#board .primary{margin-top:12px}
 [hidden]{display:none!important}@media(max-width:800px){.tag,#place{display:none}nav{gap:14px}.brand{margin-right:24px}nav button{font-size:11px;letter-spacing:1px}section{max-width:86vw}.grid{gap:8px}.panel{padding:18px}}
+.tag.warning{color:var(--gold)}.tag.warning:before{background:currentColor;box-shadow:none}
+@media(max-width:800px){.tag.warning{display:flex;position:absolute;right:12px;top:66px;background:#111b21;padding:5px 9px;z-index:1;font-size:10px}}
 </style></head>
 <body><canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
@@ -54,8 +56,56 @@ const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,p
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
 let opt={sens:1,fov:82,volume:45,shadows:1,scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,kits:classes.map((_,i)=>defaults(i))};
-try{Object.assign(opt,JSON.parse(localStorage.dustline2||'{}'))}catch{}
-function save(){try{localStorage.dustline2=JSON.stringify(opt)}catch{}}
+const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
+const sessionTag=document.querySelector('.tag');
+sessionTag.setAttribute('role','status');
+let canSave=true;
+function saveNotice(message){
+ sessionTag.textContent=message;sessionTag.classList.add('warning')
+}
+function restoreOptions(data){
+ let repaired=false;
+ if(!data||typeof data!=='object'||Array.isArray(data))return false;
+ function field(src,dest,key,valid){
+ if(!Object.hasOwn(src,key))return;
+ if(valid(src[key]))dest[key]=src[key];else repaired=true
+ }
+ const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
+ for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
+ for(let [key,count] of Object.entries({slot:classes.length,mode:2,diff:3,weather:3,allies:10,enemies:10}))
+ field(data,opt,key,index(count,key==='enemies'?1:0));
+ opt.hc=!!opt.mode;
+ for(let key of ['hc','shadows'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
+ if(Object.hasOwn(data,'kits')){
+ if(!Array.isArray(data.kits))return false;
+ if(data.kits.length>opt.kits.length)repaired=true;
+ for(let [i,kit] of opt.kits.entries()){
+ let src=data.kits[i];
+ if(!src||typeof src!=='object'||Array.isArray(src)){repaired=true;continue}
+ for(let [key,count] of Object.entries({w:W.length-1,a:att.length,l:2,t:2,p:perks[0].length,q:perks[1].length,r:perks[2].length}))
+ field(src,kit,key,index(count));
+ field(src,kit,'s',s=>Array.isArray(s)&&s.length===3&&new Set(s).size===3&&s.every(index(streak.length)))
+ }
+ }
+ return !repaired
+}
+try{
+ const raw=localStorage.getItem('dustline2');
+ if(raw!==null){
+ let data;
+ try{data=JSON.parse(raw)}catch{}
+ if(!restoreOptions(data)){
+ // Preserve the original before the first menu auto-save replaces damaged data.
+ localStorage.setItem('dustline2.recovery',raw);
+ saveNotice('Save repaired')
+ }
+ }
+}catch{canSave=false;saveNotice('Session only')}
+function save(){
+ if(!canSave)return;
+ try{localStorage.setItem('dustline2',JSON.stringify(opt))}
+ catch{canSave=false;saveNotice('Session only')}
+}
 const world=$('world'),hud=$('hud'),ctx=hud.getContext('2d'),renderer=new T.WebGLRenderer({canvas:world,antialias:true,alpha:false}),scene=new T.Scene(),camera=new T.PerspectiveCamera(75,1,.035,310),hands=new T.Scene(),handCam=new T.PerspectiveCamera(60,1,.01,6);
 renderer.autoClear=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const sun=new T.DirectionalLight(0xffedd2,2.35),hemi=new T.HemisphereLight(0xfffaff,0xc1a789,1.56),ambient=new T.AmbientLight(0xffffff,.25);
@@ -934,11 +984,11 @@ function choose(label,values,n,action,disabled=false){return '<label>'+label+'<s
 function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
 function loadout(){
  let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':'Custom class saved automatically.')+'</small>'+primary('Equip class','menu(0)')+'</section>'
+ return '<section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'</small>'+primary('Equip class','menu(0)')+'</section>'
 }
 function settings(){
  let s='<section class="wide"><div class="kicker">System</div><h2>Settings</h2>';
- for(let [k,l,min,max,inc] of [['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]])s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
+ for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('shadows','Sun shadows','sun')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
