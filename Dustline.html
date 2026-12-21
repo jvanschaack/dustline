@@ -61,6 +61,35 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .help{font-size:12px}.help kbd{font-size:11px;padding:3px 5px}
  .brand{font-size:22px;gap:6px;margin-right:16px}footer small{font-size:10px;letter-spacing:.5px}
 }
+#board{display:flex;flex-direction:column;gap:18px;padding:24px 28px;overflow:hidden}
+#board h2{margin:0;font-size:clamp(32px,5vh,56px)}
+#board .line{align-items:end}
+#board .kicker{font-size:12px;margin-bottom:6px}
+.rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;overflow:auto}
+.rosters caption{text-align:left;color:var(--team);font:bold 15px 'Arial Narrow',Arial;letter-spacing:1.5px;padding:8px 6px;border-top:3px solid var(--team);background:#0002}
+.rosters table{align-self:start}
+.rosters td,.rosters th{padding:7px 5px}
+.rosters th{font-size:11px;text-transform:uppercase;color:#b1c1c8}
+.rosters .self{color:var(--gold);background:#ffbd3214;box-shadow:inset 3px 0 var(--gold)}
+.rosters .self td:first-child{padding-left:10px}
+.rosters .down{color:var(--team)}
+.report{display:flex;align-items:center;justify-content:space-between;background:#0003;padding:12px 15px;gap:12px}
+.report small{display:block;color:#b1c1c8;letter-spacing:.8px;font-size:11px}
+.report b{display:block;margin-top:4px;font:bold 18px Consolas,monospace}
+.report div:first-child b{color:var(--gold)}
+.boardActions{display:flex;gap:14px}
+.boardActions button{width:50%;height:48px;font-size:17px}
+#board .boardActions button{margin:0}
+.boardActions button:first-child{background:#27343c;color:white}
+.boardActions button:first-child:focus-visible,.boardActions button:first-child:hover{outline:2px solid white;outline-offset:-4px}
+@media(max-width:900px),(max-height:610px){
+ #board{gap:10px;padding:14px}#board h2{font-size:29px}
+ .rosters{gap:10px}.rosters td,.rosters th{font-size:12px;padding:3px}
+ .rosters th{font-size:10px}.rosters caption{padding:4px;font-size:12px}
+ .report{padding:7px 9px}.report b{font-size:14px}.report small{font-size:10px}
+ .boardActions button{height:37px;font-size:14px}
+}
+@media(max-width:620px){.rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}}
 </style></head>
 <body><canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
@@ -666,7 +695,8 @@ function damage(b,a,n,weapon,head=false){
  b.dead=now;b.hp=0;b.deaths++;b.action=null;b.down=!!opt.mode;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
  if(emp?.carrier===b){emp.carrier=null;emp.p=b.p.clone();announce('EMP dropped')}
  if(a&&a.team!==b.team){
- a.kills++;a.streak++;a.score+=100+50*head;if(!opt.mode)score[a.team]++;
+ a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
+ a.score+=100+50*head;if(!opt.mode)score[a.team]++;
  if(a===me){killed=now+.23;popup('+100  KILL'+(head?'   +50  HEADSHOT':''))}
  for(let id of Object.keys(b.taggers)){let f=units[id];if(f!==a&&f.team===a.team&&now-b.taggers[id]<8){f.assists++;f.score+=25;if(f===me)popup('+25  ASSIST')}}
  for(let j of a.kit.s)if(cost[j]===a.streak){a.awards.push(j);if(a===me)announce(streak[j]+' ready  ['+(3+a.kit.s.indexOf(j))+']')}
@@ -868,8 +898,9 @@ function newRound(){
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
 function start(){
+ lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
- for(let i=0;i<=opt.allies+opt.enemies;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,ping:i?18+i*11%47:0};units.push(a);if(!i)me=a}
+ for(let i=0;i<=opt.allies+opt.enemies;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
  newRound()
 }
 function finish(){
@@ -1204,7 +1235,16 @@ onmousedown=e=>{
  mouse[e.button]=true;if(!e.button)tap=true
 };
 onmouseup=e=>mouse[e.button]=false;
-onwheel=e=>{if(!paused&&!me.dead)swap(me.weapon===5?me.kit.w:5)};
+window.addEventListener('wheel',e=>{
+ if(paused)return;
+ if(tab){
+ e.preventDefault();
+ let list=$('board').querySelector('.rosters');
+ if(list)list.scrollTop+=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?list.clientHeight:1);
+ return
+ }
+ if(!me.dead)swap(me.weapon===5?me.kit.w:5)
+},{passive:false});
 onkeydown=e=>{
  let k=e.code;if(paused){
  if(k==='KeyH'&&!finished)help(false);
@@ -1231,12 +1271,38 @@ onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;if(!finished)$('boar
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
+let boardRefresh=0;
+function rematch(){
+ if(!finished)return;
+ playing=false;enterMatch()
+}
 function scoreboard(end=false){
- let sorted=units.slice().sort((a,b)=>b.score-a.score),mvp=sorted[0],s='<div class="line"><h2>'+(end?winner:opt.mode?'Cyber Attack':'Team Deathmatch')+'</h2><h2><span style="color:'+blue+'">'+score[0]+'</span>  /  <span style="color:'+red+'">'+score[1]+'</span></h2></div>';
- if(end)s+='<p>MVP &nbsp; '+mvp.name+' &nbsp; • &nbsp; '+mvp.score+' points</p>';
- s+='<table><tr><th>OPERATOR</th><th>SCORE</th><th>KILLS</th><th>DEATHS</th><th>ASSISTS</th><th>PLANTS</th><th>DEFUSES</th><th>REVIVES</th><th>PING</th></tr>';
- for(let t of [0,1])for(let a of sorted.filter(v=>v.team===t))s+='<tr style="color:'+teamColor(a)+'">'+[a.name+(a.down?' +':''),a.score,a.kills,a.deaths,a.assists,a.plants,a.defuses,a.revives,a.ping].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
- $('board').innerHTML=s+'</table>'+(end?primary('Return to lobby','quit()'):'');$('board').hidden=false
+ const board=$('board');
+ if(!end&&!board.hidden&&now<boardRefresh)return;
+ boardRefresh=now+.25;
+ let sorted=units.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills),mvp=sorted[0];
+ let mode=opt.mode?'Cyber Attack':'Team Deathmatch';
+ let s='<div class="line"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
+ s+='<h2><span style="color:'+blue+'">'+score[0]+'</span> / <span style="color:'+red+'">'+score[1]+'</span></h2></div>';
+ if(end){
+ let stats=[['Your score',me.score],['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
+ s+='<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
+ }
+ let columns=opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
+ s+='<div class="rosters">';
+ for(let t of [0,1]){
+ s+='<table style="--team:'+(t?red:blue)+'"><caption>'+(t?'RED':'BLUE')+'</caption><thead><tr><th>Operator</th>'+columns.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>';
+ for(let a of sorted)if(a.team===t){
+ let values=[a.score,a.kills,a.deaths,a.assists,...(opt.mode?[a.plants,a.defuses,a.revives]:[a.best])];
+ s+='<tr class="'+(a===me?'self':'')+'"><td>'+a.name+(a.down&&!end?' <span class="down">+</span>':'')+'</td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ }
+ s+='</tbody></table>'
+ }
+ let scroll=board.hidden||end?0:board.querySelector('.rosters')?.scrollTop||0;
+ board.innerHTML=s+'</div>'+(end?'<div class="boardActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+'</div>':'');
+ board.hidden=false;
+ if(scroll)board.querySelector('.rosters').scrollTop=scroll;
+ if(end)board.querySelector('button').focus({preventScroll:true})
 }
 const paint=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},line=(x,y,u,v,c,w=1)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()},circle=(x,y,r,c,stroke=0)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(stroke){ctx.strokeStyle=c;ctx.lineWidth=stroke;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}};
 function label(s,x,y,size=15,c=white,align='center',font='Arial Narrow'){
