@@ -4,8 +4,8 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Current priorities
 
-1. Test saved class and settings integrity.
-2. Improve accessibility at low resolutions.
+1. Improve accessibility at low resolutions.
+2. Reassess gameplay feedback and settings after the next cycle.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -48,6 +48,12 @@ An independent check saw both allies arrive on 15 spawn calls across both sides 
 
 ## 6 · Mantle clearance
 
-On `codex/mantle-clearance`, the player lifts first and then moves over a ledge. The full body must clear the route, including any ceiling. Tested all stances, both bridges, spawn crates and low beams. A seeded Chromium sweep of 178,140 jumps sampled 40 points per accepted climb. The baseline found 1,142 clips in 8,297 climbs. The new path had none in 8,130 climbs. All 16 targeted scenarios, 19 Node tests and the lighting, access and rally suites passed.
+In [PR #9](https://github.com/jvanschaack/dustline/pull/9), the player lifts first and then moves over a ledge. The full body must clear the route, including any ceiling. Tested all stances, both bridges, spawn crates and low beams. A seeded Chromium sweep of 178,140 jumps sampled 40 points per accepted climb. The baseline found 1,142 clips in 8,297 climbs. The new path had none in 8,130 climbs. All 16 targeted scenarios, 19 Node tests and the lighting, access and rally suites passed.
 
 Automated W and Space from the same position on the west bank previously took the player through the wall onto the road. Now the player stays on the bank. [Before](docs/mantle/before-bridge.jpg) · [After](docs/mantle/after-bridge.jpg).
+
+## 7 · Loadout recovery
+
+On `codex/loadout-recovery`, damaged settings and kits no longer strand players at the loading screen. The browser preserves the last damaged save before writing repairs. A warning identifies session-only play if storage is blocked. The format and key remain unchanged.
+
+Reproduced four startup failures and verified all four recovered. In automated Chromium input, Custom 02 retained its Lodestar and suppressor across a reload, corruption of another class and deployment. [Repaired lobby](docs/recovery.jpg). All 25 Node tests and four optional browser suites passed.
