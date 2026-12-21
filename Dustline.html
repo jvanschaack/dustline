@@ -175,7 +175,9 @@ const skies=[
  {top:0x393964,haze:0xe88169,base:0xffc48d,fog:.012,dir:[50,35,-87],sun:0xff9850,key:3.3,fill:0xb5bbff,bounce:0xd89579,light:1.29,disc:.036},
  {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0}
 ];
+let menuDirty=true;
 function lighting(){
+ menuDirty=true;
  const s=skies[opt.weather];
  for(let k of ['top','base','haze'])atmosphere[k].value.setHex(s[k]);
  atmosphere.sunDir.value.set(...s.dir).normalize();
@@ -192,7 +194,10 @@ function lighting(){
  renderer.shadowMap.enabled=!!opt.shadows;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
-function resize(){hud.width=innerWidth;hud.height=innerHeight;renderer.setSize(Math.round(innerWidth*opt.scale/100),Math.round(innerHeight*opt.scale/100),false);for(let c of [camera,handCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}}
+function resize(){menuDirty=true;hud.width=innerWidth;hud.height=innerHeight;renderer.setSize(Math.round(innerWidth*opt.scale/100),Math.round(innerHeight*opt.scale/100),false);for(let c of [camera,handCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}}
+world.addEventListener('webglcontextrestored',()=>{
+ renderer.shadowMap.needsUpdate=true;menuDirty=true
+});
 onresize=resize;resize();
 // Deterministic canvas materials
 const M={};
@@ -318,6 +323,21 @@ function windmill(x,z){
  for(let i=0;i<16;i++){let r=TAU*i/16;part('dark',x+Math.cos(r)*1.56,12+Math.sin(r)*1.56,z+.6,3.12,.08,.09,0,0,r);part(i%4?'steel':'rust',x+Math.cos(r)*2.39,12+Math.sin(r)*2.39,z+.65,1.5,.62,.12,.36,0,r)}
  part('rust',x,12,z+.8,.75,.75,.56,0,0,0,ball);collider('wood',x,3,z,3,6,3)
 }
+// Three double-sided blades share a root. The tip tint is baked into the geometry.
+function prairieTuft(){
+ let positions=[],colors=[];
+ for(let i=0;i<3;i++){
+ let a=i*2.1,x=Math.sin(a),z=Math.cos(a),h=[1,.68,.86][i],lean=i===0?.09:.18;
+ positions.push(.053*x,0,.053*z,-.053*x,0,-.053*z,lean*z,h,-lean*x);
+ colors.push(.33,.39,.20,.33,.39,.20,1.45,1.22,1.04)
+ }
+ let g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.computeVertexNormals();
+ for(let m of [M.weed,M.straw]){m.side=T.DoubleSide;m.vertexColors=true}
+ return g
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -350,10 +370,14 @@ function makeMap(){
  box('wood',x,4,z,.25,8,.25,true);part('wood',x,7.6,z,2.8,.17,.21);
  for(let k of [-1,1]){part('dark',x+k,7.78,z,.16,.3,.16);if(z<48)for(let i=0;i<8;i++)part('dark',x+k,7.84-1.35*Math.sin((i+.5)*pi/8),z+1.5+i*3,.044,.044,3.06,.175*Math.cos((i+.5)*pi/8))}
  }
+ let tuft=prairieTuft();
  for(let i=0;i<930;i++){
  let x=rng()*118-59,z=rng()*118-59;if(Math.abs(z)<10||Math.abs(x)<4||Math.abs(Math.abs(x)-40)<4||buildings.some(b=>Math.abs(x-b.x)<b.w/2+1&&Math.abs(z-b.z)<b.d/2+1))continue;
  let h=.18+rng()*.75;
- for(let j=0;j<14;j++)part(j%3?'weed':'straw',x+rng()*3-1.5,h*.42,z+rng()*2-1,.085,h*(.6+rng()*.7),.09,rng()-.5,0,rng()-.5)
+ for(let j=0;j<14;j++){
+ let u=x+rng()*3-1.5,v=z+rng()*2-1;
+ part(j%3?'weed':'straw',u,ground(u,v)-.015,v,1,h*(.6+rng()*.7),1,(rng()-.5)*.5,j*2.4,(rng()-.5)*.5,tuft)
+ }
  }
  for(let i=0;i<65;i++){let t=i*2.4;part('hill',Math.sin(t)*115,-6,Math.cos(t)*115,53,23+rng()*56,60,0,t,0,ball);if(i%3===0)for(let j=0;j<7;j++)part('cloud',Math.sin(t)*131+j*5,23+rng()*8,Math.cos(t)*131,24,6+rng()*7,18,0,t,.08,ball)}
  batch()
@@ -849,6 +873,7 @@ function start(){
  newRound()
 }
 function finish(){
+ menuDirty=true;
  finished=true;paused=true;phase='over';winner=score[0]===score[1]?'Draw':score[0]>score[1]?'Blue victory':'Red victory';document.exitPointerLock?.();scoreboard(true)
 }
 function result(t,reason){
@@ -1052,6 +1077,7 @@ function settings(){
  return s+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','sun')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
+ menuDirty=true;
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
@@ -1394,11 +1420,12 @@ function pov(){
  camera.rotation.order='YXZ';camera.rotation.set(a.pitch+(live?kick+Math.cos(now*2.8)*sway+shake*(rand()-.5):0),-a.yaw-(live?drift+Math.sin(now*2)*sway+shake*(rand()-.5):0),0);
  camera.fov=live?mix(opt.fov,scoped(me)?opt.fov*.255:opt.fov*.72,ads):opt.fov;camera.updateProjectionMatrix()
 }
-let lastMenu=-300,last=0,countFrames=0,startFPS=0;
+let last=0,countFrames=0,startFPS=0;
 function loop(ms){
  let elapsed=clamp((ms-last)/1000,0,.09);last=ms;
  if(ms-startFPS>=1000){fps=Math.round(countFrames*1000/(ms-startFPS));countFrames=0;startFPS=ms}countFrames++;
- if(paused&&ms-lastMenu<220){requestAnimationFrame(loop);return}if(paused)lastMenu=ms;
+ if(paused&&!menuDirty){requestAnimationFrame(loop);return}
+ menuDirty=false;
  if(!paused){
  // A repeated animation timestamp should redraw without a zero-length physics step.
  if(elapsed>0){
