@@ -40,3 +40,5 @@ If **Save repaired** appears, Dustline kept the valid settings and reset damaged
 **Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
 
 **Grenades** trigger a directional sound when you're exposed to a blast. In standard play, the pointer shows the threat's direction and the ring shows fuse time. Red means one second or less. Solid cover blocks blast damage. In Settings, **Dark flashbangs** replaces the white screen with a dark one for the same duration.
+
+Hold **Tab** to compare teams. The wheel scrolls long rosters while the board is open. After a match, review your best streak and headshot kills, then choose **Rematch** to play again with the same setup.

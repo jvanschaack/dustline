@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Revisit scoring, streaks and the after-match screen.
-2. Check weapon handling for new players and alternate inputs.
+1. Check weapon handling for new players and alternate inputs.
+2. Revisit the controls guide and options for holding aim.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -80,6 +80,12 @@ All 25 Node tests and six Chromium suites passed. Regression tests include prote
 
 ## 10 · Prairie grass and idle rendering
 
-On `codex/prairie-grass`, grounded tufts replace floating rectangular stalks. The same 6,650 instances now use 19,950 triangles instead of 79,800. The idle lobby skipped 21 redundant draws over five simulated seconds. Menu changes and resizes refresh on demand. On WebGL restoration, refreshing cached shadows recovered a pixel-identical lobby in Chromium.
+In [PR #13](https://github.com/jvanschaack/dustline/pull/13), grounded tufts replace floating rectangular stalks. The same 6,650 instances now use 19,950 triangles instead of 79,800. The idle lobby skipped 21 redundant draws over five simulated seconds. Menu changes and resizes refresh on demand. On WebGL restoration, refreshing cached shadows recovered a pixel-identical lobby in Chromium.
 
 Fixed camera tests in SwiftShader at 960×540 measured 125/94/101 ms before and 124/94/101 ms after at spawn, farmhouse and bridge (mean of 12 warmed frames each with synchronous readback). No material frame-time gain. The HUD frame counter reflects scripted timestamps. [Before](docs/grass/before.jpg) · [After](docs/grass/after.jpg). All 25 Node tests and six browser suites passed.
+
+## 11 · Scoreboard and rematches
+
+On `codex/after-action`, mode-specific team tables replace simulated ping and irrelevant objective columns. A personal summary tracks best streak and headshot kills. Players can rematch with the same setup. Tab updates at most four times per second and keeps its scroll position. Scrolling no longer swaps weapons over the board.
+
+All 25 Node tests and seven browser suites passed, including resets in both modes and 20-player layouts. The [before](docs/results/before.jpg) and [after](docs/results/after.jpg) frames show the same 75–69 Deathmatch result. This was a scripted simulation with assisted aiming and the player moved to the bridge on spawn to exercise combat, not a difficulty test.
