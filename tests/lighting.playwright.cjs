@@ -14,6 +14,23 @@ async function run() {
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     await page.goto(pathToFileURL(join(__dirname, '..', 'Dustline.html')).href);
     const samples = await page.evaluate(() => {
+      const original = renderer.render.bind(renderer);
+      let calls = 0;
+      renderer.render = (...args) => { calls++; original(...args); };
+      for (let i=1;i<=300;i++) loop(i*1000/60);
+      if (calls) throw Error('Static lobby redrew');
+      for (const change of [() => step('weather',1), resize, () => menu(1)]) {
+        change();
+        loop(last+17);
+        loop(last+17);
+        if (calls!==1) throw Error('Expected a single lobby refresh');
+        calls=0;
+      }
+      renderer.render = original;
+      const grass = scene.children.filter(o => o.material===M.weed||o.material===M.straw);
+      const triangles = grass.reduce((n,o) => n+o.count*(o.geometry.index?.count||o.geometry.attributes.position.count)/3,0);
+      const tufts = grass.reduce((n,o) => n+o.count,0);
+      if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
       start();
       paused = false;
       let samples = 0;
@@ -43,7 +60,7 @@ async function run() {
     });
     assert.deepEqual(errors, []);
     assert.equal(samples, 18);
-    console.log('18 light and repeat-frame scenarios passed');
+    console.log('Idle redraw, grass geometry and 18 light and repeat-frame scenarios passed');
   } finally {
     await browser.close();
   }

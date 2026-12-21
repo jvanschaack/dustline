@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Profile foliage geometry and idle rendering on lower-end machines.
-2. Revisit scoring, streaks and the after-match screen.
+1. Revisit scoring, streaks and the after-match screen.
+2. Check weapon handling for new players and alternate inputs.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -74,6 +74,12 @@ Temporary worktrees for the merged combat, access and mantle branches have been 
 
 ## 9 · Explosive threats and dark flashbangs
 
-On `codex/grenade-warning`, live frags and sticky charges trigger a panned sound once. In standard play, a direction pointer and fuse ring warn of the soonest exposed explosive. Friendly fire rules, protection, cover and outgoing throws matter. Solid walls now block point-blank grenade and airstrike damage. The optional dark flashbang uses the same duration and fade as white.
+In [PR #12](https://github.com/jvanschaack/dustline/pull/12), live frags and sticky charges trigger a panned sound once. In standard play, a direction pointer and fuse ring warn of the soonest exposed explosive. Friendly fire rules, protection, cover and outgoing throws matter. Solid walls now block point-blank grenade and airstrike damage. The optional dark flashbang uses the same duration and fade as white.
 
 All 25 Node tests and six Chromium suites passed. Regression tests include protection expiring exactly at detonation, audio cues under overlays, blocked blasts, a returning frag and flash pixel opacity. Sound event calls were checked programmatically. [Before](docs/grenades/before.jpg) · [After](docs/grenades/after.jpg).
+
+## 10 · Prairie grass and idle rendering
+
+On `codex/prairie-grass`, grounded tufts replace floating rectangular stalks. The same 6,650 instances now use 19,950 triangles instead of 79,800. The idle lobby skipped 21 redundant draws over five simulated seconds. Menu changes and resizes refresh on demand. On WebGL restoration, refreshing cached shadows recovered a pixel-identical lobby in Chromium.
+
+Fixed camera tests in SwiftShader at 960×540 measured 125/94/101 ms before and 124/94/101 ms after at spawn, farmhouse and bridge (mean of 12 warmed frames each with synchronous readback). No material frame-time gain. The HUD frame counter reflects scripted timestamps. [Before](docs/grass/before.jpg) · [After](docs/grass/after.jpg). All 25 Node tests and six browser suites passed.
