@@ -4,8 +4,8 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Current priorities
 
-1. Integrate upstairs bot navigation and prevent interactions through walls (#2).
-2. Prevent the bridge mantle bypass (#3).
+1. Prevent the bridge mantle bypass (#3).
+2. Test saved class and settings integrity and accessibility at low resolutions.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -28,6 +28,20 @@ All 19 Node tests passed. At eight steady tick rates from 45 to 240 Hz, a minute
 
 ## 3 · Mill Creek light
 
-On `codex/mill-creek-light`, the sky and gun follow the world light. Dusk casts long amber shadows and team markings stay visible against the barn. A repeated frame timestamp no longer corrupts movement and blacks out the scene. The procedural shader adds no passes or external assets.
+In [PR #6](https://github.com/jvanschaack/dustline/pull/6), the sky and gun follow the world light. Dusk casts long amber shadows and team markings stay visible against the barn. A repeated frame timestamp no longer corrupts movement and blacks out the scene. The procedural shader adds no passes or external assets.
 
 Compared staged bridge scenes at 1280×720 in Chromium. Mean frame times with synchronous pixel readback over four warmed frames per condition were 139/135/133 ms before and 137/139/136 ms after (day/dusk/overcast, SwiftShader). Too short to infer a speed change. [Before dusk](docs/light/prelight-1play.jpg) · [Day](docs/light/lit-0play.jpg) · [Dusk](docs/light/lit-1play.jpg) · [Overcast](docs/light/lit-2play.jpg).
+
+## 4 · Upstairs objectives and interaction reach
+
+In [PR #7](https://github.com/jvanschaack/dustline/pull/7), bots travel via the staircases in the barn, mill, depot and farmhouse. Solid cover blocks interaction and smoke still permits it. In integrated Chromium tests, all four isolated bots revived a teammate upstairs and then planted. All 144 sampled EMP drops were recovered. Attic ledges above the main upper floor remain outside the navigation grid. All 19 Node tests and 18 lighting cases passed.
+
+### Design review after four cycles
+
+Rounds now resolve sooner, center-mass hits count, and the light and objective marker make the battlefield easier to read. The squad can reach more rescues, but the player still has little influence over where allies go. Try a short rally command with existing navigation, preserving urgent defense, revives and combat. Test solo play, unreachable points and command spam. Reconsider after observing bots in motion. Keep the single-file distribution and avoid adding a command menu.
+
+## 5 · Squad rally
+
+On `codex/squad-rally`, press T on open ground to send up to two allies to separate positions near you. The order lasts 14 seconds or until cancelled. Friends still fight and revive, carriers disengage and planting clears the order. The minimap rings, arrival count and blue timeout bar show progress.
+
+An independent check saw both allies arrive on 15 spawn calls across both sides and modes. Fixed a window sill case discovered during review. Node and browser checks cover input spam, arrivals, cancellation, expiry, solo play, caller death and EMP priorities. [Before](docs/rally/rally000.jpg) · [After](docs/rally/rally045.jpg) · [Four-second bridge maneuver](docs/rally/rally.webm). This is an automated staged encounter rendered at 15 simulation frames per second, without audio.
