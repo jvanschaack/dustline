@@ -14,7 +14,7 @@ function game() {
       team, kit: {}, p: {clone() {}}, defuses: 0, score: 0
     })),
     emp: {p: {distanceTo: () => 1}, beep: Infinity, end: 45},
-    dist: () => 0, sound() {}, explosion() {}, announce() {},
+    dist: () => 0, inReach: () => true, sound() {}, explosion() {}, announce() {},
     keys: {KeyF: true}, packages: [], document: {}, scoreboard() {}
   };
   g.me = g.units[0];
