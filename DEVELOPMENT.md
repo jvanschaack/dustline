@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Prototype grenade threat feedback with cover checks and original fuses.
-2. Offer a lower-brightness flashbang effect without shortening blindness.
+1. Profile foliage geometry and idle rendering on lower-end machines.
+2. Revisit scoring, streaks and the after-match screen.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -64,10 +64,16 @@ Reproduced four startup failures and verified all four recovered. In automated C
 
 ## 8 · Field guide and keyboard navigation
 
-On `codex/field-guide`, the lobby, class editor, settings and first-match guide fit the tested desktop sizes from 640×480 to 1366×768. Mode and option controls have accessible names, toggle states and retained keyboard focus. The dialog restores focus after clicking empty space and pressing Tab. All 25 Node tests and the Chromium menu suite passed. [Before](docs/guide/before854-3.jpg) · [After](docs/guide/after854-3.jpg) · [Compact loadout](docs/guide/after640-4.jpg).
+In [PR #11](https://github.com/jvanschaack/dustline/pull/11), the lobby, class editor, settings and first-match guide fit the tested desktop sizes from 640×480 to 1366×768. Mode and option controls have accessible names, toggle states and retained keyboard focus. The dialog restores focus after clicking empty space and pressing Tab. All 25 Node tests and the Chromium menu suite passed. [Before](docs/guide/before854-3.jpg) · [After](docs/guide/after854-3.jpg) · [Compact loadout](docs/guide/after640-4.jpg).
 
 ### Design review after eight cycles
 
 Rally made the squad useful during a player-led maneuver without introducing a separate command menu. Retain its short timeout and priorities. Next focus on surviving combat. A small, fast grenade can land behind a player without clear warning, and the full-screen white flash is difficult to tolerate. Test directional feedback that respects cover and lets players decide when to run. Keep hardcore sparse. No human balance evidence yet.
 
 Temporary worktrees for the merged combat, access and mantle branches have been removed. No owner decisions pending.
+
+## 9 · Explosive threats and dark flashbangs
+
+On `codex/grenade-warning`, live frags and sticky charges trigger a panned sound once. In standard play, a direction pointer and fuse ring warn of the soonest exposed explosive. Friendly fire rules, protection, cover and outgoing throws matter. Solid walls now block point-blank grenade and airstrike damage. The optional dark flashbang uses the same duration and fade as white.
+
+All 25 Node tests and six Chromium suites passed. Regression tests include protection expiring exactly at detonation, audio cues under overlays, blocked blasts, a returning frag and flash pixel opacity. Sound event calls were checked programmatically. [Before](docs/grenades/before.jpg) · [After](docs/grenades/after.jpg).
