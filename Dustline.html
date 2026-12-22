@@ -6099,7 +6099,8 @@ function menu(p=0,edit){
  if(edit!=null)$('main').querySelector('select').focus();
  else if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
- else if(!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
+ // The initial lobby and a return from play both start on page zero.
+ else if(p===0||!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
 }
 // A smaller window can move a focused control under the fixed footer.
 addEventListener('resize',()=>{
@@ -6408,6 +6409,8 @@ onkeydown=e=>{
  return
  }
  if(paused){
+ // Keep a held Enter or a jump carried into pause from activating a new button.
+ if(e.repeat&&(e.key==='Enter'||k==='Space')&&e.target instanceof HTMLButtonElement){e.preventDefault();return}
  if(k==='KeyH'&&!finished&&!e.repeat){
  if(!$('overlay').hidden&&$('overlay').querySelector('.briefing'))showControls(true);
  else help(false)

@@ -11,13 +11,45 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const key = k => page.keyboard.press(k);
-    const active = () => page.evaluate(() => document.activeElement.textContent);
+    const active = () => page.evaluate(() => document.activeElement===document.body?'body':document.activeElement.textContent);
     const visible = async selector => {
       const box = await page.locator(selector).boundingBox();
       const {width,height} = page.viewportSize();
       assert.ok(box && box.x>=0 && box.y>=0 && box.x+box.width<=width && box.y+box.height<=height,
         selector + ' outside ' + width + 'x' + height);
     };
+    const holdEnter = async () => {
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+    };
+    // Use only the initial focus and native keyboard navigation. Holding
+    // Enter must never confirm the briefing or redeploy after leaving.
+    assert.equal(await active(),'Deploy');
+    await holdEnter();
+    assert.equal(await active(),'Start match');
+    await key('Escape');
+    assert.equal(await active(),'Deploy');
+    await page.setViewportSize({width:640,height:480});
+    for(const complete of [false,true]){
+      await key('Tab');await key('Tab');
+      assert.match(await active(),/Steel drill/);
+      await visible('#range');await key('Enter');
+      assert.ok(await page.evaluate(()=>drill&&!drill.run&&!paused));
+      if(complete){
+        await page.evaluate(()=>{scoreTrigger(0);now=ends;tick()});
+        await key('Shift+Tab');await key('Shift+Tab');
+        assert.equal(await active(),'Lobby');
+      }else{
+        await key('Escape');
+        assert.equal(await active(),'Resume');
+        await key('Tab');await key('Tab');
+        assert.equal(await active(),'Leave drill');
+      }
+      await holdEnter();
+      assert.equal(await active(),'Deploy');
+      await visible('#main .primary');
+    }
     const sizes = [[1366,768],[1280,720],[1024,640],[854,480],[640,480],[800,450],[854,360],[640,360]];
     for (const [width,height] of sizes) {
       await page.setViewportSize({width,height});
@@ -86,6 +118,16 @@ async function run() {
     assert.equal(await active(),'Start match');
     await key('Enter');
     await page.waitForFunction(() => playing && !paused && frame>0);
+    // Hold jump across the transition. Its release must not press Resume.
+    await page.keyboard.down('Space');
+    await key('Escape');
+    await page.keyboard.down('Space');await page.keyboard.up('Space');
+    assert.equal(await active(),'Resume');
+    await key('Tab');await key('Tab');
+    assert.equal(await active(),'Leave match');
+    await holdEnter();
+    assert.equal(await active(),'Deploy');
+    assert.ok(await page.evaluate(()=>!playing&&paused&&$('overlay').hidden));
     assert.deepEqual(errors, []);
     console.log('Keyboard deploy, dialog focus, mode, toggle and eight layout sizes and armory resize passed');
   } finally {
