@@ -4,15 +4,15 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. The semi-automatic trigger can retain a click just before the next shot is ready. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Fix sprint pickups and drill instructions. Check an optional Dry Wash opening for Cyber and retest physical mouse feel.
+1. Test Medic revives and Technician supply captures in Hardcore and regular matches. Retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1295,10 +1295,38 @@ Passed 27 Node checks and 23 Chromium suites. An additional 19 Chrome input chec
 
 ## 173 · Meet in the dry wash
 
-On `codex/wash-case`, switch the EMP from Bridge to Dry Wash in the lobby. The case starts beside the striped barrier between the farmhouse and the flour mill. The case sits at terrain height in either location. The choice survives side switches and rematches in the same page. A fresh page keeps the familiar bridge opening. No new profile keys or separate records.
+In [#182](https://github.com/jvanschaack/dustline/pull/182), switch the EMP from Bridge to Dry Wash in the lobby. The case starts beside the striped barrier between the farmhouse and the flour mill. The case sits at terrain height in either location. The choice survives side switches and rematches in the same page. A fresh page keeps the familiar bridge opening. No new profile keys or separate records.
 
 First passes clipped Deploy at 320 × 300 and put the EMP caption over the wrong crossing. A shorter lobby description, two columns of keys on a short briefing and an EMP tag on the setup map kept the location legible. The mark clears when the round starts. Checked 5,672 legal positions for drops around the wash in Chrome, including 192 positions in pickup range. None buried the case or blocked a valid pickup.
 
 Eight full bot matches with the new starting location completed in 75 rounds, with a pickup in 50 rounds and a plant in four. Tested both ends at 3v3, 6v6 and 9v9, with and without Hardcore. The observer took no part. This checks round transitions and reachability. Human balance remains open.
 
 Passed 27 Node checks and 24 Chromium suites. [Lobby](docs/wash-case/lobby.jpg) · [Briefing](docs/wash-case/brief.jpg) · [Short screen](docs/wash-case/small.jpg) · [Portrait map](docs/wash-case/setup.jpg) · [Staged sprint at 80% speed](docs/wash-case/run.webm) · [Facing the mill](docs/wash-case/mill.jpg) · [Facing the farmhouse](docs/wash-case/farm.jpg)
+
+## 174 · Keep lamp light off the truck grille
+
+In [#183](https://github.com/jvanschaack/dustline/pull/183), the dusk, rain and fog shaders keep a valid lamp texture when the renderer switches between ordinary and instanced scenery. Reusing a material could leave the lamp sampler pointed at the shadow map on subsequent frames. It painted stripes on truck cabs, bumpers and other surfaces. The first fix missed a return to dusk after a daylight frame. The regression now exercises the cached variants.
+
+Across six views Chrome had 59 incorrect bindings in 459 checks before the fix. Chrome and Edge 159 each had zero in 459 afterward and zero in 115 after graphics recovery. Draw calls, triangle counts, texture counts and geometry counts stayed equal in each comparison. The shadows-off capture was byte-identical. Passed 27 Node checks and 25 Chromium suites. [Rain before](docs/lamp-shadows/before.jpg) · [Rain after](docs/lamp-shadows/rain.jpg) · [Dusk before](docs/lamp-shadows/previous.jpg) · [Dusk after](docs/lamp-shadows/dusk.jpg) · [Updated cover](docs/lamp-shadows/bridge.jpg)
+
+## 175 · Catch a near-ready Skiff press
+
+In [#184](https://github.com/jvanschaack/dustline/pull/184), one press within 25 ms of the pistol's next legal shot can wait until the first eligible tick. Carry at most one tick of fractional time so rounding cannot keep pushing the next shot back. The trigger remains semi-automatic. Scope changes do not create shots. Switching weapons, starting other actions, pausing or dying clears the pending press.
+
+With 12 Chrome clicks at 160 ms intervals on a simulated 60 Hz timeline, seven shots became twelve. At 156.25 ms across six rates, accepted presses rose from 527 of 720 to 720 of 720. With ±8 ms click variation and ±9% frame variation the result was 515 to 716. The simulated 95th percentile from press to drawn frame rose from 16 ms for accepted clicks to 23 ms for all clicks at 60 Hz and 160 ms spacing. These timings exclude hardware latency. An earlier unrestricted click loop did not confirm each click reached a tick. The comparison below verifies every input.
+
+Passed 27 Node checks and all 128 Chromium suites including 80 and 140 ms over-speed taps, held and dry triggers, interruptions and shot deadlines. [Before](docs/skiff-timing/before.jpg) · [After](docs/skiff-timing/after.jpg) · [Half-speed comparison](docs/skiff-timing/compare.webm). The test holds aim fixed. Compare shots and remaining rounds. Hit counts vary with spread.
+
+### Design review
+
+The new opening changes where squads converge without another mode or save format. The dry wash completed all eight bot matches, but plants remained rare. Keep that route optional while looking for human feedback. The most useful recent fixes came from playing across systems, including sprinting for the case, pausing in practice and firing the pistol near its rate limit. The lighting defect also took multiple frames to appear. Preserve those combinations in tests.
+
+The next priority is class choice. Medic only accelerates regeneration, which Hardcore disables. Technician's main benefit is limited to Cyber. Try quicker revives and supply holds, check the deadlines in the HUD and avoid changing Hardcore health or introducing new keys.
+
+## 176 · Rescue a squadmate a second sooner
+
+On `codex/medic-revive`, Medic cuts a Cyber revive from four seconds to three. The helper's current kit sets the time. Squad assignments, smoke decisions, the incoming helper indicator and debrief use the new timing. The class editor explains which benefit applies. Hardcore still disables regeneration. The editor and respawn preview mark Medic inactive in the other three Hardcore modes.
+
+One second into the hold, [Flint's timer](docs/medic-revive/after.jpg) shows two seconds left, down from [three](docs/medic-revive/before.jpg). [Echo helping the player](docs/medic-revive/spectator.jpg) uses the same clock. Passed 27 Node checks and 25 Chromium suites. Checked a finish exactly at bleed-out, an impossible late start, switching helpers, class edits during a hold, [640 × 360 class selection](docs/medic-revive/class.jpg), health, rewards and squad cover. The shots use staged rescues. The effect on match balance remains unmeasured.
+
+A separate review found that releasing and pressing F between simulation ticks can preserve progress at a crate. Test that input sequence across all holds with the upcoming Technician update.

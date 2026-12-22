@@ -4,7 +4,7 @@
 
 [**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#steel-drill) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
-![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/mill-creek-guide/dusk.jpg)
+![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/lamp-shadows/bridge.jpg)
 
 *Relay at dusk, staged in-game with the HUD hidden. Red means the enemy is scoring. Get inside the ring to stop their clock.*
 
@@ -27,7 +27,7 @@ On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/mill-creek-guide/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for [truck headlights](docs/lamp-shadows/dusk.jpg), the lit [depot entrance](docs/dusk/depot.jpg) and the [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
 
@@ -65,7 +65,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 - **Secure the case.** Follow the gold marker. Hold **F** as you approach the EMP. You can [sprint through the pickup](docs/running-pickup/compare.webm) if you stay within two metres and in reach for 0.18 seconds. Look for [PLANT](docs/running-pickup/after.jpg) and take the case to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
-- **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
+- **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. Hold **F** for four seconds, or [three with Medic](docs/medic-revive/after.jpg). Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
 - **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority. If the last attacker is a bot, it will [guard the armed EMP](docs/hold-emp/after.jpg) instead of starting a revive more than 8 m from it. A revive already underway can still finish.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
 
@@ -211,6 +211,8 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
 
+**Medic** starts health regeneration after 2.6 seconds without damage instead of four. In Cyber, [Medic shortens revives](docs/medic-revive/class.jpg) for you and for bots with that perk. If a Medic comes to your aid, [watch the timer](docs/medic-revive/spectator.jpg) while you wait. Hardcore disables regeneration, so Medic is inactive in Hardcore outside Cyber.
+
 **Try a class first.** From the lobby, pick a kit and select [Try in Steel drill](docs/try-kit/small.jpg). Pause and choose **Back to class**, or finish and choose [Edit class](docs/try-kit/result.jpg) to return to the same kit. Custom edits save automatically and completed drills count toward records. Your equipped slot stays the same until you select **Equip class**.
 
 In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead. The [class preview](docs/kit-recall/respawn.jpg) shows your attachment, grenades and perks. For example, you can tell a [suppressed Rift with smoke](docs/kit-recall/quiet.jpg) from a [Rift with an extended magazine and two frags](docs/kit-recall/supply.jpg) before spawning.
@@ -225,7 +227,7 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 
 [Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
 
-**Switch to the Skiff** with **2**. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
+**Switch to the Skiff** with **2**. Click once per shot. The pistol [keeps one click](docs/skiff-timing/compare.webm) made in the last 25 milliseconds of its firing cycle. Holding the trigger fires once. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
 
 | Rampart | Lodestar | Skiff |
 | --- | --- | --- |
