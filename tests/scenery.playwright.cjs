@@ -17,24 +17,34 @@ async function run(){
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const samples=await page.evaluate(()=>{
       const check=(ok,why)=>{if(!ok)throw Error(why)};
-      // The loft shares the lower planks' batch. The two end landings
+      // The loft and mill share the lower planks' batch. The end landings
       // must meet the long deck without sealing the stair opening.
       const floors=scenery.filter(b=>b.mesh.material===M.threshing);
-      check(floors.length===1&&floors[0].bounds.length===4,'barn floor draw');
+      check(floors.length===1&&floors[0].bounds.length===7,'plank floor draw');
       const board=(x,z)=>floors[0].bounds.some(b=>b.containsPoint(V(x,3.3,z)));
       check(board(19,-24)&&board(13,-28)&&board(13,-20)&&!board(13,-24),'loft stairwell');
+      check(board(-20,-25)&&board(-26.4,-29)&&board(-26.4,-21)&&!board(-26.4,-25),'mill stairwell');
       // Test the visual geometry too. Decorative timber has no colliders.
       const timber=scenery.filter(b=>[M.wood,M.crate,M.bark,M.trim,M.red].includes(b.mesh.material))
         .flatMap(b=>b.bounds);
-      function opening(x,y,z,w,h,d){
+      const drive=scenery.filter(b=>[M.slate,M.dark,M.ochre,M.trim].includes(b.mesh.material))
+        .flatMap(b=>b.bounds);
+      function opening(parts,x,y,z,w,h,d){
         const box=new T.Box3().setFromCenterAndSize(V(x,y,z),V(w,h,d));
-        check(!timber.some(b=>box.intersectsBox(b)),'blocked loft opening at '+[x,y,z]);
+        check(!parts.some(b=>box.intersectsBox(b)),'blocked opening at '+[x,y,z]);
       }
+      // Keep the mill shaft clear of a standing jump, including under its hangers.
+      opening(drive,-20,5.96,-25,15.1,.4,18.1);
       for(const s of [-1,1]){
-        opening(19,7.8,-24+s*10,2,1.54,.8);
+        opening(timber,19,7.8,-24+s*10,2,1.54,.8);
         for(const t of [-1,0,1]){
-          opening(19+t*4.95,5.05,-24+s*10,1.9,1.2,.8);
-          opening(19+s*7.5,5.05,-24+t*6.6,.8,1.2,1.9);
+          opening(timber,19+t*4.95,5.05,-24+s*10,1.9,1.2,.8);
+          opening(timber,19+s*7.5,5.05,-24+t*6.6,.8,1.2,1.9);
+          // The existing dark mullion separates the two clear panes.
+          for(const offset of [-.52,.52]){
+            opening(drive,-20+t*5.28+offset,5.05,-25+s*9.5,.86,1.2,.8);
+            opening(drive,-20+s*8,5.05,-25+t*6.27+offset,.8,1.2,.86);
+          }
         }
       }
       // Both ridges and the tree line share one unshadowed draw outside all four map corners.

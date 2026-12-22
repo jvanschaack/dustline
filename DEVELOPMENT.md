@@ -1067,6 +1067,12 @@ In one staged crossing the charge used to pass through the target, leaving 59 HP
 
 ## 145 · Race the last finish
 
-On `codex/creek-pace`, Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
+In [#153](https://github.com/jvanschaack/dustline/pull/153), Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
 
 A scripted pair of runs finished in 9.20 and 8.88 seconds for 1,400 and 1,410 points, unchanged from the baseline. The second was 0.15 ahead at Road and 0.25 behind at Truck. The tip correctly found a 0.40-second loss on that leg. Passed 27 Node checks and 14 browser suites including first-shot misses, ties, eight layouts and repeated restarts. [Before](docs/pace/before.jpg) · [Live gap](docs/pace/moving.jpg) · [Report](docs/pace/after.jpg) · [320×300](docs/pace/compact.jpg)
+
+## 146 · Recognize the Mill from upstairs
+
+On `codex/mill-interior`, steel supports and an overhead shaft connect two static belt drives at the Mill. The plank deck fits around the stairwell. All details use existing materials and geometry. The Depot stays distinct.
+
+Twelve matched daylight and dusk views averaged 0.33 more draws and 411 more triangles. Scenery batches stayed at 43, with no new textures. Matched exterior, Depot and overwatch images were identical. All 889 colliders, 14,161 navigation cells and 184 panes matched. The climb and turn kept the same positions and health at 94 samples. Passed 27 Node checks and 15 Chromium suites. [Before](docs/mill-interior/before.jpg) · [After](docs/mill-interior/after.jpg) · [Dusk](docs/mill-interior/drive.jpg) · [Matched climb](docs/mill-interior/compare.webm)
