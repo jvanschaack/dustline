@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Resolve blocked runners, check firing posture at bridge cover and make incoming fire from multiple directions easier to read.
+1. Check defuse travel around walls, orders between floors and Station visibility from the road.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -974,6 +974,16 @@ Passed 27 Node checks and 14 Chromium suites. Tested turning, damage immunity, r
 
 ## 132 · See a rifle over the rail
 
-On `codex/field-pose`, crouching soldiers raise the stock, lean toward the sight and stagger their feet. From across the rail a player can see the rifle that fired. A muzzle flash previously fell 59 cm short of the barrel. The bore now clears the 1.03 m rail in 24 tested bridge, side and weapon combinations. Reloads and falls use the same pose. Prone limbs stay tucked near the existing hit volume. Other close walls can still clip the gun.
+In [#139](https://github.com/jvanschaack/dustline/pull/139), crouching soldiers raise the stock, lean toward the sight and stagger their feet. From across the rail a player can see the rifle that fired. A muzzle flash previously fell 59 cm short of the barrel. The bore now clears the 1.03 m rail in 24 tested bridge, side and weapon combinations. Reloads and falls use the same pose. Prone limbs stay tucked near the existing hit volume. Other close walls can still clip the gun.
 
 Passed 27 Node checks and 14 Chromium suites, including 10,800 reload poses, replay, squad batching and fallen silhouettes. Hit volumes and firing rules are unchanged. [Before](docs/field-pose/before.jpg) · [Firing](docs/field-pose/after.jpg) · [Far side before](docs/field-pose/helmet.jpg) · [Far side after](docs/field-pose/opposite.jpg)
+
+## 133 · Where the sight was when you fired
+
+On `codex/shot-group`, Steel and Swing plot one mark per trigger pull against the gold plate at firing time. Cycle through distances to check whether a correction holds at longer ranges. A consistent direction across at least three misses can prompt a tip. The report lasts for this round only. Scores and hit rules are unchanged. Two identical Swing sequences scored 2,550 points with 20 hits in 25 shots. The report now shows that four misses started to the right.
+
+Passed 27 Node checks and 93 Chromium suites. Verified keyboard focus, a single mark for a shotgun shell, facing away, ten layouts and a nine-hit scripted offline Chrome round with mouse input. [Before](docs/shot-group/before.jpg) · [After](docs/shot-group/after.jpg) · [One distance](docs/shot-group/filter.jpg) · [Compact](docs/shot-group/compact.jpg)
+
+### Design review
+
+A visible rifle over a rail, a second hit bearing and the drill plot give the player a chance to learn from an exchange. The next gap is squad trust. A defender can still spend a short fuse behind a wall, and the map cannot express a flanking order below the deck. Address both before adding more commands. Give Station a silhouette and sign players can recognize from the road. Keep watching actual match feedback before tuning the side switch.
