@@ -494,10 +494,16 @@ In [#70](https://github.com/jvanschaack/dustline/pull/70), V prioritizes the nea
 
 ## 64 · One offline file
 
-On `codex/portable`, a player can save Dustline.html and play with no connection or adjacent folders. This increases the HTML from 241,369 to 912,374 bytes. The same Three.js 0.160.0 build previously fetched from jsDelivr now ships inline with its MIT notice. Verified the npm archive against its registry integrity value and checked both embedded files byte for byte. Keep the vendor block separate from game edits.
+In [#71](https://github.com/jvanschaack/dustline/pull/71), a player can save Dustline.html and play with no connection or adjacent folders. This increases the HTML from 241,369 to 912,374 bytes. The same Three.js 0.160.0 build previously fetched from jsDelivr now ships inline with its MIT notice. Verified the npm archive against its registry integrity value and checked both embedded files byte for byte. Keep the vendor block separate from game edits.
 
 All 26 Node tests and 45 browser suites passed before packaging. After packaging 27 Node tests and eight browser suites passed, including an isolated HTML file that reloaded settings, deployed the drill and fired without any subrequests. Chrome 159 with networking disabled showed [the dependency error before](docs/offline/error.jpg) and [the playable lobby after](docs/offline/ready.jpg).
 
 ### Design review
 
 Clearer maps and contact rules make movement and flanking easier to reason about. Offline packaging removes an actual startup failure. Concentrate next on late Relay decisions, context loss and reload feedback. Measure render cost in the full-screen map. Keep the current modes and the two open human balance questions.
+
+## 65 · Reload and chamber sounds
+
+On `codex/weapon-cues`, first-person magazine release, insertion, seating and readiness have distinct cues timed to the action. The Bracken loads each shell separately. The pump, bolt and sidearm swap have their own sounds. With no reserve, a trigger press gives one dry click. Bots keep their existing positional cues.
+
+27 Node tests and 16 Chromium suites passed, including cancellations, mute, reload timing, combat transitions and playback cleanup. Compare the six-second stereo mix [before](docs/audio/handling-before.mp3) and [after](docs/audio/handling-after.mp3). At 80% volume, release, seat and dry peaks were 0.20, 0.23 and 0.18 against 0.58 for the shot. Offline Web Audio render only. Physical speaker balance is unverified.
