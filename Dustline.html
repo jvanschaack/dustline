@@ -686,7 +686,7 @@ function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
 const side=t=>(t? -1:1)*(opt.mode&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function spawn(a){
- a.kit=kit(a);a.post=null;a.withdraw=null;a.shotLine=null;let s=side(a.team),best=-1e6;
+ a.kit=kit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  for(let i=-4;i<=4;i++)for(let j of [52,56]){
  let p=V(12*i-2.8*s,0,s*j),value=rand()*8-(a===me&&round===1&&a.deaths===0?Math.abs(i)*10:0);
  for(let b of units)if(a!==b&&!b.dead){let l=dist(p,b.p);if(l<3)value-=200;if(a.team!==b.team&&l<62)value-=(65-l)*(visible(p.clone().add(V(0,1.6,0)),eye(b))?4:.55)}
@@ -1283,8 +1283,8 @@ function finishDrill(){
  board.hidden=false;board.querySelector('button').focus({preventScroll:true})
 }
 // Physical reach ignores smoke but never passes through solid cover.
-function inReach(a,p){
- let o=eye(a),d=p.clone().add(V(0,.3,0)).sub(o),l=d.length();
+function inReach(a,p,height=a.h){
+ let o=a.p.clone().add(V(0,height*.9,0)),d=p.clone().add(V(0,.3,0)).sub(o),l=d.length();
  return !trace(o,d.normalize(),l).obj
 }
 // Team orders, interactions and rounds
@@ -1301,13 +1301,16 @@ function rescuer(b){
  }
  return first
 }
-function interaction(a){
+function interaction(a,assigned){
  if(a.dead)return null;
  let nearPoint=(p,r=2.65)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
  if(emp){
  if(emp.planted&&emp.team!==a.team&&nearPoint(emp.p))return ['Defuse',emp,C.defuse*expert];
  if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,C.plant*expert];
  if(!emp.planted&&!emp.carrier&&nearPoint(emp.p,2))return ['Take EMP',emp,.18];
+ if(assigned!==undefined){
+ if(assigned&&canRescue(a,assigned)&&nearPoint(assigned.p))return ['Revive',assigned,C.revive]
+ }else{
  // Finish the current hold even if a lower roster slot goes down beside us.
  let b=a.action?.name==='Revive'?a.action.target:null;
  if(!b||!canRescue(a,b)||!nearPoint(b.p)){
@@ -1316,10 +1319,11 @@ function interaction(a){
  }
  if(b)return ['Revive',b,C.revive]
  }
+ }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
 }
-function interact(a){
- let task=interaction(a);if(a===me)actionHint=task?'[F]  '+task[0].toUpperCase():'';
+function interact(a,assigned){
+ let task=interaction(a,assigned);if(a===me)actionHint=task?'[F]  '+task[0].toUpperCase():'';
  if(!task||(a===me?!keys.KeyF:a.target&&task[0]==='Revive')){a.action=null;return false}
  let [name,target,time]=task;
  if(!a.action||a.action.name!==name||a.action.target!==target)a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
@@ -1480,13 +1484,57 @@ function updateRally(){
  for(let a of rally.goals.keys())if(a.dead||a===emp?.carrier)releaseOrder(a);
  if(!rally.goals.size)endRally()
 }
+// Match one available bot to each casualty. Keep a valid hold through the deadline.
+function planRescues(){
+ if(emp.plannedAt===now)return;
+ emp.plannedAt=now;
+ for(let a of units){a.previousAid=a.aid;a.aid=a.guard=null}
+ let down=units.filter(b=>b.down&&(!emp.planted||emp.team===b.team)).sort((b,c)=>b.dead-c.dead);
+ for(let b of down){
+ let active=rescuer(b);
+ if(active&&active!==me)active.aid=b
+ }
+ for(let b of down){
+ if(rescuer(b))continue;
+ let best=null,cost=Infinity;
+ for(let a of units){
+ if(a===me||a.dead||a.aid||a.target||a.action||a.hide>now||!canRescue(a,b))continue;
+ let d=a.p.distanceTo(b.p),close=d<2.65&&inReach(a,b.p);
+ if(d>=(a.kit.r?35:23)||now+C.revive>=(emp.planted?emp.end:ends))continue;
+ if(a===emp.carrier&&(!close||dist(a.p,sites[1-a.team])<8||ends-now<=C.revive+C.plant+1))continue;
+ let rank=close?d:5+d+(upperFloor(a.p)!==upperFloor(b.p)?10:0)-(a.previousAid===b?3:0);
+ if(a===emp.carrier)rank+=20;
+ if(rank<cost){best=a;cost=rank}
+ }
+ if(best)best.aid=b
+ }
+ // A spare teammate covers the approach during the hold. Orders and the device take priority.
+ for(let b of down){
+ if(!rescuer(b))continue;
+ let free=units.filter(a=>a!==me&&!a.dead&&a.team===b.team&&!a.aid&&!a.guard&&!a.action&&
+ !a.target&&a.hide<=now&&!rally?.goals.has(a));
+ if(free.length<2)continue;
+ let runner=null,nearest=Infinity;
+ for(let a of free){
+ let d=a===emp.carrier?-1:a.p.distanceToSquared(emp.p);
+ if(d<nearest){nearest=d;runner=a}
+ }
+ let guard=null,range=8;
+ for(let a of free){
+ if(a===runner||Math.abs(a.p.y-b.p.y)>1.5)continue;
+ let d=a.p.distanceTo(b.p);
+ if(d<range&&inReach(a,b.p)){guard=a;range=d}
+ }
+ if(guard)guard.guard=b
+ }
+ for(let a of units)if(a.aid!==a.previousAid){a.path=[];a.nextPath=0}
+}
 function orders(a){
  let s=side(a.team),p=a.p;
  if(a.withdraw)return a.withdraw.point;
  if(a.cover&&a.hide>now)return a.cover;
  if(emp){
- let friend=units.filter(b=>canRescue(a,b)).sort((b,c)=>dist(p,b.p)-dist(p,c.p))[0];
- if(friend&&!a.target&&a!==emp.carrier&&(!emp.planted||emp.team===a.team)&&dist(p,friend.p)<(a.kit.r?35:23))return friend.p;
+ if(a.aid?.down)return a.aid.p;
  if(emp.planted){if(emp.team!==a.team)return emp.p;return emp.p.clone().add(V(a.id%2?6:-6,0,s*(a.id%4)*3))}
  if(emp.carrier===a)return sites[1-a.team];
  if(rally?.goals.has(a))return rally.goals.get(a);
@@ -1522,7 +1570,16 @@ function perceive(a){
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
- if(interact(a)){movement(a,V(),0);return}
+ if(emp)planRescues();
+ if(interact(a,emp?a.aid:null)){
+ if(a.action?.name==='Revive'){
+ let p=a.action.target.p;
+ a.scoped=false;a.stance=+inReach(a,p,C.height[1]);
+ a.yaw+=clamp(wrap(angle(a.p,p)-a.yaw),-dt*6,dt*6);
+ a.pitch=mix(a.pitch,-.54,Math.min(1,dt*8))
+ }
+ movement(a,V(),0);return
+ }
  if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
  let v=V(),speed=0,posted=holdPost(a),retreat=a.hide>now||a.withdraw;
  if(b&&!retreat&&a.blind<now){
@@ -1542,8 +1599,10 @@ function bot(a){
  }else{
  a.scoped=false;a.stance=0;a.pitch*=.88;
  let g=orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
- if(posted||holding){
- a.path=[];a.yaw+=clamp(wrap((side(a.team)>0?0:pi)-a.yaw),-dt*4,dt*4)
+ let guard=emp&&a.guard?.down&&a.guard;
+ if(posted||holding||guard){
+ let facing=guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
+ a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
@@ -1939,7 +1998,10 @@ function marker(p,text,c,objective=false){
  if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
  label(side?(side>0?'▶':'◀'):'◆',x,y+2,15,c)
  }
- else if(v.z>0&&v.z<1)label(text,x,y,14,c)
+ else if(v.z>0&&v.z<1){
+ if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+28&&Math.abs(y-b.y+20)<20))return;
+ label(text,x,y,14,c)
+ }
 }
 function grenadeWarning(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),left=g.end-now;

@@ -4,12 +4,12 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties.
 
 ## Current priorities
 
-1. Investigate squads clustering around one casualty instead of covering a rescue.
-2. Explore combat audio and directional awareness across the map.
+1. Explore combat audio and directional awareness across the map.
+2. Prototype an objective that uses the existing landmarks and shifts the fight during a match.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -174,6 +174,16 @@ All 25 Node checks and fifteen browser suites passed. Independent simulation sam
 
 ## 23 · Reloads and ammunition
 
-On `codex/reload-feedback`, R queues a reload during the Bracken or Lodestar cycle. A tap in the last 100 ms of the first shell can interrupt loading to fire it. The Bracken has a tube, red shells and a moving support hand. The HUD shows reload progress, suggests a usable weapon when reserves run dry, and keeps a cooked frag timer ahead of interaction prompts. Swaps silence the previous weapon’s action.
+In [PR #27](https://github.com/jvanschaack/dustline/pull/27), R queues a reload during the Bracken or Lodestar cycle. A tap in the last 100 ms of the first shell can interrupt loading to fire it. The Bracken has a tube, red shells and a moving support hand. The HUD shows reload progress, suggests a usable weapon when reserves run dry, and keeps a cooked frag timer ahead of interaction prompts. Swaps silence the previous weapon’s action.
 
 All 25 Node checks and sixteen browser suites passed. A 60 Hz run started reloads at 933 and 517 ms after a shot, both within a tick of the existing limits. Independent simulation found no ammo or cooldown errors in 36,000 ticks with 480 swaps. [Missed input](docs/reload/shellold.jpg) · [New animation](docs/reload/loading016.jpg) · [Scripted sequence](docs/reload/bracken.webm) · [Obscured fuse](docs/reload/fragold.jpg) · [Visible fuse](docs/reload/fragnew.jpg).
+
+## 24 · Squad rescues
+
+On `codex/squad-rescues`, one bot approaches each casualty. A spare ally covers the hold while the closest free runner or carrier pursues the EMP. The rescuer faces the casualty and crouches when sightlines permit. Enemy plants, threats and the round clock can interrupt or prevent a rescue. [Bridge before](docs/squad/before.jpg) · [After](docs/squad/after.jpg).
+
+All 25 Node tests and seventeen browser suites passed. Twelve seeded 20-player rounds started with four casualties on the bridge and 4.2 seconds without perception. Peak simultaneous bot holds fell from 15 to four, with duplicate work dropping from 278 ticks per round to zero. All four revives finished in each trial. Mean simulation time measured 0.037 ms before and 0.043 ms after, excluding rendering. Combat and round lengths diverged after perception resumed. Independent review caught late plant and loose device failures, both now covered.
+
+### Design review after twenty-four cycles
+
+Movement and weapon timing now give players more control in close fights. Rescue teamwork and spectating make Cyber downtime easier to follow. These are scripted tests, so human evaluation of pressure remains open in [#19](https://github.com/jvanschaack/dustline/issues/19). The next opportunities are directional sound and a rotating fight around Mill Creek landmarks. Keep any prototype separate until bots, match flow and feedback work together. Single-file testing is still viable, though interactions between shared HUD prompts and input handlers need regression coverage. No pending owner decision. Resume from main after merging the squad branch.
