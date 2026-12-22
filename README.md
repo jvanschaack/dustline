@@ -110,7 +110,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 ![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
 
-The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device.
+The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device. Select [**Zone report**](docs/zone-report/after.jpg) for a breakdown of each rotation. **First contest** measures the time before both teams stood in the ring together. A dash means they never overlapped. The [Creek example](docs/zone-report/creek.jpg) shows a second visit to the bridge. Choose **Roster** to return.
 
 ### Move your profile between copies
 
