@@ -998,4 +998,4 @@ With 3.43 seconds remaining, a pair just outside the ring went from 0 to 56 succ
 
 On `codex/station-view`, a larger FUEL sign and red and cream bands wrap the existing canopy. From the southeast the stripes are visible before the pumps. The original Mill Creek sun and pump meters share the same procedural texture.
 
-Compared six seeded views in daylight and dusk. The canopy added 16 triangles per frame with the same draw counts, geometry and texture counts, collision layout, navigation grid and game randomness. Passed 27 Node checks and 12 Chromium suites. [Before](docs/station/before.jpg) · [Day](docs/station/after.jpg) · [Dusk](docs/station/dusk.jpg)
+Compared six seeded views in daylight and dusk. The canopy added 16 triangles per frame with the same draw counts, geometry and texture counts, collision layout, navigation grid and game randomness. Passed 27 Node checks and 12 Chromium suites. [Before](docs/station/sign-before.jpg) · [Day](docs/station/after.jpg) · [Dusk](docs/station/sign-dusk.jpg)
