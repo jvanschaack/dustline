@@ -80,6 +80,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
 | Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
+| [ / ] | Choose the previous or next class during a respawn countdown or Cyber setup. |
 | Left / right arrow while spectating | Follow the previous / next living teammate |
 | P / Home | Request mouse capture / level the view |
 | Hold X / arrow keys | Reposition a free cursor without aiming / aim with the keyboard |
@@ -102,6 +103,8 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
 
+In Team Deathmatch and Relay, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
+
 | Primary | Role | Field tip |
 | --- | --- | --- |
 | Rift 30 | Assault rifle | Start with the reflex sight for the bridge and yard. |
@@ -120,7 +123,7 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm).
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. **Dark flashbangs** also dims the glow of [explosions](docs/blasts/compare.webm).
 
 ### Squad tactics and resupply
 

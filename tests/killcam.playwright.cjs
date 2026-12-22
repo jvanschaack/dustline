@@ -72,6 +72,46 @@ async function run(){
       opt.mode=0;start();now=4;damage(me,units[2],300,'Frag');pov();
       return [killcamActive(),watch.id,replay.weapon];
     }),[false,1,'Frag']);
+    for(const [mode,width,height] of [[0,1080,608],[2,640,360],[0,480,320],[2,320,300]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(w=>hud.width===w,width,{polling:20});
+      await page.evaluate(()=>{opt.slot=0;Object.assign(opt.kits[9],{w:3,a:3})});
+      const death=await page.evaluate(mode=>setupDeath(mode),mode);
+      await page.keyboard.press('[');
+      const picked=await page.evaluate(()=>{
+        const print=ctx.fillText,text=[];
+        ctx.fillText=function(s,x,y,maxWidth){
+          if(y>hud.height-125){
+            const size=Math.min(ctx.measureText(s).width,maxWidth);
+            const left=x-(ctx.textAlign==='right'?size:ctx.textAlign==='center'?size/2:0);
+            if(left<0||left+size>hud.width)throw Error('Clipped '+s);
+            text.push(s)
+          }
+          print.call(this,s,x,y,maxWidth)
+        };
+        try{loop(last)}finally{ctx.fillText=print}
+        return [opt.slot,me.weapon,me.kit.w,me.dead,killcamActive(),text.includes('NEXT CLASS'),
+          text.some(s=>String(s).includes('CUSTOM 05')&&s.includes('LODESTAR'))]
+      });
+      assert.deepEqual(picked,[9,0,0,death,true,true,true]);
+      await page.keyboard.down('Tab');await page.keyboard.press(']');await page.keyboard.up('Tab');
+      await page.keyboard.press('Control+]');
+      assert.equal(await page.evaluate(()=>opt.slot),9);
+      await page.keyboard.press('Space');await page.keyboard.press(']');
+      assert.equal(await page.evaluate(()=>opt.slot),0);
+      await page.keyboard.press('[');
+      assert.deepEqual(await page.evaluate(()=>{
+        now=me.dead+C.respawn-.05;tick();
+        if(!me.dead||me.weapon!==0)throw Error('early issue');
+        now=me.dead+C.respawn;tick();
+        return [me.weapon,me.ammo[3],mag(me,3),JSON.parse(localStorage.getItem('dustline2')).slot]
+      }),[3,8,8,9]);
+      await page.keyboard.press(']');
+      assert.equal(await page.evaluate(()=>opt.slot),9);
+    }
+    await page.evaluate(()=>{opt.slot=0;setupDeath(1)});
+    await page.keyboard.press(']');
+    assert.equal(await page.evaluate(()=>opt.slot),0,'Cyber revive changed kit');
     assert.deepEqual(errors,[]);
     console.log('Historical poses, fatal trace, one shot cue, flash, skip, respawn, revive and indirect kills passed');
   }finally{await browser.close()}

@@ -2425,18 +2425,36 @@ const shardMat=new T.MeshStandardMaterial({color:0xaee5fa,emissive:0x30545e,side
 const pools={},fxColors={fire:0xffcc3a,smog:0x5e6061,brass:0xf3b54b,dust:0xc3aa8a,spark:0xffe289,blood:0xb1241b,hole:0x27211f,trace:0xffe5a4,wood:0x885735,ember:0xf87716};
 const casing=new T.LatheGeometry([[0,-.5],[.54,-.5],[.54,-.43],[.43,-.42],[.43,-.36],[.5,-.35],[.46,.5],[.35,.5],[.35,.28],[0,.28]].map(([r,y])=>new T.Vector2(r,y)),8);
 const brassMaterial=new T.MeshStandardMaterial({color:fxColors.brass,roughness:.36,metalness:.38,flatShading:true});
-function fx(type,p,v,life,size){
+function fx(type,p,v,life,size,layer=''){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
- let pool=pools[type]??={list:[],i:0,mat:brass?brassMaterial:type==='shard'?shardMat:new T.MeshBasicMaterial({color:fxColors[type]})};
+ let tinted=type==='fire'||type==='smog'||type==='ember';
+ let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
+ type==='smog'?new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}):
+ new T.MeshBasicMaterial({color:tinted?0xffffff:fxColors[type]})};
  if(pool.list.length<cap){
  let geo=brass?casing:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
- if(!pool.batch){pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
+ if(!pool.batch){
+ if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
+ pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
  f={o:new T.Mesh(geo,pool.mat)};pool.list.push(f)
  }else f=pool.list[pool.i++%cap];
- Object.assign(f,{v,life,end:now+life,size});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
+ Object.assign(f,{v,life,end:now+life,size,layer});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
+ if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
+ if(layer){
+ (f.origin??=V()).copy(p);f.variation=o.rotation.y;
+ if(layer==='streak'||layer==='flare')o.lookAt(v.clone().add(p));
+ // Clip fast sparks and expanding puffs against cover once on launch.
+ f.stop=1;
+ if(layer!=='chip'&&layer!=='core'){
+ let distance=v.length();f.stop=trace(p,v.clone().normalize(),distance).t/distance
+ }
+ if(layer==='dust')o.rotation.set(0,o.rotation.y,0);
+ if(type==='smog')f.tint.setHex(layer==='dust'?0xc4a887:0x65534a).multiplyScalar(.6+.72*f.variation);
+ burstPose(f,0)
+ }
  return o
 }
 function tracer(a,b){let o=fx('trace',a.clone().lerp(b,.5),V(),.041,.012);o.scale.z=a.distanceTo(b);o.lookAt(b)}
@@ -2451,9 +2469,62 @@ function impact(p,m,d){
  }
  if(d)fx('hole',p.clone().addScaledVector(d,-.014),V(),28,.072)
 }
+// Fade toward cooler tips along each flame's local Z axis. Small muzzle
+// flashes share this batch and retain their original color.
+function shadeFlame(shader){
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+ #ifdef USE_INSTANCING_COLOR
+ float flame=smoothstep(.18,.42,length(instanceMatrix[0].xyz));
+ float tip=position.z+.5+normal.z*.13;
+ vec3 shade=mix(vec3(1.6,1.85,2.3),vec3(.63,.24,.13),tip);
+ vColor.xyz*=mix(vec3(1.),shade,flame);
+ #endif`)
+}
+// Reuse the existing effect batches and random samples. A blast must not
+// move the random stream for the next shot, even on the first pool fill.
+const heat=[0xfff6cb,0xffbd3a,0xff651c,0xb43114,0x462a22].map(c=>new T.Color(c));
 function explosion(p,r=5){
  sound(61,1,.95,p,1);sound(174,.4,.77,p,1);shake=Math.max(shake,.16/(1+p.distanceTo(me.p)*.18));
- for(let j=0;j<28;j++){let v=V(rand()-.5,rand(),rand()-.5);fx(j%2?'fire':'ember',p,v.clone().multiplyScalar(r),.23+rand()*.28,.8+r*.23);fx('smog',p,v.clone().multiplyScalar(2.5),1+rand()*1.7,1.62);fx('wood',p,v.multiplyScalar(r*2),.8,.128)}
+ let floor=floorAt(p.x,p.z,p.y,0),low=p.y-floor<.8?V(p.x,floor+.08,p.z):null;
+ let motion=opt.reduceMotion?.52:1;
+ for(let j=0;j<28;j++){
+ let v=V(rand()-.5,rand(),rand()-.5),a=j*2.4+v.x,x=Math.cos(a),z=Math.sin(a);
+ let d=V(x,.16+v.y*1.7,z).normalize(),s=r*motion*(.87+v.z*.56);
+ if(j%2){
+ let core=j%4===1;
+ fx('fire',p,d.multiplyScalar(s*(core?.09:.26)),.24+rand()*.14,r*(core?.235:.106),core?'core':'flare')
+ }else fx('ember',p,d.multiplyScalar(s*.64),.22+rand()*.23,r*.011,'streak');
+ if(low&&j%2===0){
+ fx('smog',low,V(x,.015+v.y*.07,z).multiplyScalar(s*.46),.48+rand()*.47,r*.22,'dust')
+ }else fx('smog',p,V(v.x*.36,.18+v.y*.31,v.z*.36).multiplyScalar(s),.7+rand()*.68,r*.24,'soot');
+ let size=.045+.069*v.y;fx('wood',p,v.multiplyScalar(s*1.7),.68,size,'chip')
+ }
+}
+// Travel is evaluated at the current age so the initial kick and deceleration
+// are consistent even if several simulation steps precede the first draw.
+function burstPose(f,t){
+ let {o,layer,v,size,life,tint}=f,u=1-t;
+ o.position.copy(f.origin);
+ if(layer==='chip'){
+ o.position.addScaledVector(v,t*life);o.position.y-=8*(t*life)**2;
+ o.scale.set(size*.6,size,size*.47).multiplyScalar(Math.min(1,4*u));
+ o.rotation.x=14*t;o.rotation.z=9*t;return
+ }
+ let travel=1-u**(layer==='soot'?2:3);
+ if(travel>=f.stop){o.visible=false;return}
+ o.position.addScaledVector(v,travel);
+ let w=size*(.74+.46*f.variation);
+ if(layer==='dust'||layer==='soot'){
+ let dust=layer==='dust';
+ w*=Math.min(1,.1+t*5.5)*Math.min(1,1.8*u);
+ o.scale.set(w,dust?w*.36:w,w);return
+ }
+ let streak=layer==='streak';
+ let k=Math.min(3.99,t*t*4.6+f.variation*.52+(layer==='flare'?.62:0)),i=Math.floor(k);
+ tint.copy(heat[i]).lerp(heat[i+1],k-i);
+ if(opt.darkFlash)tint.multiplyScalar(.38);
+ w*=streak?u:Math.min(1,.54+t*4)*u**.7;
+ o.scale.set(w,w,w*(streak?17*u:layer==='flare'?3.25:1))
 }
 // Share a draw call for all visible effects of each type
 function flushEffects(){
@@ -2463,12 +2534,16 @@ function flushEffects(){
  if(playback){pool.batch.visible=false;continue}
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ if(pool.tinted)batch.setColorAt(n,f.tint);
  o.updateMatrix();batch.setMatrixAt(n++,o.matrix)}
+ if(n&&pool.tinted)batch.instanceColor.needsUpdate=true;
  batch.count=n;batch.visible=!!n;batch.instanceMatrix.needsUpdate=true
  }
 }
 function effects(){
- for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}f.o.position.addScaledVector(f.v,dt);
+ for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}
+ if(f.layer){burstPose(f,clamp(1-(f.end-now)/f.life,0,1));continue}
+ f.o.position.addScaledVector(f.v,dt);
  if(['brass','wood','blood','spark','shard'].includes(type))f.v.y-=dt*12;
  if(type==='brass'||type==='shard'){f.o.rotation.x+=dt*19;f.o.rotation.z+=dt*13}
  if(type==='smog'||type==='ember'||type==='fire')f.o.scale.setScalar(f.size*Math.sin((f.end-now)/f.life*2.78))}
@@ -4423,9 +4498,11 @@ onkeydown=e=>{
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
  if(k==='Tab'&&!drill){tab=true;resetCursor()}
  if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
- if(emp&&phase==='warm'&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(k==='BracketLeft'||k==='BracketRight')){
+ if((emp&&phase==='warm'||canChooseRespawn())&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(k==='BracketLeft'||k==='BracketRight')){
  opt.slot=(opt.slot+classes.length+(k==='BracketLeft'?-1:1))%classes.length;
- issueKit(me);makeGun();save();return
+ // A respawn issues its kit once, after the replay and the existing countdown.
+ if(emp){issueKit(me);makeGun()}
+ save();return
  }
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
  if(me.dead&&(k==='ArrowLeft'||k==='ArrowRight')){
@@ -4812,6 +4889,42 @@ function marker(p,text,c,objective=false,progress=null){
  label(text,x,y,14,c)
  }
 }
+// A living ally's name belongs to a visible silhouette. Rescue markers
+// are separate objectives and can still guide the player around a wall.
+function squadNames(scoping){
+ let o=eye(me),cx=hud.width/2,cy=hud.height/2,r=scoping?scopeRadius(hud.height)-4:Infinity;
+ let top=relay?128:opt.hc?84:106;
+ const fits=(x,y,half)=>x>=half&&x<=hud.width-half&&y>=12&&y<=hud.height-(captured()?12:43)&&
+ (Math.abs(x-cx)>220||y>top)&&Math.hypot(Math.abs(x-cx)+half,Math.abs(y-cy)+10)<=r;
+ let allies=units.filter(b=>b!==me&&!b.team&&!b.dead&&dist(me.p,b.p)<46);
+ allies.sort((a,b)=>o.distanceToSquared(a.p)-o.distanceToSquared(b.p));
+ for(let b of allies){
+ let head=eye(b),v=head.clone().project(camera);
+ if(v.z<=0||v.z>=1||!visible(o,head))continue;
+ let x=cx*(1+v.x),y=cy*(1-b.p.clone().add(V(0,b.h+.36,0)).project(camera).y);
+ let ray=head.sub(o),range=ray.length();ray.normalize();
+ ctx.font='bold 14px Arial Narrow,Arial';
+ let half=ctx.measureText(b.name).width/2+5;
+ // A close ally can fill the sight while their head is above the lens.
+ if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.hypot(x-cx,cy*v.y)>r||!fits(x,y,half)){
+ ray=camera.getWorldDirection(V());
+ let hit=soldierHit(o,ray,b);
+ if(!hit||!visible(o,o.clone().addScaledVector(ray,hit.t)))continue;
+ range=hit.t;x=cx;y=cy-38
+ }
+ if(units.some(u=>u!==me&&u!==b&&!u.dead&&soldierHit(o,ray,u)?.t<range))continue;
+ if(Math.abs(x-cx)<half+22&&Math.abs(y-cy)<38)y=cy-38;
+ let overlaps=q=>Math.abs(q.x-x)<q.half+half+3&&Math.abs(q.y-y)<21;
+ if(nameBoxes.some(overlaps))y-=21;
+ if(!fits(x,y,half)||nameBoxes.some(overlaps))continue;
+ if(Math.abs(x-cx)<half+22&&Math.abs(y-cy)<32)continue;
+ if(scoping&&!opt.hc&&Math.abs(x-cx)<half+64&&Math.abs(y-cy-scopeRadius(hud.height)*.79)<26)continue;
+ if(markerBoxes.some(q=>Math.abs(q.x-x)<q.half+half+3&&Math.abs(q.y-y-20)<24))continue;
+ nameBoxes.push({x,y,half});
+ paint(x-half,y-9,half*2,18,'#09151ed9');
+ label(b.name,x,y,14,blue)
+ }
+}
 function warningPosition(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
@@ -4969,6 +5082,22 @@ function cyberBreak(w,h){
  }
  paint(x-half,y+106,half*2*clamp(left/duration,0,1),3,gold)
 }
+function canChooseRespawn(){
+ return me.dead&&!drill&&!emp&&phase==='live'
+}
+function nextClass(w,h){
+ let x=w/2,name=classes[opt.slot].toUpperCase(),gun=W[opt.kits[opt.slot].w].name.toUpperCase();
+ let narrow=w<600,y=narrow?h-106:h-65;
+ if(narrow)paint(0,h-120,w,29,ink);
+ let half=narrow?Math.min(w*.48,158):60,u=x-half;
+ for(let i=0;i<2;i++){
+ paint(u+i*23,y-10,19,20,gold);
+ label(i?']':'[',u+9+i*23,y,15,'#10191e','center','Consolas')
+ }
+ label('NEXT CLASS',u+51,y,13,white,'left');
+ if(narrow)label(name+'   /   '+gun,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
+ else label(name+'   /   '+gun,x,h-32,w<800?15:18,gold,'center','Arial Narrow',Math.min(290,w*.34))
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -5008,7 +5137,7 @@ function hudDraw(){
  if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
  }
  if(relay)relayHud(x,y);
- for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
+ for(let b of units)if(b!==a&&b.down&&!b.team&&dist(a.p,b.p)<46){
  let helper=rescuer(b),caption=b.name,progress=null;
  if(helper===me)caption='+ '+b.name;
  else if(helper){
@@ -5018,8 +5147,8 @@ function hudDraw(){
  }else if(canRescue(a,b)){
  let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
  caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
- }else if(b.down)caption='OUT  '+b.name;
- marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),caption,blue,b.down,progress)
+ }else caption='OUT  '+b.name;
+ marker(b.p.clone().add(V(0,1,0)),caption,blue,true,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
@@ -5029,12 +5158,13 @@ function hudDraw(){
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
+ if(!drill)squadNames(scoping);
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
  let scoreX=x+47;
- if(!compact&&nameBoxes.length){
+ if(!compact&&nameBoxes.length&&pops.length&&now-pops[0].t<1.5){
  let rows=pops.filter(p=>now-p.t<1.5);
  ctx.font='bold 17px Arial Narrow,Arial';
  let width=Math.max(...rows.map(p=>ctx.measureText(p.s).width));
@@ -5074,6 +5204,7 @@ function hudDraw(){
  if(!hc||a.reload)ammoPanel(a,w,h,small);
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
+ let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  if(helper)rescueHud(x,h-128,helper);
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
@@ -5081,18 +5212,19 @@ function hudDraw(){
  marker(u,'YOU',blue);
  paint(0,h-91,w,91,ink);paint(0,h-91,w*clamp(t/replay.duration,0,1),3,red);
  label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,h-65,14,red,'left');
- label(replay.who.name+'   /   '+replay.weapon,25,h-32,25,white,'left','Impact');
+ label(replay.who.name+'   /   '+replay.weapon,25,h-32,25,white,'left','Impact',sideSpace);
  label('[SPACE]  SKIP',w-25,h-65,15,white,'right');
  label(status,w-25,h-32,16,gold,'right','Arial Narrow',x-28)
  }else{
  paint(0,h-91,w,91,ink);
  let cause=replay?.who&&replay.who!==me?replay.who.name+'   /   '+replay.weapon:replay?.weapon||'Downed';
  label(a.down?'DOWNED BY':'ELIMINATION',25,h-65,14,red,'left');
- label(cause,25,h-32,25,white,'left','Impact');
+ label(cause,25,h-32,25,white,'left','Impact',sideSpace);
  let cycle=phase==='live'&&units.filter(b=>b.team===a.team&&!b.dead).length>1;
- if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,h-65,15,white,'right');
- label(status,w-25,h-32,16,gold,'right')
+ if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,h-65,15,white,'right','Arial Narrow',sideSpace);
+ label(status,w-25,h-32,16,gold,'right','Arial Narrow',sideSpace)
  }
+ if(choose)nextClass(w,h)
  }
  if(drill)drillHud(x,y);
  else{
