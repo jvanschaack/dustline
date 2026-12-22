@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Test Rain under cover, check profile transfer and measure the cost of wet roads. Monitor smoke-assisted rescue timing.
+1. Improve reload visibility, cover beneath bridges and feedback while aiming. Monitor smoke-assisted rescue timing.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -798,6 +798,14 @@ Return fire now has a clear payoff, and a player who catches a flank can help th
 
 ## 106 · Brief players before the first deployment
 
-On `codex/briefing`, the first deployment explains the selected mode, highlights Hardcore friendly fire and shows the controls needed to get started. A north-up sketch uses Mill Creek's actual roads, crossing positions, tree crowns and building footprints. Blue starts in the south. Cyber marks the EMP and the opening attack and defense sites. Relay starts on the center bridge. All controls are still available with H. Short windows retain the start button and narrow windows omit the map.
+In [#113](https://github.com/jvanschaack/dustline/pull/113), the first deployment explains the selected mode, highlights Hardcore friendly fire and shows the controls needed to get started. A north-up sketch uses Mill Creek's actual roads, crossing positions, tree crowns and building footprints. Blue starts in the south. Cyber marks the EMP and the opening attack and defense sites. Relay starts on the center bridge. All controls are still available with H. Short windows retain the start button and narrow windows omit the map.
 
 Rendered review caught a map covering the guide because it inherited the fullscreen canvas style. The new test checks that the map is square and fits beside the text. Passed 27 Node checks and ten Chromium suites. Verified all three modes at ten sizes, then keyboard navigation, controls, cancel, first launch and resume. [Previous guide](docs/brief/before.jpg) · [Deathmatch](docs/brief/team.jpg) · [Cyber](docs/brief/cyber.jpg) · [Small Relay view](docs/brief/relay.jpg)
+
+## 107 · Rain on Mill Creek
+
+On `codex/creek-rain`, the fifth weather option adds slanted drops, wet asphalt and small ripples. Cover cuts off falling rain and changes its stereo sound, including in replay. Reduced motion halves the streak count and stops the ripples. Sight ranges and gunship altitude follow Overcast. Rain uses profile version 3 only when selected. Switching to another condition before export keeps the previous format.
+
+In a fixed 20-player view at 960 × 540 without shadows, the rain pass cost one draw and 6,400 triangles. Across 28 warmed Chrome redraws per condition on an RX 7900 XTX, medians including pixel readback were 1.60 ms in Overcast and 1.65 ms in Rain. These timings exclude simulation. Passed 27 Node checks and 15 Chromium suites covering shelter, audio, visibility, cleanup, transfers, drills and scope rendering. An offline Chrome session deployed into Relay in Rain, sprinted, opened the map, fired, reloaded and threw a flashbang with no external requests. The map left aim unchanged. Physical mouse feel still needs player feedback.
+
+[Overcast](docs/rain/overcast.jpg) · [Rain](docs/rain/bridge.jpg) · [Wet road](docs/rain/puddles.jpg) · [Scripted walk](docs/rain/door.webm) · [Stereo sample](docs/rain/cover.mp3)
