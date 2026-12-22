@@ -728,6 +728,18 @@ Passed 27 Node checks and 12 focused Chromium suites. Two sets of three complete
 
 ## 97 · Bring downed soldiers to the ground
 
-On `codex/fallen-landing`, casualties keep falling until they reach a surface. The fall uses live movement gravity without another damage event. A hit during a climb cancels the mantle. Independent review found that a bot could also resume a queued jump upon revival. The new regression reproduced the jump before it was cleared.
+In [#104](https://github.com/jvanschaack/dustline/pull/104), casualties keep falling until they reach a surface. The fall uses live movement gravity without another damage event. A hit during a climb cancels the mantle. Independent review found that a bot could also resume a queued jump upon revival. The new regression reproduced the jump before it was cleared.
 
 One ally used to stay 0.992 m above a bridge until revived. Across 24 seeded 20-player simulations there were three casualties more than 5 cm in the air among 1,420 deaths. All three stayed suspended after one second before the fix and all three landed after. Passed 27 Node checks and 13 integrated Chromium suites including 36 landings, 15 interrupted climbs with subsequent revives, a queued jump and a round-ending hit. [Comparison](docs/landing/compare.webm) · [Before](docs/landing/before.jpg) · [After](docs/landing/after.jpg)
+
+## 98 · Plant and defuse by hand
+
+In [#105](https://github.com/jvanschaack/dustline/pull/105), a gloved hand raises a remote during an uninterrupted plant or defuse. Five segments fill with amber or blue following the actual hold, including the Technician benefit. Aiming, shooting and reloading take the hand back immediately. Reduced motion removes the lift and thumb movement. The EMP pickup message now reads “You have the EMP” for the player.
+
+Matched firing frames were byte-identical. The reusable model adds Three.js object identifiers at startup but no random calls during the animation. Passed 27 Node checks and 13 integrated browser suites, including interruption, countdown and compact views. [Simultaneous plant and defuse examples](docs/controller/compare.webm) · [Before](docs/controller/before.jpg) · [Plant](docs/controller/plant.jpg) · [Defuse](docs/controller/defuse.jpg) · [Small screen](docs/controller/compact.jpg)
+
+## 99 · Cover an exposed rescue
+
+On `codex/rescue-cover`, an assigned bot with smoke can toss it on the approach from 8–17 m. It needs a recent personal report, an exposed casualty, a clear throw and enough time. Nearby helpers keep moving immediately. No extra grenades, faster holds or hidden enemy information. [Same approach with flash and smoke loadouts](docs/screen/compare.webm) · [Exposed](docs/screen/plain.jpg) · [Screened](docs/screen/smoke.jpg)
+
+In 49 matched first opportunities, recoveries within 8.5 s rose from 12 to 29 and rescuer deaths fell from 28 to 24. Separate full-round simulations on the implementation branch recorded 158/312 and 193/373 holds completed across 48 rounds each. Average duration rose from 50.5 to 54.9 seconds. Deaths during holds rose from 2 to 11. Independent replay traced nine of the 11 to times without active screens and the other two to stray shots aimed at visible soldiers. Later rounds diverge, so these aggregate differences cannot isolate the effect of smoke. Monitor duration in human play. Passed 27 Node checks and 11 integrated Chromium suites.
