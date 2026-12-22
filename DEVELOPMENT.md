@@ -4,15 +4,15 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Test removing a teammate’s charge, movement practice on Creek retries and last-attacker decisions around an armed EMP. Check physical mouse feel at the new settings.
+1. Fix sprint pickups and drill instructions. Check an optional Dry Wash opening for Cyber and retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1249,8 +1249,32 @@ Passed 27 Node checks and 25 Chromium suites. [Before](docs/charge-rescue/before
 
 ## 168 · Take the second shot on the move
 
-On `codex/creek-strafe`, a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
+In [#176](https://github.com/jvanschaack/dustline/pull/176), a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
 
 Steel and Swing hold the player still. At 60 Hz a staged aimed sidestep in Creek and Deathmatch traveled 1.20 m in 0.4 s with equal spread. Across 75 paired runs with five kits the same inputs gave the same shots, timing and scores before and after. In 25 aimed runs the driver earned 95 of 100 strafe hits. Stationary controls earned zero. The slower rifle missed a step during a reload. Human skill transfer remains untested.
 
 A compact ammo count keeps the scope and reload prompts clear on narrow drill screens. Passed 27 Node checks and 28 Chromium suites. [Prompt](docs/creek-strafe/prompt.jpg) · [Hit](docs/creek-strafe/hit.jpg) · [Report](docs/creek-strafe/report.jpg) · [Scripted run against preset times](docs/creek-strafe/run.webm) · [Scope before](docs/creek-strafe/before.jpg) · [After](docs/creek-strafe/after.jpg)
+
+## 169 · Keep the last attacker near an armed EMP
+
+In [#177](https://github.com/jvanschaack/dustline/pull/177), the last attacking bot skips new rescue assignments more than eight metres from an armed EMP. A nearby teammate can still get help, a revive already under way can finish, and a human player can choose any reachable rescue. A second surviving attacker frees the first to leave again.
+
+In 24 staged late plants, a downed ally 16 m away drew the guard as far as 14.86 m from the site. The scripted defender defused 18 times, turning those rounds into draws. Within the same setup, the new guard stayed within 3.36 m and stopped all 24 attempts, matching the no-casualty control. Tested both ends and both approaches with two defender kits over three seeds. In a separate sample of 36 automated rounds only three reached a plant. The staged results say little about typical round outcomes.
+
+Passed 27 Node checks and 21 Chromium suites. [Before](docs/hold-emp/before.jpg) · [After](docs/hold-emp/after.jpg)
+
+### Field guide refresh
+
+In [#178](https://github.com/jvanschaack/dustline/pull/178), the public [README](README.md) shows five new scripted Chrome views from `9501450`. [Dusk](docs/mill-creek-guide/dusk.jpg) has the HUD hidden. [Lobby](docs/mill-creek-guide/lobby.jpg), [Cyber](docs/mill-creek-guide/cyber.jpg), [Relay](docs/mill-creek-guide/relay.jpg) and [Swing](docs/mill-creek-guide/swing.jpg) show the current controls and map. These replace [earlier captures](docs/readme/dusk.jpg) in the guide. The single-file download, mouse recovery and profile transfer are up front. Checked all 222 media references and 13 section links. No game code changed.
+
+## 170 · Read the Skiff slide
+
+On `codex/pistol-slide`, the sidearm has a separate slide, recessed rear plate and three aligned sight marks. The slide cycles on each shot and stays back when empty, including through a weapon swap. A fresh magazine seats before the slide closes. Reduced motion shortens the stroke. In the first pass the two rear dots sat below the front tip and the new cartridge floated off the angled magazine. Both now have geometry checks.
+
+The hip model used 10 draw calls and 1,092 triangles, previously 19 and 564. That took the matched scene from 76 calls to 67 and 54,343 triangles to 54,871. No frame-rate gain inferred. In an isolated Chrome profile a synthetic save from the local #46 build retained all 18 fields, including all ten kits and both drill scores, across the upgrade and reload. All 27 Node tests and 123 Chromium suites passed, including interrupted, partial and fast reloads, projected aim, optics and weapon lighting. [Before](docs/pistol-slide/before.jpg) · [After](docs/pistol-slide/after.jpg) · [Aim](docs/pistol-slide/sights.jpg) · [Empty](docs/pistol-slide/empty.jpg) · [Reload](docs/pistol-slide/reload.jpg) · [Scripted comparison at half speed](docs/pistol-slide/compare.webm)
+
+### Design review
+
+Reusing E for a teammate and adding a goal to existing retries kept both changes optional. The sidearm now signals an empty magazine even without the HUD. A paused drill still describes match controls and an EMP pickup can reset mid-sprint. Fix both before adding more controls. Personal records and retries already give returning players a target. Keep them comparable.
+
+Only three of 36 simulated Cyber rounds reached a plant. In a separate comparison of 80 openings per location, nobody carrying the case on the west bridge route got within ten metres of the site. The dry wash produced five plants, three from one seed, against two at center. Test it for variety, leave the center bridge as default and avoid balance claims. Preserve the simple save format and fit the location choice into the existing lobby.
