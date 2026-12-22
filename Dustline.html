@@ -445,6 +445,10 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-height:340px){
  .briefing{padding-block:6px}
+ .briefing .grid{grid-template-columns:1fr 1fr}
+ .briefing .help{min-height:20px}
+ .briefing .rules{padding-block:3px;margin-bottom:4px}
+ .briefing p{margin-bottom:4px}
  .briefing h2{margin:5px 0;font-size:26px}
  .briefButtons{margin-top:6px}
 }
@@ -3224,17 +3228,80 @@ const magRound=rigidPart(add=>{
  add(0xf1c474,0,0,.054,.048,.009,.048,tube,pi/2);
  add(0xbe7640,0,0,-.043,.025,.028,.025,tube,pi/2)
 });
+// The Skiff's fixed barrel shows through the port as the slide opens.
+// Keep the magazine and glove pivots at their normal reload positions.
+let skiffSlide;
+const skiffPost=-.256;
+function skiffFrame(b){
+ const frame=0x222d32,grip=0x182024;
+ b(frame,0,-.044,-.127,.113,.055,.339);
+ b(grip,0,-.151,-.054,.108,.204,.146,cube,.075);
+ b(frame,0,-.079,.023,.108,.058,.076,cube,-.34);
+ b(grip,0,-.028,-.177,.112,.012,.255);
+ b(0x4d585b,0,.009,-.285,.072,.16,.072,bevel,pi/2);
+ b(0x1d2428,0,.009,-.353,.078,.021,.078,bevel,pi/2);
+ b(0x747e7c,0,.009,-.342,.074,.006,.074,bevel,pi/2);
+ b(0x484e51,0,.032,-.147,.082,.089,.094);
+ b(0xbd9457,.014,.079,-.147,.062,.009,.088);
+ b(0x5a6b74,.014,.084,-.183,.06,.002,.01);
+ // Angular trigger guard and a recessed tab above the thumb.
+ b(grip,0,-.103,-.208,.041,.078,.021,cube,-.14);
+ b(grip,0,-.142,-.166,.041,.019,.096);
+ b(0x69777c,0,-.097,-.163,.022,.054,.014,cube,.28);
+ b(0x14191d,-.058,-.047,-.096,.011,.026,.091);
+ b(0xd88e37,-.064,-.042,-.097,.006,.009,.056)
+}
+function skiffUpper(b){
+ // A chamfered crown, cut away for the ejection port between two rails.
+ const blue=0x526575,black=0x172129,edge=0x8699a2;
+ function prism(profile){
+ let points=[],faces=[],n=profile.length;
+ for(let z of [0,1])for(let [x,y] of profile)
+ points.push(V(x,y,z));
+ for(let i=0;i<n;i++){
+ let j=(i+1)%n;
+ faces.push(i,j,i+n,i+n,j,j+n);
+ if(i>=2)faces.push(0,i,i-1,n,i+n-1,i+n)
+ }
+ return new T.BufferGeometry().setFromPoints(points).setIndex(faces)
+ }
+ let shell=prism([[-.057,-.015],[.057,-.015],[.057,.066],[.037,.088],[-.037,.088],[-.057,.066]]);
+ let rail=prism([[-.057,-.015],[-.017,-.015],[-.017,.088],[-.037,.088],[-.057,.066]]);
+ b(blue,0,0,-.332,1,1,.137,shell);
+ b(blue,0,0,-.099,1,1,.117,shell);
+ b(blue,0,0,-.195,1,1,.096,rail);
+ b(blue,.02,.003,-.147,.074,.036,.096);
+ b(black,.02,.024,-.147,.071,.007,.096);
+ b(0x313f49,-.057,.021,-.166,.003,.015,.091);
+ b(edge,-.059,.021,-.142,.002,.006,.035);
+ for(let s of [-1,1]){
+ // Raked slide serrations, then white inset marks on the rear notch.
+ for(let j=0;j<5;j++)b(0x243039,s*.057,.026,-.071+j*.016,.004,.073,.007,cube,-.2);
+ for(let j=0;j<3;j++)b(0x394858,s*.057,.022,-.318+j*.015,.003,.058,.006,cube,-.2);
+ b(black,s*.038,.102,-.042,.21,.55,.034,shell);
+ b(0xddd5ae,s*.038,.141,-.007,.008,.003,.008,bevel,pi/2);
+ b(0x333f4a,s*.044,.032,.019,.009,.048,.004);
+ b(edge,s*.0365,.088,-.227,.002,.001,.188)
+ }
+ b(black,0,.092,-.024,.1,.011,.044);
+ b(black,0,.109,skiffPost,.016,.055,.026);
+ b(0x34424b,0,.091,skiffPost,.031,.009,.043);
+ b(black,0,.028,.02,.066,.079,.009);
+ b(0x2e3b44,0,.025,.025,.056,.071,.004);
+ b(black,0,.044,.028,.018,.005,.018,bevel,pi/2);
+ b(0x74828a,0,.044,.031,.009,.003,.009,bevel,pi/2);
+ for(let i=0;i<3;i++)b(black,0,.019-i*.009,.027,.044-i*.009,.004,.003)
+}
 // Only the receiver, stock and rails are common to every attachment.
 // Cache one rigid assembly per weapon and keep moving parts independent.
 const receivers=[];
 function buildReceiver(b,i,len){
- let pistol=i===5,stock=i===4?'grip':i===3?'sleeve':'poly';
- b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,cube,-.19);
- b('poly',0,.064,-.16,.132,.025,pistol?.29:.455);
- if(!pistol){b(stock,0,-.012,-.41,.114,.119,len*.47);for(let j=0;j<12;j++)b('gun',0,.083,-.03-j*.031,.123,.014,.016);
- for(let j=0;j<7;j++)b('dark',0,0,-.35-j*len*.044,.12,.092,.014)}
+ let stock=i===4?'grip':i===3?'sleeve':'poly';
+ b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,.46);b('poly',0,-.13,-.074,.088,.23,.12,cube,-.19);
+ b('poly',0,.064,-.16,.132,.025,.455);
+ b(stock,0,-.012,-.41,.114,.119,len*.47);for(let j=0;j<12;j++)b('gun',0,.083,-.03-j*.031,.123,.014,.016);
+ for(let j=0;j<7;j++)b('dark',0,0,-.35-j*len*.044,.12,.092,.014);
  b('gun',0,.009,-len*.76,.054,len*.52,.054,tube,pi/2);
- if(!pistol){
  b('rubber',0,-.057,.257,.143,.194,.036,cube,.06);
  b('gun',0,.03,.15,.112,.044,.18);
  b('dark',0,-.097,-.145,.031,.09,.029,cube,.28);
@@ -3243,7 +3310,6 @@ function buildReceiver(b,i,len){
  b('slate',j*.068,-.055,.148,.01,.058,.115,cube,-.22);
  b('ochre',j*.068,-.055,.184,.012,.062,.018,cube,-.22);
  b('dark',j*.064,-.181,-.056,.008,.039,.07,cube,-.19)
- }
  }
  b('steel',-.064,0,-.18,.007,.04,.13);b('ochre',-.068,.017,-.11,.006,.012,.054);
 }
@@ -3274,11 +3340,12 @@ flat('reflexGlass',0x8fcdd9,{transparent:true,opacity:.14,depthWrite:false});
 function buildWeapon(parent,i,k,display=false){
  let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i];
  const b=(m,...v)=>mesh(gun,m,...v);
- if(display)buildReceiver(b,i,len); // Keep individual bounds for armory framing.
+ if(display&&!pistol)buildReceiver(b,i,len); // Keep individual bounds for armory framing.
  else{
- receivers[i]??=rigidPart(add=>buildReceiver(add,i,len));
+ receivers[i]??=rigidPart(pistol?skiffFrame:add=>buildReceiver(add,i,len));
  gun.add(receivers[i].clone())
  }
+ if(!pistol){
  let diameter=k===2?.082:.072;
  b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
  if(display){
@@ -3289,6 +3356,7 @@ function buildWeapon(parent,i,k,display=false){
  if(k===2)for(let offset of [.022,.036,.194])b('gun',0,.009,z+offset,.087,.009,.087,tube,pi/2)
  }
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
+ }
  let magazine=group(gun);
  if(shot){
  // A fixed tube under the barrel. The moving part in first person is one hull.
@@ -3308,10 +3376,18 @@ function buildWeapon(parent,i,k,display=false){
  body.add(magTrim.clone());
  if(!display){
  let round=magRound.clone();round.position.y=body.scale.y*.5-.136;round.rotation.x=.12;
+ // Seat the visible cartridge between the lips of the tilted grip magazine.
+ if(pistol){round.position.y-=.006;round.position.z=.015}
  round.visible=false;magazine.add(round)
  }
  }
- let bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
+ let bolt;
+ if(pistol){
+ skiffSlide??=rigidPart(skiffUpper);
+ bolt=skiffSlide.clone();gun.add(bolt);
+ gun.bead=b('lamp',0,.141,skiffPost,.012,.01,.022)
+ }else{
+ bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
  if(k===4)b('poly',0,-.14,-.42,.065,.19,.08);
  if(i===3||k===1){
  let sleeve=display?tube:opticSleeve;
@@ -3341,6 +3417,7 @@ function buildWeapon(parent,i,k,display=false){
  mesh(dot,'rubber',0,-1.3,0,1.52,.7,1.52,tube)
  }
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
+ }
  if(display)return gun;
  let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
  arms.children[1].add(glove.clone());
@@ -3627,7 +3704,15 @@ function viewModel(){
  magazine.position.set(-.09*(1-push),mix(-.18,-.061,push),mix(-.209,-.31,push));
  magazine.rotation.x=-.38*(1-push)
  }else changeMagazine(i,load,!!a.ammo[i]);
- bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
+ if(i===5){
+ // Follow the shot and reload clocks. Hold open on empty until the
+ // fresh magazine seats, including with Quick Hands.
+ let ease=T.MathUtils.smoothstep,open=ease(age,0,.022);
+ let close=a.ammo[i]?ease(age,.031,.105):ease(load,.79,.88);
+ let stroke=opt.reduceMotion&&a.ammo[i]?.042:.084;
+ bolt.position.z=stroke*open*(1-close);
+ gun.bead.position.z=skiffPost+bolt.position.z
+ }else bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
  throwPose(a,bob,lag);
  blade.visible=strike<.4;
  if(blade.visible)knifeStrike(strike);
@@ -5546,7 +5631,9 @@ function interact(a,assigned){
  if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
  }
  let f=a.action;
- if(name!=='Handoff'&&dist(a.p,f.from)>1.5){a.action=null;return false}
+ // A sprint can cover more than 1.5 m during the short pickup. Both case
+ // transfers still require a clear reach to the target on every tick.
+ if(name!=='Handoff'&&name!=='Take EMP'&&dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
@@ -5591,7 +5678,13 @@ function interact(a,assigned){
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
 const classicSites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
-const creekSites=[classicSites[0],['Mill Floor',-19,-24],['Dry Wash',-22,0],['Farm Floor',-20,22]];
+const dryWash=['Dry Wash',-22,0];
+const creekSites=[classicSites[0],['Mill Floor',-19,-24],dryWash,['Farm Floor',-20,22]];
+let washCase=false;
+function caseStart(){
+ let [,x,z]=washCase?dryWash:classicSites[0];
+ return V(x,ground(x,z),z)
+}
 let creekRoute=false,relaySites=classicSites;
 const relayRadius=5.5,relayCycle=40;
 let relay=null;
@@ -5755,7 +5848,7 @@ function newRound(){
  let station=terminals[i];station.position.copy(p);station.rotation.y=p.z>0?pi:0;dynamic.add(station)
  }
  let o=empCase.clone(),beacon=mesh(o,'lamp',-.267,.711,0,.066,.066,.066,ball);
- emp={carrier:null,p:V(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
+ emp={carrier:null,p:caseStart(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
  emp.opening=roundStats.map(k=>me[k]);
  dynamic.add(o,emp.light);updateCase()
  }
@@ -7120,6 +7213,13 @@ function settings(){
  toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+
  toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+'</div>'+primary('Done','menu(0)')+'</section>'
 }
+function cyberMenu(){
+ let spot=washCase?dryWash[0]:'Bridge',other=washCase?'Bridge':dryWash[0];
+ let choice=playing?'<b>Start · '+spot+'</b>':
+ '<button type="button" aria-label="EMP location, current '+spot+'. Switch to '+other+'" onclick="washCase=!washCase;menu(0)">'+
+ 'EMP <b>'+spot+'</b>'+icon('right')+'</button>';
+ return '<span class="relayChoice">'+choice+'<span>Detonate or eliminate.<br>Win '+C.wins+' rounds.</span></span>'
+}
 function relayMenu(){
  let route=creekRoute?'Creek':'Classic',other=creekRoute?'Classic':'Creek';
  let choice=playing?'<b>'+route+' route</b>':
@@ -7156,7 +7256,7 @@ function menu(p=0,edit){
  $('foot').textContent=changed?'PRIMARY  /  '+W[me.kit.w].name.toUpperCase()+'    •    NEXT  /  '+classes[shown].toUpperCase():
  (testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?cyberMenu():'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
  if(p===1)inspectWeapon($('preview'));
  else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
@@ -7226,9 +7326,16 @@ function briefingMap(canvas){
  }else{
  let [,x,z]=classicSites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
  }
- }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
+ }
+ let markerX=cyber?caseStart().x:0;
+ if(cyber){rect(markerX,0,6,6,'#1a2226');rect(markerX,0,4,4,gold)}
+ if(cyber&&washCase){
+ tag(markerX,-10,'EMP',gold);
+ rect(markerX,-4.5,.6,2.5,gold)
+ }else{
  tag(26,0,['BRIDGE','EMP',creekRoute?'BRIDGE':'FIRST ZONE','BRIDGE'][opt.mode],gold);
- rect(8,0,7,.6,gold);
+ rect(8,0,7,.6,gold)
+ }
  if(!opt.mode)tag(-40,0,'WEST',gold);
  if(opt.mode===3){
  for(let s of [-1,1]){
@@ -7241,6 +7348,7 @@ function briefing(){
  let title=['Team Deathmatch','Cyber Attack','Relay','Salvage'][opt.mode];
  let objective=[
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
+ washCase?'Hold F to take the EMP in the dry wash west of center, plant at the red site or revive an ally. Win '+C.wins+' rounds.':
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
  creekRoute?'Start on the bridge. The ring moves every '+relayCycle+' seconds. Hold it without enemies for '+relayLimit+' seconds to win. Only ground floors count inside.':
  'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
@@ -7252,7 +7360,7 @@ function briefing(){
  overlay.setAttribute('aria-label',title+' briefing');
  overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
  '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
- '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.',washCase?'The EMP starts in the dry wash west of the center bridge. Defend south and attack north.':'The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
  '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
  briefingMap(overlay.querySelector('canvas'));
  overlay.querySelector('.primary').focus()
@@ -7268,11 +7376,29 @@ function help(deploying){
  $('overlay').hidden=false;
  if(deploying)briefing();else showControls(false)
 }
+function drillControls(){
+ let list=[['Mouse','Look'],['Right click',opt.toggleAim?'Toggle aim':'Hold to aim'],['Left click','Fire'],['R','Reload'],['1 / 2 / Wheel','Swap weapons']];
+ if(scoped(me))list.push(['Hold Shift','Steady scope']);
+ if(drill.run){
+ list.push(['W A S D','Move'],['W + Shift','Sprint'],['W + Shift ×2','Tactical sprint'],['Space','Jump / mantle'],['C / Left Ctrl','Crouch or sprint slide'],['Z','Prone']);
+ if(drill.pace)list.push(['A / D','Strafe on plate two (optional)'])
+ }else if(!drill.shots)list.push(['M',drill.moving?'Switch to fixed plates':'Switch to swinging plates']);
+ list.push(['Hold T',drill.shots?'Restart this drill':'Retry after the first shot'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse'],['Esc','Pause']);
+ return list
+}
 function showControls(deploying){
- $('overlay').setAttribute('aria-label','Controls');
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ let title='Mill Creek',intro='',list;
+ if(drill){
+ title=drill.run?'Creek run':drill.moving?'Swing drill':'Steel drill';
+ intro='<p>'+(drill.run?'Hit two gold plates from inside each ring. Sprint to the next ring.':
+ 'Fire from a fixed position. Hit the gold plate for 100 points or its center for 150.')+'</p>';
+ list=drillControls()
+ }else{
+ list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
  list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
- $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ }
+ $('overlay').setAttribute('aria-label',drill?title+' controls':'Controls');
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; '+title+'</div><h2>Controls</h2>'+intro+'<div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
@@ -7319,7 +7445,7 @@ function enterMatch(practice=false,opening=1,testSlot){
 }
 function releaseCase(){
  if(emp)emp.takeFrom=null;
- if(me?.action?.name==='Handoff')me.action=null
+ if(me?.action?.name==='Handoff'||me?.action?.name==='Take EMP')me.action=null
 }
 function resetKeys(){
  releaseCase();
@@ -7766,6 +7892,7 @@ function fieldLandmarks(scale){
  name('SILOS',39,-28);name('STATION',44,27);name('WINDMILL',-36,38);
  name('DRY CREEK',20,0,'#ead1a3')
  }
+ if(emp&&phase==='warm')name('EMP',emp.p.x,-Math.max(8,12/scale),gold);
  if(emp)for(let i of [0,1]){
  let p=sites[i],color=i?red:blue;
  circle(0,p.z*scale,2.9*scale,color,2);
