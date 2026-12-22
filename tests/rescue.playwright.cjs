@@ -98,8 +98,13 @@ async function run(){
       check(me.action?.target===echo&&rescuer(flint)===kit,'double booking');
       check(labels.includes('Reviving Echo')&&labels.includes('2.5s')&&
         labels.some(s=>String(s).includes('Kit reviving Flint  2.5s')),'missing live progress');
-      check(markerBoxes.length===3&&markerBoxes.every(b=>Math.abs(b.x-400)>b.half+136||
-        b.y<225+42||b.y-32>225+86),'marker obscured the hold');
+      const clearHold=()=>markerBoxes.length===3&&markerBoxes.every(b=>Math.abs(b.x-400)>b.half+136||
+        b.y<225+42||b.y-32>225+86);
+      check(clearHold(),'marker obscured the hold');
+      // The EMP pushes the second rescue caption sideways over our progress bar.
+      me.yaw=-1.4;me.pitch=.7;view();
+      check(clearHold()&&labels.some(s=>String(s).includes('Kit reviving Flint  2.5s')),
+        'displaced rescue caption obscured the hold or disappeared');
       kit.target=units.at(-1);interact(kit,flint);now+=2.5;interact(me);
       check(!echo.dead&&flint.down&&me.revives===1&&me.score===100&&!actionHint&&
         messages[0].s.includes('Echo'),'interruption redirected hold or lost credit');

@@ -3597,23 +3597,28 @@ function marker(p,text,c,objective=false,progress=null){
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
- // Near a downed ally the projected caption can pass through the interaction panel.
- if(emp&&actionHint&&Math.abs(x-innerWidth/2)<w/2+140&&y>innerHeight/2+36&&y<innerHeight/2+122)
- y=Math.max(innerHeight/2-81,opt.hc?114:132);
+ let half=w/2,u;
+ let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ for(let pass=0;pass<2;pass++){
  // Leave room below the map, radio calls and kill feed for off-axis objectives.
  if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
  if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
  let hazard=markerSpace.danger;
  if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
- let half=w/2,u=clamp(x,half+5,innerWidth-half-5);
- let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ u=clamp(x,half+5,innerWidth-half-5);
  if(!fits(u)){
  let best=half+65;
  for(let b of markerBoxes)for(let sign of [1,-1]){
  let t=b.x+sign*(b.half+half+5);
  if(Math.abs(t-x)<best&&fits(t)){best=Math.abs(t-x);u=t}
  }
+ }
+ // A nearby objective can push the caption sideways into the interaction panel.
+ // Check both the diamond and final caption, then retry above the reticle once.
+ if(pass||!emp||!actionHint||y<=innerHeight/2+36||y>=innerHeight/2+122||
+ (Math.abs(x-innerWidth/2)>=half+140&&Math.abs(u-innerWidth/2)>=half+140))break;
+ y=Math.max(innerHeight/2-81,opt.hc?114:132)
  }
  if(fits(u)){
  markerBoxes.push({x:u,y,half});
