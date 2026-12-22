@@ -2025,7 +2025,7 @@ function refill(a){
 function cancelReload(a){if(a===me)stopWeaponCues();a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
 function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
-function coneSize(a){let i=a.weapon;return W[i].spread*(i===4?1-ads*.26:1-ads*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
+function coneSize(a,raise=ads){let i=a.weapon;return W[i].spread*(i===4?1-raise*.26:1-raise*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
 const coreZones=[[.785,1,.218,'head'],[.48,.785,.275,'torso'],[.02,.48,.28,'limb']];
 function soldierHit(o,ray,b){
  let {x,y,z}=b.p,h=b.h,t=Infinity,zone;
@@ -2126,7 +2126,7 @@ function fire(a){
  if(hitEnemy)a.review.hits++;else if(!confirmed&&ads===0)a.review.hipMiss++
  }
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
- if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
+ if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(1-.2*ads);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
 }
 function melee(a=me){
@@ -5847,6 +5847,21 @@ function drawThroughScope(){
  try{renderer.render(scene,camera)}
  finally{renderer.setScissorTest(false)}
 }
+// The 4× view opens before accuracy settles. Show only the excess spread
+// from raising the gun, keeping the dot and the scope graduations clear.
+function drawSettling(h){
+ let gap=clamp(h*.01,7,11);
+ let extra=(coneSize(me)-coneSize(me,1))*h/(2*Math.tan(camera.fov*pi/360));
+ let radius=opt.reduceMotion?gap+4:gap+extra,half=Math.min(.35,5/radius);
+ ctx.beginPath();
+ for(let i=0;i<4;i++){
+ let a=pi/4+i*pi/2;
+ ctx.moveTo(radius*Math.cos(a-half),radius*Math.sin(a-half));
+ ctx.arc(0,0,radius,a-half,a+half)
+ }
+ ctx.strokeStyle='#101316';ctx.lineWidth=4;ctx.stroke();
+ ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.stroke()
+}
 function drawScope(x,y,h){
  const r=scopeRadius(h),step=r/17;
  ctx.save();ctx.translate(x,y);
@@ -5866,6 +5881,7 @@ function drawScope(x,y,h){
  ctx.strokeStyle='#101316';ctx.lineWidth=1.3;ctx.stroke();
  circle(0,0,3.2,ink);circle(0,0,2,red);
  if(!opt.hc||drill){
+ if(ads<1)drawSettling(h);
  let c=me.recovering?red:me.steady?gold:white;
  let hint=me.recovering?'RECOVERING':me.steady?'STEADY':'[SHIFT]  STEADY';
  let Y=r*.79;
