@@ -5096,6 +5096,7 @@ function holdPost(a){
 }
 function releaseOrder(a){
  a.path=[];a.nextPath=0;
+ rally.watch?.clear();
  rally.goals.delete(a)
 }
 function endRally(){
@@ -5433,7 +5434,8 @@ function nearbyCover(a,b){
  }
  return best
 }
-function outsideView(a,p,l=dist(a.p,p)){return l>6&&Math.abs(wrap(angle(a.p,p)-a.yaw))>1.22}
+const viewHalfAngle=1.22;
+function outsideView(a,p,l=dist(a.p,p)){return l>6&&Math.abs(wrap(angle(a.p,p)-a.yaw))>viewHalfAngle}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
@@ -5552,6 +5554,35 @@ function passTeammate(a,v){
  }
  return false
 }
+// Choose a sector once on arrival, using the assigned posts and solid scenery.
+// The first guard favors the front. The second looks for an uncovered lane.
+function rallyFacing(a,front){
+ if(a.memory&&now<a.forget)return angle(a.p,a.memory);
+ if(rally.goals.size<2)return front;
+ if(!a.grounded||a.speed>.2)return a.yaw;
+ let watch=rally.watch??=new Map();
+ if(watch.has(a))return watch.get(a);
+ let other=watch.values().next().value,o=eye(a),lanes=[],outward;
+ for(let [mate,p] of rally.goals)if(mate!==a)outward=angle(p,a.p);
+ // From a window, sight slightly down toward the street.
+ let pitch=upperFloor(a.p)?-.09:0,step=pi/12;
+ for(let i=0;i<24;i++){
+ let yaw=i*step,range=trace(o,dir(yaw,pitch),30).t;
+ let covered=other!=null&&Math.abs(wrap(yaw-other))<=viewHalfAngle;
+ let bias=1+.2*Math.cos(yaw-front)+.1*Math.cos(yaw-outward);
+ lanes.push(Math.max(0,range-5)*bias*(covered?.1:1))
+ }
+ let best=front,value=0;
+ for(let i=0;i<24;i++){
+ // Nine 15° samples approximate the guard's 140° field of view.
+ let score=0;
+ for(let j=-4;j<=4;j++)score+=lanes[(i+j+24)%24]*(1-.1*Math.abs(j));
+ if(other==null)score*=1+Math.cos(i*step-front);
+ if(score>value){best=i*step;value=score}
+ }
+ watch.set(a,best);
+ return best
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -5630,6 +5661,7 @@ function bot(a){
  if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
  }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&!forward&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
+ if(holding&&!report&&!guard&&!protecting)facing=rallyFacing(a,facing);
  a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
@@ -6200,7 +6232,8 @@ function menu(p=0,edit){
  if(edit!=null)$('main').querySelector('select').focus();
  else if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
- else if(!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
+ // The initial lobby and a return from play both start on page zero.
+ else if(p===0||!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
 }
 // A smaller window can move a focused control under the fixed footer.
 addEventListener('resize',()=>{
@@ -6309,16 +6342,17 @@ function quit(){
 }
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
+const lockUnavailable='Mouse lock unavailable',lockPending='Requesting mouse lock';
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
 function captureFailed(){
  clearTimeout(captureTimer);
- if(!captured())captureStatus='Mouse lock unavailable';
+ if(!captured())captureStatus=lockUnavailable;
 }
 function requestCapture(){
  if(captured()||paused||targetingActive())return;
  clearTimeout(captureTimer);
  if(!world.requestPointerLock){captureFailed();return}
- captureStatus='Requesting mouse lock';
+ captureStatus=lockPending;
  captureTimer=setTimeout(captureFailed,1250);
  try{world.requestPointerLock()?.catch(captureFailed)}catch{captureFailed()}
 }
@@ -6519,6 +6553,8 @@ onkeydown=e=>{
  return
  }
  if(paused){
+ // Keep a held Enter or a jump carried into pause from activating a new button.
+ if(e.repeat&&(e.key==='Enter'||k==='Space')&&e.target instanceof HTMLButtonElement){e.preventDefault();return}
  if(k==='KeyH'&&!finished&&!e.repeat){
  if(!$('overlay').hidden&&$('overlay').querySelector('.briefing'))showControls(true);
  else help(false)
@@ -7347,6 +7383,30 @@ function hitBearing(x,y,bearing,alpha,latest,room){
  }
  ctx.restore()
 }
+// The ammo panel leaves one row for free-cursor help. Keep recovery visible
+// even when the browser has no pointer lock API to retry.
+function freeMouseGuide(w,h){
+ let tight=w<450,failed=captureStatus===lockUnavailable,pending=captureStatus===lockPending;
+ let status=tight&&failed?'Lock unavailable':tight&&pending?'Lock requested':captureStatus||'Free mouse';
+ let tips=[status,tight?'Home to level':'Home to level view',keys.KeyX?'X held  Move cursor':tight?'Hold X  Reposition':'Hold X to reposition'];
+ if(w>=580)tips.push('Sides to turn');
+ if(world.requestPointerLock&&!pending)tips.push(failed?'P to retry':'P to lock');
+ let highlight=keys.KeyX?2:Math.abs(me.pitch)>1.15?1:-1;
+ let size=w<520?12:13,gap=tight?14:22;
+ ctx.font='bold '+size+'px Arial Narrow,Arial';
+ let widths=tips.map(s=>Math.ceil(ctx.measureText(s).width));
+ let total=widths.reduce((a,b)=>a+b);
+ let scale=clamp((w-16-gap*tips.length)/total,0,1);
+ let width=total*scale+gap*tips.length,x=(w-width)/2;
+ paint(x,h-32,width,25,ink);
+ for(let i=0;i<tips.length;i++){
+ let span=widths[i]*scale+gap,active=i===highlight;
+ if(i)paint(x,h-26,1,13,'#ffffff52');
+ if(active)paint(x+3,h-30,span-6,21,gold);
+ label(tips[i],x+span/2,h-19,size,active?'#10191e':!i&&failed?gold:white,'center','Arial Narrow',span-gap);
+ x+=span
+ }
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -7532,8 +7592,7 @@ function hudDraw(){
  if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
- let hint=w<700?'P  Lock mouse   •   Home  Level view':(captureStatus||'Free mouse')+'    /    Sides to turn    •    Hold X to reposition    •    Home to level    •    P to lock';
- paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
+ freeMouseGuide(w,h);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
  if(threat){
