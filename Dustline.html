@@ -1504,6 +1504,9 @@ function moving(a,v,h){
  for(let b of units)if(a!==b&&!b.dead&&Math.abs(b.p.y-p.y)<1.4&&Math.hypot(b.p.x-x,b.p.z-z)<.61&&dist(b.p,p)>Math.hypot(b.p.x-x,b.p.z-z))return false;
  p.x=x;p.z=z;if(y>p.y||(a.grounded&&p.y-y<.27))p.y=y;return true
 }
+// Reserve the taller of the current and requested stances. A rising player
+// already has standing speed while the camera and hitbox are still low.
+function playerClearance(){return Math.max(me.h,C.height[me.stance])}
 function movement(a,v,speed){
  let p=a.p;
  if(a.mantle){
@@ -1517,12 +1520,13 @@ function movement(a,v,speed){
  }
  let h=C.height[a.stance];if(h<a.h||clear(p.x,p.y,p.z,h))a.h=mix(a.h,h,Math.min(1,dt*16));
  a.move.lerp(v.multiplyScalar(speed),Math.min(1,dt*(a.grounded?19:6)));let step=a.move.clone().multiplyScalar(dt),old=p.clone();
- if(!moving(a,step,a.h)){moving(a,V(step.x,0,0),a.h);moving(a,V(0,0,step.z),a.h)}
+ let height=a===me?playerClearance():a.h;
+ if(!moving(a,step,height)){moving(a,V(step.x,0,0),height);moving(a,V(0,0,step.z),height)}
  if(a===me){a.travel.copy(p).sub(old).multiplyScalar(1/dt);a.travel.y=0}
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
  let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
- else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,a.h))a.vy=0;else p.y=next}
+ else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next}
  if(a.grounded&&a.speed>1&&now>a.foot){
  a.foot=now+clamp(2.1/a.speed,.25,.58);
  let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');
@@ -1542,11 +1546,12 @@ function mantleClear(from,to,h){
 }
 function jump(){
  if(!me.grounded||me.mantle)return;
+ let height=playerClearance();
  for(let u=.39;u<1.35;u+=.19){let q=me.p.clone().addScaledVector(dir(me.yaw),u),y=floorAt(q.x,q.z,me.p.y+C.mantle-C.step,.1);
  if(y<=me.p.y+C.step||y>me.p.y+C.mantle)continue;
  q.y=y;
- if(!mantleClear(me.p,q,me.h))continue;
- let arc=mantleClear(me.p,q,me.h+.21)?.21:0;
+ if(!mantleClear(me.p,q,height))continue;
+ let arc=mantleClear(me.p,q,height+.21)?.21:0;
  me.mantle={from:me.p.clone(),to:q,start:now,time:me.kit.p===0?.26:.41,arc};return
  }
  me.vy=C.jump;me.grounded=false
