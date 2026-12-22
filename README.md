@@ -189,7 +189,7 @@ Settings, custom classes, match records and drill records use browser storage. *
 
 ## Inside the project
 
-[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The match report uses a preset previous record. Frame counters in these software-rendered captures are not performance benchmarks.
+[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The Deathmatch report shows a full simulated match. The linked previous-record example uses a preset best. Frame counters in these software-rendered captures are not performance benchmarks.
 
 The HTML includes the unmodified `build/three.min.js` from [three 0.160.0](https://www.npmjs.com/package/three/v/0.160.0) and its MIT license. The game code follows the script marked `data-vendor`. The [vendor test](tests/vendor.test.cjs) checks the embedded build and license against the original package.
 
