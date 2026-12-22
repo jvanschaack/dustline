@@ -7261,11 +7261,29 @@ function help(deploying){
  $('overlay').hidden=false;
  if(deploying)briefing();else showControls(false)
 }
+function drillControls(){
+ let list=[['Mouse','Look'],['Right click',opt.toggleAim?'Toggle aim':'Hold to aim'],['Left click','Fire'],['R','Reload'],['1 / 2 / Wheel','Swap weapons']];
+ if(scoped(me))list.push(['Hold Shift','Steady scope']);
+ if(drill.run){
+ list.push(['W A S D','Move'],['W + Shift','Sprint'],['W + Shift ×2','Tactical sprint'],['Space','Jump / mantle'],['C / Left Ctrl','Crouch or sprint slide'],['Z','Prone']);
+ if(drill.pace)list.push(['A / D','Strafe on plate two (optional)'])
+ }else if(!drill.shots)list.push(['M',drill.moving?'Switch to fixed plates':'Switch to swinging plates']);
+ list.push(['Hold T',drill.shots?'Restart this drill':'Retry after the first shot'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse'],['Esc','Pause']);
+ return list
+}
 function showControls(deploying){
- $('overlay').setAttribute('aria-label','Controls');
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ let title='Mill Creek',intro='',list;
+ if(drill){
+ title=drill.run?'Creek run':drill.moving?'Swing drill':'Steel drill';
+ intro='<p>'+(drill.run?'Hit two gold plates from inside each ring. Sprint to the next ring.':
+ 'Fire from a fixed position. Hit the gold plate for 100 points or its center for 150.')+'</p>';
+ list=drillControls()
+ }else{
+ list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
  list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
- $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ }
+ $('overlay').setAttribute('aria-label',drill?title+' controls':'Controls');
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; '+title+'</div><h2>Controls</h2>'+intro+'<div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
