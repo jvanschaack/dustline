@@ -69,6 +69,54 @@ async function run(){
       check(!ally.memory&&!ally.target&&ally.shot<0&&ally.awards[0]===2,'blind strike or shot');
       smoke=[];
 
+      for(let delay of [0,.1]){
+        ({ally,enemy}=fixture());
+        ally.yaw=angle(ally.p,enemy.p);ally.nextThink=now+delay;
+        let post=ally.p.clone();
+        rally={p:post,goals:new Map([[ally,post]]),end:now+14};
+        reportContact();
+        for(let i=0;i<20&&!ally.target;i++){now+=dt;bot(ally)}
+        check(ally.target===enemy,'forward target not seen');
+        damage(enemy,ally,150,'Rift 30');
+        check(!me.assists,'no turn required');
+      }
+      function flank(mode=0){
+        const {ally,enemy,far}=fixture(mode);
+        const post=ally.p.clone();
+        rally={p:post,goals:new Map([[ally,post]]),end:now+14};
+        reportContact();
+        for(let i=0;i<90&&!ally.target;i++){now+=dt;bot(ally)}
+        check(ally.target===enemy&&now<me.contact.until,'no response to the call');
+        return {ally,enemy,far}
+      }
+      for(let mode of [0,1,2]){
+        ({ally,enemy}=flank(mode));
+        if(mode===1)damage(enemy,me,1,'Rift 30');
+        if(mode===2)opt.hc=true;
+        damage(enemy,ally,150,'Rift 30');
+        check(me.assists===1&&me.score===25&&!me.kills&&!me.streak&&
+          pops[0]?.s==='+25  SPOT ASSIST'&&ally.kills===1,'spot credit');
+        check(!enemy.reported&&me.contact?.until>now,'revive or call cooldown');
+      }
+      ({ally,enemy}=flank());
+      now=me.contact.until;damage(enemy,ally,150,'Rift 30');
+      check(!me.assists,'expired report');
+      ({ally,enemy}=flank());
+      damage(enemy,ally,150,'Gunship',false,false,null);
+      check(!me.assists,'indirect attack');
+      ({ally,enemy}=flank());
+      damage(enemy,me,150,'Rift 30');
+      check(!me.assists&&me.kills===1,'self assist');
+      ({ally,enemy}=flank());
+      damage(enemy,units[2],150,'Rift 30');
+      check(!me.assists,'non-listener');
+      ({ally,enemy}=fixture());
+      ally.target=enemy;reportContact();damage(enemy,ally,150,'Rift 30');
+      check(!me.assists,'already fighting');
+      ({ally,enemy}=flank());
+      now=me.contact.until;damage(enemy,me,1,'Rift 30');damage(enemy,ally,150,'Rift 30');
+      check(me.assists===1&&pops[0]?.s==='+25  ASSIST','damage assist');
+
       // The field map shows one stationary location, never a live unit.
       const diamond=contactDiamond;
       let marks=[];
