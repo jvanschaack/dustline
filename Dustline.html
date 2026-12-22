@@ -109,6 +109,15 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions{display:flex;gap:14px}
 .boardActions button{width:50%;height:48px;font-size:17px}
 #board .boardActions button{margin:0}
+.matchActions{display:grid;grid-template-columns:.8fr 1fr 1.14fr}
+.matchActions button{width:auto;padding-inline:7%}
+.matchActions button:last-child{background:#354a59;color:white}
+.matchActions button:last-child:is(:focus-visible,:hover){outline:2px solid white;outline-offset:-4px}
+@media(max-width:780px){
+ .matchActions{gap:6px}
+ #board .matchActions button{font-size:clamp(10px,2.25vw,14px);letter-spacing:.4px;padding:0 4px;justify-content:center}
+ .matchActions svg{display:none}
+}
 #board:has(.drillActions){overflow-y:auto}
 .splits th,.splits td{padding:6px 14px}
 .splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
@@ -2129,7 +2138,9 @@ function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
-const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+// Which end Blue defended at the start of this match. A fresh lobby always starts south.
+let openingSide=1;
+const side=t=>openingSide*(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function issueKit(a){
  a.kit=kit(a);
  let w=a.weapon=a.kit.w;
@@ -4369,7 +4380,8 @@ function newRound(){
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
-function start(practice=false){
+function start(practice=false,opening=1){
+ openingSide=practice?1:opening;
  drill=practice?{run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
@@ -4427,7 +4439,7 @@ let pathBudget=1;
 const rallyDuration=14,atRally=(a,p)=>a.p.distanceTo(p)<1.2;
 let rally=null,nextCall=0;
 // Creek-facing upper windows in the farmhouse, depot, mill and barn.
-const windowsByTeam=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
+const windowsByEnd=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
 let nextPost=[0,0];
 function assignPost(team){
  if(now<nextPost[team])return;
@@ -4438,7 +4450,7 @@ function assignPost(team){
  for(let a of squad){
  if(a===me||![0,2,3].includes(a.weapon)||!a.ammo[a.weapon]&&!a.reserve[a.weapon]||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
  if(!a.grounded||a.p.y>.5||a.p.z*side(team)<28)continue;
- for(let p of windowsByTeam[team]){
+ for(let p of windowsByEnd[side(team)<0?1:0]){
  let cost=dist(a.p,p)-(a.weapon===3?8:0);
  if(cost<best){best=cost;guard=a;point=p}
  }
@@ -5563,10 +5575,10 @@ world.addEventListener('click',()=>{
  if(!tryCanvasClick||mapPress||paused||targetingActive()||captured())return;
  tryCanvasClick=false;requestCapture()
 });
-function enterMatch(practice=false){
+function enterMatch(practice=false,opening=1){
  if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
- if(!playing)start(practice);
+ if(!playing)start(practice,opening);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
  if(!drill)first=false;
  paused=false;startFPS=performance.now();countFrames=0;
@@ -5808,9 +5820,11 @@ onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.co
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
-function rematch(changePlates=false){
+function rematch(change=false){
  if(!finished||graphicsLost)return;
- playing=false;enterMatch(!drill?false:drill.run?(changePlates?true:'run'):drill.moving!==changePlates?'swing':true)
+ playing=false;
+ if(!drill)enterMatch(false,change?-openingSide:openingSide);
+ else enterMatch(drill.run?(change?true:'run'):drill.moving!==change?'swing':true)
 }
 function recordSummary({mode,value,previous}){
  let best=value>previous,format=n=>mode===2?timeStr(n):n;
@@ -5870,7 +5884,9 @@ function scoreboard(end=false){
  s+='</tbody></table>'
  }
  let scroll=board.hidden||end?0:board.querySelector('.rosters')?.scrollTop||0;
- board.innerHTML=s+'</div>'+(end?'<div class="boardActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+'</div>':'');
+ let other=openingSide===1?'north':'south';
+ board.innerHTML=s+'</div>'+(end?'<div class="boardActions matchActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+
+ '<button class="primary" title="Rematch with Blue starting in the '+other+'" onclick="rematch(true)">Start '+other+icon('go')+'</button></div>':'');
  board.hidden=false;
  if(scroll)board.querySelector('.rosters').scrollTop=scroll;
  if(end)board.querySelector('button').focus({preventScroll:true})

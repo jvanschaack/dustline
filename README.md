@@ -13,7 +13,7 @@
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
 3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
-4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
+4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. Choose **Rematch** to play again from the same end or **Start north** to switch ends.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
@@ -29,7 +29,7 @@ In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/pu
 
 ![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
 
-Blue starts in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
+A fresh deployment starts Blue in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
 
 | Mode | Win condition | What to watch |
 | --- | --- | --- |
@@ -38,6 +38,8 @@ Blue starts in the south. On the briefing map, find [both bridges](docs/brief/te
 | Relay | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
+
+A final multi-kill can take a Deathmatch score past 75 because all kills on the last simulation step count.
 
 In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) when a teammate crosses their sights. Give them a clear lane. Stray shots and explosives can still hurt allies.
 
@@ -64,6 +66,12 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
+
+### Switch ends
+
+From the [match report](docs/rematch/result.jpg), **Start north** puts Blue near the mill and barn. Choose **Rematch** to keep that opening position or **Start south** to return to the farmhouse and depot. A fresh match from the lobby always starts in the south. Bot counts, colors, kits and difficulty stay the same.
+
+In Cyber Attack, [defend the north site](docs/rematch/map.jpg) on the first two rounds of a northern start. The teams still change ends every two rounds.
 
 ### Personal records
 
