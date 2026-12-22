@@ -1121,6 +1121,78 @@ function foothills(){
  }
  }
 }
+// One world-aligned road texture. Paint crosses tile edges and follows the
+// offset west bridge. Keep its weathering independent of map generation.
+function paveRoads(){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.width=512;canvas.height=2048;
+ let state=781;
+ const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ g.fillStyle=g.createPattern(M.road.map.image,'repeat');g.fillRect(0,0,512,2048);
+ g.scale(16,16);g.translate(16,64);
+ const bar=(x,z,w,d,c)=>{g.fillStyle=c;g.fillRect(x,z,w,d)};
+ const line=(x,z,u,v,w,c)=>{
+ g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke()
+ };
+ const white='#efe2bdba',yellow='#ffc246de';
+ for(let lane of [-1,0,1]){
+ const bridge=lane<1,bend=lane<0?1:0;
+ g.save();g.translate(lane*10,0);
+ if(bridge){
+ bar(-3.7+bend,-10,7.4,20,'#a6a093');
+ for(let z=-10;z<=10;z+=4){
+ bar(-3.6+bend,z-.06,7.2,.12,'#3f3c38a8');
+ bar(-3.6+bend,z+.06,7.2,.06,'#f7edcd70')
+ }
+ }
+ for(let s of [-1,1]){
+ for(let i=0;i<3;i++)bar(4*s,s*10,-s*(.32+i*.29),s*54,'#e5b8791c');
+ for(let side of [-1,1]){
+ const edge=side*3.22,deck=side*2.86+bend;
+ line(edge,s*60,edge,s*23,.14,white);
+ if(bridge){
+ line(edge,s*23,deck,s*10,.14,white);
+ line(deck,s*10,deck,0,.14,white)
+ }else line(edge,s*23,edge,s*11,.14,white)
+ }
+ if(bridge){
+ line(0,s*23,bend,s*10,.18,yellow);line(bend,s*10,bend,0,.18,yellow)
+ }else{
+ // The eastern forecourt ends at a drop on both banks.
+ bar(-3.28,s*10.86,6.56,s*.24,white);
+ for(let i=-4;i<=4;i++)line(i*.69-.2,s*10.08,i*.69+.2,s*10.72,.29,yellow)
+ }
+ for(let z=26;z<59;z+=6)bar(-.09,s*z,.18,s*3,yellow)
+ }
+ // Wheel wear, patches and chipped paint.
+ for(let i=0;i<150;i++){
+ let x=rand()*7-3.5,z=rand()*120-60;
+ bar(x,z,.16+rand()*.6,.22+rand()*1.2,'#261e1818')
+ }
+ for(let x of [-2.42,-.78,.78,2.42])for(let j=0;j<90;j++){
+ let z=rand()*120-60,dx=bend*clamp((23-Math.abs(z))/13,0,1);
+ bar(dx+x+rand()*.38-.36,z,.22+rand()*.3,1+rand()*6,'#1c19130d')
+ }
+ for(let j=0;j<2800;j++)bar(rand()*8-4,rand()*120-60,.04+rand()*.14,.08+rand()*.32,'#514c432e');
+ g.restore()
+ }
+ const grain=M.road.map;
+ M.road.map=new T.CanvasTexture(canvas);
+ Object.assign(M.road.map,{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:8});
+ M.road.onBeforeCompile=shader=>{
+ shader.uniforms.grainMap={value:grain};
+ shader.fragmentShader='uniform sampler2D grainMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ // Keep the fine aggregate visible at foot level without a larger atlas.
+ diffuseColor.rgb*=1.+(texture2D(grainMap,vMapUv*vec2(8.,32.)).g-.141)*3.;`);
+ shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ #if defined(USE_MAP) && defined(USE_INSTANCING)
+ vec3 pavement=(instanceMatrix*vec4(position,1.)).xyz;
+ float lane=floor(pavement.x/40.+.5);
+ vMapUv=vec2((pavement.x-lane*30.+16.)/32.,(pavement.z+64.)/128.);
+ #endif`)
+ }
+}
+paveRoads();
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -1129,7 +1201,7 @@ function makeMap(){
  for(let j=-58;j<60;j+=4){tree(j,s*(61+rng()*5),1+rng(),rng()<.5,false);tree(s*(61+rng()*6),j,1+rng(),rng()<.5,false);part('rock',s*61,1,j,7,8+rng()*4,8,rng(),rng(),0,ball)}
  }
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
- for(let x of bridges){box('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
+ for(let x of bridges){part('road',x,-.2,0,7.2,.4,20);collider('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
  layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
