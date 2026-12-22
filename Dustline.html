@@ -4355,7 +4355,9 @@ function nearbyCover(a,b){
  let p=a.p.clone();
  for(let i=1;i<=limit;i++){
  p.add(step);
- if(Math.abs(p.x)>59||Math.abs(p.z)>59||ground(p.x,p.z)!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
+ // Stay on the current level. Below road height the bridge is a ceiling.
+ let floor=p.y<0?bank(p.z):ground(p.x,p.z);
+ if(Math.abs(p.x)>59||Math.abs(p.z)>59||floor!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
  if(mates.some(u=>u.p.distanceToSquared(p)<.67**2||u.hide>now&&u.cover&&u.cover.distanceToSquared(p)<.9**2))break;
  if(shielded(p)){best=p;limit=i-1;break}
  }
