@@ -1,72 +1,132 @@
 # Dustline
 
-A single-player 3D arena shooter built with vanilla JavaScript and Three.js. Fight alongside five AI teammates against six opponents on Mill Creek, a rural map with a farmhouse, barn, and dry riverbed. Both teams’ bot counts are adjustable.
+**A single-player, first-person shooter for desktop browsers.** Cross the bridge with an AI squad, take the upstairs windows, or follow the dry creek bed behind enemy lines. Every match takes place on Mill Creek, a low-poly farming settlement built in Three.js.
 
-## Play
+[Download Dustline](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip) · [How to play](#quick-start) · [Controls](#controls) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
-Download [Dustline.html](Dustline.html) and open it in a desktop browser with WebGL enabled. An internet connection is required to load Three.js from jsDelivr. All other game code, graphics, and sounds are generated in the file. No install or build step is needed.
+![Two blue teammates approach an enemy-held bridge between the farmhouse and red barn at sunset](docs/readme/dusk.jpg)
 
-Choose **Deploy** and then **Start Match**. For mouse capture, open the file directly in Chrome or Firefox. If the browser denies capture, move the cursor to either edge to keep turning. Move it back toward the center to stop. Hold **X** to reposition the cursor without aiming, or press **P** to retry capture.
+*Relay at dusk. The red ring means the other team is scoring. Step inside to stop their clock.*
 
-## Modes
+## Quick start
 
-- **Team Deathmatch** — Reach 75 kills or lead when the ten-minute timer expires.
-- **Cyber Attack** — Follow the objective marker to secure the EMP and plant it at the opposing data center. Hold **F** to interact or revive. Before a plant, losing your last standing teammate ends the round. Once armed, the EMP stays live for 35 seconds even if all attackers fall. Defuse it to take possession or win against a wiped squad. Win six rounds to take the match.
-- **Relay** — Hold the marked ground for a total of 90 seconds or lead when ten minutes expire. Control moves every 40 seconds through the Bridge, Mill Yard, Windmill, Silos and Station. Watch for the next location and direction with ten seconds left. You respawn after four seconds.
+1. [Download the ZIP](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract it, and open **Dustline.html** in a desktop browser such as Chrome. You can also [download just the HTML file](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html) using **Save link as**.
+2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
+3. Select **Deploy**. On your first deployment, read the field guide and select **Start match**. Use **WASD** to move, the mouse to look, and the left button to fire.
+4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
 
-In Relay, the ring is gold when empty, blue when your team holds it, red for the enemy and white when contested. Both teams in the zone stop the clock for scoring. Extra teammates protect the point without speeding it up. Each second you spend holding it earns 15 personal points. Kills still count toward streaks. Hold **Tab** to compare zone time.
+You need a keyboard, mouse, WebGL and a connection to load Three.js 0.160.0 from jsDelivr. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
-Hardcore is on by default in Cyber Attack and can be toggled for any mode. Custom classes and settings are saved in the browser.
+![Play menu with Team Deathmatch selected and controls for difficulty, teams, Hardcore and daylight](docs/readme/lobby.jpg)
 
-In **Create-a-Class**, choose a custom slot to edit a loadout. The weapon stats reflect your attachment and perks. Falloff is the distance where damage starts to decrease. Reload time assumes an empty magazine, except for the Bracken, which loads one shell at a time. Changes during a match take effect on the next spawn.
+## Match modes
 
-Choose **Steel drill** from the lobby to practice with your active class at a fixed firing line. The first shot starts a 30-second timer. Hit the gold plate for 100 points or its red center for 150. Each hit lights another target. A shotgun blast scores once. You have unlimited reserves and still need to reload. **Try again** starts a fresh run and your best score stays in this browser.
+| Mode | Win condition | What to watch |
+| --- | --- | --- |
+| Team Deathmatch | 75 kills or the lead after 10 minutes | Four-second respawns. Check upstairs windows before crossing open ground. |
+| Cyber Attack | Win six rounds | Carry the EMP to the opposing data center, defend a plant or revive teammates. |
+| Relay | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
 
-Press **M** before the first shot to switch between fixed and swinging plates. Each swinging target follows its own arc and speed. Your browser keeps separate records for the two drills. **Try again** repeats the same drill. The middle button on the results screen switches drills.
+**Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
 
-If **Save repaired** appears, Dustline kept the valid settings and reset damaged fields. The browser keeps the latest damaged save under `dustline2.recovery`. **Session only** means storage is unavailable and changes may be lost when you close or reload the page.
+### Cyber Attack
+
+![The yellow and black EMP case on the bridge, with the pickup marker five metres away](docs/readme/cyber.jpg)
+
+- **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
+- **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
+- **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, a blue bar names the rescuer and shows their progress.
+
+### Relay
+
+![Rift 30 firing toward the open Bridge zone, with the minimap, rotation timer and available streaks visible](docs/readme/relay.jpg)
+
+Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
+
+Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Hold **Tab** to compare time on the point.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| WASD / Mouse | Move / look |
+| WASD / mouse | Move / look |
 | Left / right mouse | Fire / aim down sights |
 | Shift / double-tap Shift | Sprint / tactical sprint |
-| Shift while scoped | Steady aim |
+| Shift while scoped | Steady aim for up to four seconds |
 | Space | Jump or mantle |
-| C or left Ctrl | Crouch or slide while sprinting forward |
-| Z | Go prone, including at the end of a slide |
+| C or left Ctrl | Crouch, or slide while sprinting forward |
+| Z | Go prone, or queue a prone exit during a slide |
 | R / V | Reload / melee |
-| 1, 2 or mouse wheel | Swap weapons |
-| G / Q | Lethal / tactical grenade |
-| Hold F | Pick up, plant, defuse, revive, or capture |
-| T | Rally up to two allies at your current position / cancel |
-| 3, 4, 5 | Activate equipped streaks |
-| 6 | Use a bonus streak from a supply drop |
-| Arrow keys | Aim when mouse capture is unavailable |
-| Tab / Esc | Scoreboard / pause |
-| Space during a killcam | Skip to spectating without changing respawn or bleed-out time |
-| Left / right arrow while spectating | Follow the previous or next living teammate |
+| 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
+| G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
+| Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
+| T | Rally up to two allies to your position or cancel the order |
+| 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
+| Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
+| Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
+| Left / right arrow while spectating | Follow the previous / next living teammate |
+| P / Home | Request mouse capture / level the view |
+| Hold X / arrow keys | Reposition a free cursor without aiming / aim with the keyboard |
 
-In Cyber Attack, a revive takes four seconds. The marker above a downed ally counts down to bleed-out. Start while at least four seconds remain. When you're downed, the blue bar names your rescuer and shows how long until you're back in play. An interruption clears the bar.
+## Build a class
 
-Squads send one bot per casualty. A spare teammate nearby can cover the rescue while another pursues the EMP. An enemy plant takes priority over rescues, so defenders can reach the device in time.
+![Create-a-Class showing a custom Rift 30, its reflex sight, weapon preview and six performance stats](docs/readme/armory.jpg)
 
-**Sprinting** ends when you fire. A quick tap fires once as soon as the weapon comes back up. During a slide, press **Z** to finish prone or press it again to cancel.
+Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
 
-Press **R** during the Lodestar or Bracken firing cycle to queue a reload. The Bracken loads one shell at a time. Each filled segment represents a loaded shell. Fire to interrupt loading. With both magazine and reserves empty, the HUD suggests your other weapon if it still has ammo.
+| Primary | Role | Field tip |
+| --- | --- | --- |
+| Rift 30 | Assault rifle | Start with the reflex sight for the bridge and yard. |
+| Flicker | SMG | Use the farmhouse doors and close the distance. |
+| Rampart | LMG | Cover a crossing with a 100-round belt. Reload behind cover. |
+| Lodestar | Sniper rifle | Hold Shift to steady the scope. After exhaustion the meter must refill halfway. |
+| Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
 
-**Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
+The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
-**Grenades** trigger a directional sound when you're exposed to a blast. In standard play, the pointer shows the threat's direction and the ring shows fuse time. Red means one second or less. Solid cover blocks blast damage. In Settings, **Dark flashbangs** replaces the white screen with a dark one for the same duration.
+### Squad tactics and resupply
 
-**Combat audio** uses stereo direction, distance and cover. Gunshots sound muffled through walls. A short passing sound marks an enemy bullet that just missed your head. Shotgun pellets skip this cue.
+- **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
+- **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
+- **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
+- **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
 
-**Ammo pouches** have gold straps and appear beside enemies your team eliminates. With less than one spare magazine, look for an **AMMO** marker while your sights are lowered. Walk over a pouch within 30 seconds to add up to one primary magazine to your reserves. Hold **F** at a supply crate to refill both reserves and earn a streak. Press **R** to load an empty weapon.
+## Steel drill
 
-Hold **Tab** to compare teams. The wheel scrolls long rosters while the board is open. After a match, review your best streak and headshot kills, then choose **Rematch** to play again with the same setup.
+![Lodestar at the firing line with the active swinging plate highlighted in gold at 23 metres](docs/readme/swing.jpg)
 
-**Toggle aim** in Settings lets you click the right mouse button once to aim and again to lower the weapon. Hold either Shift key to steady the scope for up to four seconds. Release early to conserve breath. After exhaustion, half the gauge must refill before you can steady again.
+Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
-**Reduce camera motion** in Settings removes blast shake, walking bob and weapon lag while turning. Recoil and scope breathing still affect aim. Dustline starts with your system preference and saves your choice in this browser.
+Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time. **Try again** repeats the same drill. The middle results button switches drills. The browser keeps separate personal bests.
+
+## Mouse and performance
+
+| If you notice… | Try this |
+| --- | --- |
+| The view points straight up or down | Press **Home** during live play to level it. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
+| A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. In free-mouse mode, the left and right edges keep turning. Hold **X** and move toward the center to stop. Arrow keys also aim. |
+| Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
+| Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
+| Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
+| The game does not load | Open the downloaded HTML directly, check WebGL and confirm the browser can reach [Three.js on jsDelivr](https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js). |
+
+Settings, custom classes and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
+
+## Inside the project
+
+[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted Chrome captures of the game. The opening shot hides the HUD. Frame counters in these software-rendered captures are not performance benchmarks.
+
+Run `node --test` from the repository root for the Node regressions. For the optional [browser tests](tests/), install Playwright Core and Chromium separately. For example, in PowerShell with Node.js and npm installed, run the following from the repository root.
+
+```powershell
+$qa = Join-Path $env:TEMP 'dustline-tests'
+npm install --prefix $qa --no-save --package-lock=false playwright-core@1.66.1
+$env:NODE_PATH = Join-Path $qa 'node_modules'
+node "$env:NODE_PATH/playwright-core/cli.js" install chromium
+foreach ($test in Get-ChildItem tests/*.playwright.cjs) {
+    node $test.FullName
+    if ($LASTEXITCODE) { throw $test.Name }
+}
+```
+
+See the [development log](DEVELOPMENT.md) for gameplay changes, measurements and recordings. To [report a bug](https://github.com/jvanschaack/dustline/issues/new), include your browser, mode, bot counts, steps to reproduce and what you saw. For aiming issues, mention whether the cursor was visible.
