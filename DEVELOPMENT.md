@@ -722,6 +722,12 @@ Eight matched views kept the same draw, triangle and texture counts. The larger 
 
 ## 96 · Feedback on the last match
 
-On `codex/match-report`, one line in the final report pairs a personal stat with a next step. Deathmatch counts shots that hit an enemy, with each shell counted once. Cyber highlights interrupted or completed holds. Relay gives contested time or progress reaching rotations. These counters last through respawns, then reset on rematch and stay out of exported profiles.
+In [#103](https://github.com/jvanschaack/dustline/pull/103), one line in the final report pairs a personal stat with a next step. Deathmatch counts shots that hit an enemy, with each shell counted once. Cyber highlights interrupted or completed holds. Relay gives contested time or progress reaching rotations. These counters last through respawns, then reset on rematch and stay out of exported profiles.
 
 Passed 27 Node checks and 12 focused Chromium suites. Two sets of three complete scripted matches before and after had matching scores and durations. The captures below use the final camera and soldier poses. Default rosters fit at 640×360. A full 20-player list can scroll. [Before](docs/report/before.jpg) · [Deathmatch](docs/report/shots.jpg) · [Cyber](docs/report/cyber.jpg) · [Rotations](docs/report/zones.jpg) · [Staged contest](docs/report/relay.jpg)
+
+## 97 · Bring downed soldiers to the ground
+
+On `codex/fallen-landing`, casualties keep falling until they reach a surface. The fall uses live movement gravity without another damage event. A hit during a climb cancels the mantle. Independent review found that a bot could also resume a queued jump upon revival. The new regression reproduced the jump before it was cleared.
+
+One ally used to stay 0.992 m above a bridge until revived. Across 24 seeded 20-player simulations there were three casualties more than 5 cm in the air among 1,420 deaths. All three stayed suspended after one second before the fix and all three landed after. Passed 27 Node checks and 13 integrated Chromium suites including 36 landings, 15 interrupted climbs with subsequent revives, a queued jump and a round-ending hit. [Comparison](docs/landing/compare.webm) · [Before](docs/landing/before.jpg) · [After](docs/landing/after.jpg)
