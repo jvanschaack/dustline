@@ -692,6 +692,14 @@ All 27 Node and 12 focused Chromium suites passed, including replays, lighting, 
 
 ## 92 · Full-team route planning
 
-On `codex/navigation-cost`, bots reuse their search arrays and remember which adjacent cells have a clear path between them. The cache uses 56,644 bytes across street and upper floors. Each search still checks temporary blockers and both sides of every diagonal. The lower creek retains separate links.
+In [#99](https://github.com/jvanschaack/dustline/pull/99), bots reuse their search arrays and remember which adjacent cells have a clear path between them. The cache uses 56,644 bytes across street and upper floors. Each search still checks temporary blockers and both sides of every diagonal. The lower creek retains separate links.
 
-In six paired Chromium runs against #98, every waypoint matched across 11,760 route calls. Each run started in a fresh page at seed 42 with ten players a side and ran 3,600 simulation ticks each of Relay, Hardcore Cyber and Deathmatch. Median combined time in the route search fell from 411.4 to 201.7 ms per run. Timings varied under concurrent load and exclude rendering. The regression check compares 95,356 directed edges to collision geometry, forbids warm queries from repeating those checks, and changes occupancy 80 times.
+In six paired Chromium runs against #98, every waypoint matched across 11,760 route calls. Each run started in a fresh page at seed 42 with ten players a side and ran 3,600 simulation ticks each of Relay, Hardcore Cyber and Deathmatch. Median combined time in the route search fell from 411.4 to 201.7 ms per run. Timings varied under concurrent load and exclude rendering. The regression check compares 95,356 directed edges to collision geometry, forbids warm queries from repeating those checks, and changes occupancy 80 times. All 27 Node checks and 64 Chromium suites passed.
+
+## 93 · Keep the target in the scope
+
+On `codex/scope-precision`, the 4× eyepiece is hollow and the rear glass is transparent during the raise. At full magnification, a hit tilts the view by up to 1.5° around the shot line. Reduce camera motion removes the tilt. Movement no longer leaves a frozen head bob in the scope. Recoil, breath, sensitivity and spread are unchanged.
+
+At 960×540 a staged hit put the center dot 23.91 pixels off the aim point and a blast put it 45.72 pixels off. The largest error after the fix was below 0.001 pixels over 2,160 projections. Five pixel checks saw the bull through the lens. Seeded draws through the first shot still matched. [Slow motion comparison](docs/scope/compare.webm) · [Raise before](docs/scope/raise-before.jpg) · [After](docs/scope/raise.jpg) · [Damage before](docs/scope/damage-before.jpg) · [After](docs/scope/damage.jpg)
+
+Passed 27 Node checks and 11 Chromium suites on top of #99.
