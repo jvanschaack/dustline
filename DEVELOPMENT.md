@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Test first-person grenade handling, steel practice feedback and retreats under fire. Investigate a black bridge surface in software rendering.
+1. Verify occupied cover and field map orders. Revisit the look and readability of combat around dusk.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -550,6 +550,16 @@ In [#78](https://github.com/jvanschaack/dustline/pull/78), Steel and Swing show 
 
 ## 72 · Hardcore fire discipline
 
-On `codex/fire-lanes`, bots check their barrel direction before firing through a teammate. The clearance accounts for stance, elevation and shotgun spread. They keep moving and resume fire as soon as the lane clears. The player still controls every shot. Friendly damage remains enabled.
+In [#79](https://github.com/jvanschaack/dustline/pull/79), bots check their barrel direction before firing through a teammate. The clearance accounts for stance, elevation and shotgun spread. They keep moving and resume fire as soon as the lane clears. The player still controls every shot. Friendly damage remains enabled.
 
 In a controlled [crossing](docs/fire-lanes/compare.webm) the ally previously [shot the player](docs/fire-lanes/before.jpg). Now he waits for the sidestep, then [engages the opponent](docs/fire-lanes/after.jpg). Friendly kills fell from 47 to 1 across six 90-second seeded simulations. On 12 more seeds (734–745, all three modes alternating 6v6 and 10v10), friendly kills fell from 140 to 22 and enemy kills changed from 556 to 626. Regular, Hardcore, 60 Hz, idle player. Trajectories diverge and balance still needs human play. 27 Node and 15 browser suites passed.
+
+## 73 · Black terrain at level aim
+
+On `codex/bridge-view`, instanced scenery vertices on the eye plane receive a 1 mm rendering offset. This fixes a software rasterization artifact when a level camera lines up with the edge of a terrain triangle. In Chrome 159 at sensitivity 1.25, enter Steel drill, turn 58 mouse units left and press Home. [Before](docs/bridge/before.png) · [After](docs/bridge/after.png)
+
+The software-rendered Chrome reproduction dropped from 41,099 black pixels to zero. The artifact also appeared in Chromium 161 with SwiftShader. AMD hardware captures differed by at most one color level. The regression reads four actual framebuffers. 27 Node tests and 12 browser suites passed.
+
+### Design review
+
+The free-cursor and terrain fixes make looking down a lane more reliable. The grenade silhouettes and drill report show players what they have equipped and where to practice. Fewer friendly kills give Hardcore teams a better chance to reach their objectives. Verify bots can share cover and follow map orders without obstructing combat. Keep watching how often the depot controls approaches in human matches. The new behavior changes pressure without changing weapon damage.
