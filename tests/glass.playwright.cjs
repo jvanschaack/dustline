@@ -65,9 +65,10 @@ async function run(){
       check(panes.every(p=>!p.broken&&matrix(p).equals(original.get(p))),'Lobby reset');
       return panes.length;
     });
-    assert.equal(count,192);
+    // Each stair house has one fewer double window beside the west entrance.
+    assert.equal(count,184);
     assert.deepEqual(errors,[]);
-    console.log('192 panes, bullet damage, knife, grenade, blast, gunship, sight, bounded shards and resets passed');
+    console.log('184 panes, bullet damage, knife, grenade, blast, gunship, sight, bounded shards and resets passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
