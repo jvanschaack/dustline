@@ -556,10 +556,16 @@ In a controlled [crossing](docs/fire-lanes/compare.webm) the ally previously [sh
 
 ## 73 · Black terrain at level aim
 
-On `codex/bridge-view`, instanced scenery vertices on the eye plane receive a 1 mm rendering offset. This fixes a software rasterization artifact when a level camera lines up with the edge of a terrain triangle. In Chrome 159 at sensitivity 1.25, enter Steel drill, turn 58 mouse units left and press Home. [Before](docs/bridge/before.png) · [After](docs/bridge/after.png)
+In [#80](https://github.com/jvanschaack/dustline/pull/80), instanced scenery vertices on the eye plane receive a 1 mm rendering offset. This fixes a software rasterization artifact when a level camera lines up with the edge of a terrain triangle. In Chrome 159 at sensitivity 1.25, enter Steel drill, turn 58 mouse units left and press Home. [Before](docs/bridge/before.png) · [After](docs/bridge/after.png)
 
 The software-rendered Chrome reproduction dropped from 41,099 black pixels to zero. The artifact also appeared in Chromium 161 with SwiftShader. AMD hardware captures differed by at most one color level. The regression reads four actual framebuffers. 27 Node tests and 12 browser suites passed.
 
 ### Design review
 
 The free-cursor and terrain fixes make looking down a lane more reliable. The grenade silhouettes and drill report show players what they have equipped and where to practice. Fewer friendly kills give Hardcore teams a better chance to reach their objectives. Verify bots can share cover and follow map orders without obstructing combat. Keep watching how often the depot controls approaches in human matches. The new behavior changes pressure without changing weapon damage.
+
+## 74 · Reload behind cover
+
+On `codex/cover-routing`, wounded and reloading Deathmatch bots can crouch behind low cover or take a short clear route away from a visible shooter. They avoid teammates’ reserved spots and reconsider blocked approaches. An independent review caught two bots jumping into the same gap at the depot. The regression now checks both arrival orders and an ally moving into a planned route. This preserves objective behavior in Relay and Cyber.
+
+[Depot setup](docs/cover/start.jpg) · [Before](docs/cover/before.jpg) · [After](docs/cover/after.jpg) · [Comparison](docs/cover/compare.webm). In five seeded 95-second simulations at 60 Hz, 293 of 319 retreats broke eye contact with the original shooting position for at least 12 ticks total, up from 98 of 216. Reloading time exposed to a living enemy within 54 m fell from 70.7% to 64.7%. A shoulder can still be visible. Idle player, three difficulties and two team sizes. 27 Node tests and 14 browser suites passed after integration.
