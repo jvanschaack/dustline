@@ -2623,7 +2623,7 @@ function audioOn(){
  let d=noise.getChannelData(0),seed=917;
  for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;d[i]=seed/2147483648-1}
  }
- audio.resume()?.catch(()=>{});master.gain.value=opt.volume/100
+ master.gain.value=opt.volume/100;audio.resume()?.catch(()=>{})
 }
 // The wind uses its own noise so weather never changes ballistics or bot decisions.
 let dustBed=null,dustNoise=null;

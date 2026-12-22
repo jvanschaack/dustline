@@ -166,7 +166,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 - **Track the rotors.** Listen for the beat moving from one ear to the other as a [gunship flies past](docs/rotor/flyby.mp3). Buildings muffle the sound. Supply helicopters stay quiet.
 - **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
 - **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
-- **Shoot down a gunship.** Fire from cover while it engages a teammate. Aim at the cabin or tail. Bullets pass between the spinning blades. Outside Hardcore, a hit briefly shows [remaining hull](docs/counter/hull.jpg) while you keep it in sight. The [finishing shot](docs/counter/down.jpg) earns 100 personal points and leaves team kills and streaks unchanged.
+- **Shoot down a gunship.** Fire from cover while it engages a teammate. Aim at the cabin or tail. Bullets pass between the spinning blades. Look for [dark engine smoke](docs/exhaust/after.jpg) as damage builds. Outside Hardcore, a hit briefly shows [remaining hull](docs/counter/hull.jpg) while you keep it in sight. The [finishing shot](docs/counter/down.jpg) earns 100 personal points and leaves team kills and streaks unchanged. [Watch a scripted Rampart burst](docs/exhaust/burst.webm).
 
 ## Creek run
 

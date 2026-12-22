@@ -56,12 +56,16 @@ async function run(){
         }],
         [11,()=>{now+=C.heli+1;air()}]
       ];
+      // Offline rendering can finish a full second before the next JS statement.
+      // Defer audioOn's resume until the rotor and volume are both scheduled.
+      const resume=audio.resume.bind(audio);
+      audio.resume=()=>Promise.resolve();
       const breaks=steps.map(([t])=>audio.suspend(t)),rendered=audio.startRendering();
       for(let i=0;i<steps.length;i++){
         await breaks[i];
         now+=1;steps[i][1]();rotorAudio();
         if([4,6,8,11].includes(i+1))check(!rotorVoices.size,'leaked a voice at '+(i+1));
-        await audio.resume();
+        await resume();
       }
       const buf=await rendered;
       function rms(t,channel=0){
