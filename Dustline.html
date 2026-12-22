@@ -20,6 +20,14 @@ main{flex:1;display:flex;align-items:center;padding:20px var(--edge);overflow:au
 .lobbyBest span{color:#f8f7ef;overflow:hidden;text-overflow:ellipsis}
 .lobbyBest:before{flex:none}
 @media(max-width:420px){.lobbyBest{letter-spacing:.4px;gap:7px}.lobbyBest:before{display:none}}
+.relayChoice{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.relayChoice button,.relayChoice>b{display:flex;align-items:center;gap:8px;white-space:nowrap;font:bold clamp(12px,1vw,16px) "Arial Narrow",Arial;text-transform:uppercase;letter-spacing:.6px}
+.relayChoice button{border:1px solid #ffffff57;background:#122029bb;padding:8px 9px}
+.relayChoice button:hover{border-color:var(--gold)}
+.relayChoice b{color:var(--gold)}.relayChoice svg{width:14px;height:14px}
+@media(max-height:480px),(max-width:420px){
+ .relayChoice{gap:7px}.relayChoice button{gap:4px;padding:5px;font-size:11px;letter-spacing:0}
+}
 .arrows{gap:6px}.arrows button{width:32px;height:30px;border:1px solid #ffffff57;background:#171e2266}.arrows button:hover{border-color:var(--gold)}
 h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label);margin:.15em 0;text-transform:uppercase;letter-spacing:.01em}h1{margin-left:-.04em}p{margin:0 0 3.4vh;color:#d4d7d5;font-size:clamp(14px,1.12vw,20px)}
 .row{border-top:1px solid #ffffff36;min-height:clamp(37px,6.05vh,74px);letter-spacing:1.15px;gap:13px;font-size:clamp(13px,1.05vw,19px)}.row:last-of-type{border-bottom:1px solid #ffffff36}.row>svg{color:#cad0d0;width:1.47em;height:1.47em}
@@ -5351,7 +5359,9 @@ function interact(a,assigned){
  return true
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
-const relaySites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
+const classicSites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
+const creekSites=[classicSites[0],['Mill Floor',-19,-24],['Dry Wash',-22,0],['Farm Floor',-20,22]];
+let creekRoute=false,relaySites=classicSites;
 const relayRadius=5.5,relayCycle=40;
 let relay=null;
 const zoneMeshes=[];
@@ -5387,17 +5397,17 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.rechecked=r.final=false;r.winIn=0;
+ r.name=name;r.p.set(x,ground(x,z),z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.rechecked=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
- r.next=V(nx,0,nz);r.scouts=[];
+ r.next=V(nx,ground(nx,nz),nz);r.scouts=[];
  // Reserve a separate spot for each of the 19 possible bots, skipping blocked or repeated cells.
  r.spots=[];
  for(let i=0;i<60&&r.spots.length<19;i++){
  let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
- let p=V(u,0,v);
- if(grid[node(u,v)]&&ground(u,v)===0&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
+ let p=V(u,ground(u,v),v);
+ if(grid[node(u,v)]&&p.y===r.p.y&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
  }
  for(let a of units){a.path=[];a.nextPath=0}
  if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
@@ -5492,6 +5502,7 @@ function newRound(){
  phase='live';soldier(me);spawn(me);setupDrill();return
  }
  if(opt.mode===2){
+ relaySites=creekRoute?creekSites:classicSites;
  relay={index:-1,p:V(),until:now,last:now,held:[0,0]};
  moveRelay()
  }
@@ -6856,6 +6867,13 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
+function relayMenu(){
+ let route=creekRoute?'Creek':'Classic',other=creekRoute?'Classic':'Creek';
+ let choice=playing?'<b>'+route+' route</b>':
+ '<button type="button" aria-label="Relay route, current '+route+'. Switch to '+other+'" onclick="creekRoute=!creekRoute;menu(0)">'+
+ 'Route <b>'+route+'</b>'+icon('right')+'</button>';
+ return '<span class="relayChoice">'+choice+'<span>'+(creekRoute?'4 zones, two indoors.':'5 outdoor zones.')+'<br>Hold for '+relayLimit+' seconds to win.</span></span>'
+}
 function modeKicker(){
  const mode=opt.mode,value=opt[matchBestKeys[mode]];
  if(playing||!value)return '<div class="kicker">'+(playing?'Paused':'Game mode')+'</div>';
@@ -6885,7 +6903,7 @@ function menu(p=0,edit){
  $('foot').textContent=changed?'PRIMARY  /  '+W[me.kit.w].name.toUpperCase()+'    •    NEXT  /  '+classes[shown].toUpperCase():
  (testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
  if(p===1)inspectWeapon($('preview'));
  else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
@@ -6934,7 +6952,7 @@ function briefingMap(canvas){
  rect(x,z,w,size+3,'#0a141af0');g.fillStyle=color;g.fillText(name,x,z+.3)
  }
  tag(51,-52,'N ↑',white);
- for(let [name,x,z] of layout)if(name!=='shed')tag(x,z,name.toUpperCase(),white,5.2);
+ for(let [name,x,z] of layout)if(name!=='shed'&&!(opt.mode===2&&creekRoute&&x<0))tag(x,z,name.toUpperCase(),white,5.2);
  const cyber=opt.mode===1;
  for(let s of [-1,1]){
  let c=s<0?red:blue;
@@ -6943,9 +6961,20 @@ function briefingMap(canvas){
  if(cyber){disc(0,s*42,3,'#142128');disc(0,s*42,2,c)}
  }
  if(opt.mode===2){
- let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ if(creekRoute){
+ // Number the actual centers. Keep the building labels off the route.
+ for(let [i,[,u,v]] of creekSites.entries()){
+ disc(u,v,5,gold);disc(u,v,4.2,'#101a1e');
+ g.font='bold 6.5px Arial';g.fillStyle=gold;g.fillText(i+1,u,v+.3)
+ }
+ tag(-38,-24,'MILL',gold,5);
+ tag(-40,0,'WASH',gold,5);
+ tag(-39,22,'FARM',gold,5)
+ }else{
+ let [,x,z]=classicSites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ }
  }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
- tag(26,0,['BRIDGE','EMP','FIRST ZONE','BRIDGE'][opt.mode],gold);
+ tag(26,0,['BRIDGE','EMP',creekRoute?'BRIDGE':'FIRST ZONE','BRIDGE'][opt.mode],gold);
  rect(8,0,7,.6,gold);
  if(!opt.mode)tag(-40,0,'WEST',gold);
  if(opt.mode===3){
@@ -6960,6 +6989,7 @@ function briefing(){
  let objective=[
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
+ creekRoute?'Start on the bridge. The ring moves every '+relayCycle+' seconds. Hold it without enemies for '+relayLimit+' seconds to win. Only ground floors count inside.':
  'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
  'Run over red radios to score. Save blue to deny points. Switch ends at '+salvageSwitch+' or five minutes. First to '+salvageLimit+' wins.'
  ][opt.mode];
@@ -6969,7 +6999,7 @@ function briefing(){
  overlay.setAttribute('aria-label',title+' briefing');
  overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
  '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
- '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
  '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
  briefingMap(overlay.querySelector('canvas'));
  overlay.querySelector('.primary').focus()
@@ -7508,7 +7538,7 @@ function scoutMark(x,y,r,bearing=0){
 }
 function fieldMap(w,h){
  let {bar,s,panel,l,t,x,y}=fieldLayout(w,h);
- let mode=opt.mode===3?'SALVAGE':relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
+ let mode=opt.mode===3?'SALVAGE':relay?(creekRoute?'RELAY  /  CREEK':'RELAY'):emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':opt.mode===3?'FIRST TO '+salvageLimit:'FIRST TO 75';
  let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
  let time=timeStr(relay?.winIn||until-now);
