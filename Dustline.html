@@ -5506,11 +5506,16 @@ function inReach(a,p,height=a.h){
  return !trace(o,d.normalize(),l).obj
 }
 // Team orders, interactions and rounds
+function reviveTime(a,b){
+ // A class chosen for a later spawn cannot shorten an existing hold.
+ let f=a.action;
+ return b&&f?.name==='Revive'&&f.target===b?f.time:a.kit.q===2?3:C.revive
+}
 function canRescue(a,b){
  if(!b.down||a.team!==b.team)return false;
- // An existing hold can finish in the last four seconds. A new one cannot.
+ // A hold finishing exactly at the bleed deadline still counts.
  let start=a.action?.name==='Revive'&&a.action.target===b?a.action.start:now;
- return start+C.revive<=b.dead+C.bleed+1e-6
+ return start+reviveTime(a,b)<=b.dead+C.bleed+1e-6
 }
 function rescuer(b){
  let first=null;
@@ -5551,7 +5556,7 @@ function interaction(a,assigned){
  if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,C.plant*expert];
  if(!emp.planted&&!emp.carrier&&nearPoint(emp.p,2))return ['Take EMP',emp,.18];
  if(assigned!==undefined){
- if(assigned&&canRescue(a,assigned)&&nearPoint(assigned.p))return ['Revive',assigned,C.revive]
+ if(assigned&&canRescue(a,assigned)&&nearPoint(assigned.p))return ['Revive',assigned,reviveTime(a,assigned)]
  }else{
  // Finish the current hold even if a lower roster slot goes down beside us.
  let b=a.action?.name==='Revive'?a.action.target:null;
@@ -5561,7 +5566,7 @@ function interaction(a,assigned){
  for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(a!==me||!rescuer(u))&&
  (!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
  }
- if(b)return ['Revive',b,C.revive]
+ if(b)return ['Revive',b,reviveTime(a,b)]
  }
  }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));
@@ -6098,8 +6103,9 @@ function planRescues(){
  for(let a of units){
  if(a===me||a.dead||a.aid||a.target||a.action||a.hide>now||!canRescue(a,b))continue;
  let d=a.p.distanceTo(b.p),close=d<2.65&&inReach(a,b.p);
- if(d>=(a.kit.r?35:23)||now+C.revive>=(emp.planted?emp.end:ends))continue;
- if(a===emp.carrier&&(!close||dist(a.p,sites[1-a.team])<8||ends-now<=C.revive+C.plant+1))continue;
+ let hold=reviveTime(a);
+ if(d>=(a.kit.r?35:23)||now+hold>=(emp.planted?emp.end:ends))continue;
+ if(a===emp.carrier&&(!close||dist(a.p,sites[1-a.team])<8||ends-now<=hold+C.plant+1))continue;
  let rank=close?d:5+d+(upperFloor(a.p)!==upperFloor(b.p)?10:0)-(a.previousAid===b?3:0);
  if(a===emp.carrier)rank+=20;
  if(rank<cost){best=a;cost=rank}
@@ -6426,7 +6432,7 @@ function screenRescue(a){
  if(!b?.down||emp.planted||a===emp.carrier||a.action||a.kit.t!==1||!a.tactical||
  a.grenTime>=now||a.reload||weaponReadyAt(a)>now||a.blind>now||!a.memory||now>=a.forget)return false;
  let p=b.p,d=a.p.distanceTo(p),arrival=now+(d-plantRadius)/botSpeed(a);
- if(d<8||d>17||Math.abs(a.p.y-p.y)>1||arrival+C.revive>=Math.min(ends,b.dead+C.bleed)||
+ if(d<8||d>17||Math.abs(a.p.y-p.y)>1||arrival+reviveTime(a)>=Math.min(ends,b.dead+C.bleed)||
  Math.abs(wrap(angle(a.p,p)-a.yaw))>1.2||!inReach(a,p))return false;
  if(!visible(p.clone().add(V(0,1,0)),a.memory.clone().add(V(0,1.6,0)))||
  smoke.some(f=>f.p.distanceTo(p)<6)||grenades.some(g=>g.i===3&&g.a.team===a.team&&g.p.distanceTo(p)<20))return false;
@@ -7113,7 +7119,13 @@ function loadout(){
  let n=editorSlot,k=opt.kits[n],attachment=attachmentView(k);
  let equip=primary('Equip class','opt.slot=editorSlot;menu(0)');
  let actions=playing?equip:'<div class="kitActions">'+equip+'<button class="testKit" onclick="testClass()">'+icon('reticle')+'Try in Steel drill</button></div>';
- let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5);
+ let field=(name,arr,key,value=k[key])=>{
+ if(key==='q'&&(opt.hc||opt.mode===1)){
+ arr=arr.slice();
+ arr[2]=opt.mode!==1?'Medic · inactive':opt.hc?'Medic · 3s revive':'Medic · regen, 3s revive'
+ }
+ return choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5)
+ };
  return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose(playing?'Active class':'Edit class',classes,n,playing?'editorSlot=opt.slot=+this.value':'editorSlot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<span class="supportNote"><br>Air support kills do not extend streaks.</span></small>'+actions+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
 icons.vertical='M12 2v20M6 8l6-6 6 6M6 16l6 6 6-6';
@@ -7754,7 +7766,7 @@ function matchTip(){
  }
  if(opt.mode===1){
  // Focus on the most interrupted hold, then the most completed one.
- const actions=[['Revive',me.revives,'Stay within reach and hold F for four seconds.','Use cover for the four-second revive.'],
+ const actions=[['Revive',me.revives,'Stay close and hold F for 4s, or 3s with Medic.','Use cover during the hold. Medic cuts it from 4s to 3s.'],
  ['Defuse',me.defuses,'Allow over 3s to defuse, or over 1.92s with Technician.','If play continues, carry the EMP to the enemy site.'],
  ['Plant',me.plants,'Keep holding F at the enemy site until the EMP arms.','Watch the armed EMP for enemies trying to defuse.']];
  const [name,done,retry,success]=actions.sort(([a,x],[b,y])=>(stats[b]-y)-(stats[a]-x)||y-x)[0];
@@ -8473,9 +8485,12 @@ function weaponHint(a,x,y){
 // opponent can pull the runner away before they reach the casualty.
 function incomingRescue(){
  if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
- let time=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now-C.revive;
- return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&time>0&&
- a.p.distanceTo(me.p)<plantRadius+time*botSpeed(a))
+ let left=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now;
+ return units.find(a=>{
+ if(a.aid!==me||a.dead||a.target||a.action||a.hide>now)return false;
+ let travel=left-reviveTime(a);
+ return travel>0&&a.p.distanceTo(me.p)<plantRadius+travel*botSpeed(a)
+ })
 }
 function approachHud(x,y,helper){
  let meters=Math.ceil(helper.p.distanceTo(me.p));
@@ -8574,6 +8589,7 @@ function classPreview(){
  let lethal=(k.p===2?'2× ':'')+(k.l?'Sticky':'Frag');
  let gear=[attachment.names[attachment.id],lethal,k.t?'Smoke':'Flashbang'];
  let traits=perks.map((choices,i)=>choices[k['pqr'[i]]].split(' · ')[0]);
+ if(k.q===2&&opt.hc&&opt.mode!==1)traits[1]='Medic (inactive)';
  return [name.toUpperCase(),gear.join('  ·  '),traits.join('  ·  ')]
 }
 function nextClass(w,h){

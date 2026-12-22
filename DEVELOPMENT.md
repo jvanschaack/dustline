@@ -1311,7 +1311,7 @@ Across six views Chrome had 59 incorrect bindings in 459 checks before the fix. 
 
 ## 175 · Catch a near-ready Skiff press
 
-On `codex/skiff-timing`, one press within 25 ms of the pistol's next legal shot can wait until the first eligible tick. Carry at most one tick of fractional time so rounding cannot keep pushing the next shot back. The trigger remains semi-automatic. Scope changes do not create shots. Switching weapons, starting other actions, pausing or dying clears the pending press.
+In [#184](https://github.com/jvanschaack/dustline/pull/184), one press within 25 ms of the pistol's next legal shot can wait until the first eligible tick. Carry at most one tick of fractional time so rounding cannot keep pushing the next shot back. The trigger remains semi-automatic. Scope changes do not create shots. Switching weapons, starting other actions, pausing or dying clears the pending press.
 
 With 12 Chrome clicks at 160 ms intervals on a simulated 60 Hz timeline, seven shots became twelve. At 156.25 ms across six rates, accepted presses rose from 527 of 720 to 720 of 720. With ±8 ms click variation and ±9% frame variation the result was 515 to 716. The simulated 95th percentile from press to drawn frame rose from 16 ms for accepted clicks to 23 ms for all clicks at 60 Hz and 160 ms spacing. These timings exclude hardware latency. An earlier unrestricted click loop did not confirm each click reached a tick. The comparison below verifies every input.
 
@@ -1322,3 +1322,11 @@ Passed 27 Node checks and all 128 Chromium suites including 80 and 140 ms over-s
 The new opening changes where squads converge without another mode or save format. The dry wash completed all eight bot matches, but plants remained rare. Keep that route optional while looking for human feedback. The most useful recent fixes came from playing across systems, including sprinting for the case, pausing in practice and firing the pistol near its rate limit. The lighting defect also took multiple frames to appear. Preserve those combinations in tests.
 
 The next priority is class choice. Medic only accelerates regeneration, which Hardcore disables. Technician's main benefit is limited to Cyber. Try quicker revives and supply holds, check the deadlines in the HUD and avoid changing Hardcore health or introducing new keys.
+
+## 176 · Rescue a squadmate a second sooner
+
+On `codex/medic-revive`, Medic cuts a Cyber revive from four seconds to three. The helper's current kit sets the time. Squad assignments, smoke decisions, the incoming helper indicator and debrief use the new timing. The class editor explains which benefit applies. Hardcore still disables regeneration. The editor and respawn preview mark Medic inactive in the other three Hardcore modes.
+
+One second into the hold, [Flint's timer](docs/medic-revive/after.jpg) shows two seconds left, down from [three](docs/medic-revive/before.jpg). [Echo helping the player](docs/medic-revive/spectator.jpg) uses the same clock. Passed 27 Node checks and 25 Chromium suites. Checked a finish exactly at bleed-out, an impossible late start, switching helpers, class edits during a hold, [640 × 360 class selection](docs/medic-revive/class.jpg), health, rewards and squad cover. The shots use staged rescues. The effect on match balance remains unmeasured.
+
+A separate review found that releasing and pressing F between simulation ticks can preserve progress at a crate. Test that input sequence across all holds with the upcoming Technician update.
