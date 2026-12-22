@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming and can spend an unused smoke grenade to screen a rescue. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The depot and flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes, untimed Free roam and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming and can spend an unused smoke grenade to screen a rescue. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The depot and flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. The semi-automatic trigger can retain a click just before the next shot is ready. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Try placing practice targets on the field map. Check frag escapes in Hardcore and cover through the creek. Retest physical mouse feel.
+1. Check unwanted slides after sprint release. Listen for grenade impacts through walls and retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1408,8 +1408,36 @@ Smoke now has a cost before and after a knockdown. Saving it can buy the Medic t
 
 ## 184 · Ground the creek poles
 
-On `codex/creek-poles`, the posts between [Silos](docs/creek-poles/silos.jpg) and the station and just west of [the mill bridge](docs/creek-poles/mill.jpg) extend 2.4 m to the creek bed. [Before](docs/creek-poles/before.jpg), you could walk underneath. The wood collision and sight checks now reach the bed. The tops stay at 8 m without extra geometry.
+In [#193](https://github.com/jvanschaack/dustline/pull/193), the posts between [Silos](docs/creek-poles/silos.jpg) and the station and just west of [the mill bridge](docs/creek-poles/mill.jpg) extend 2.4 m to the creek bed. [Before](docs/creek-poles/before.jpg), you could walk underneath. The wood collision and sight checks now reach the bed. The tops stay at 8 m without extra geometry.
 
 All 3,040 sampled spawn-to-post routes had the same length and success status on both builds. Seven first attempts toward Windmill failed on both. In isolated baseline trials, all seven bots recovered within 2.07 seconds and entered the zone within 17 seconds. No routing change.
 
 The previous fog test looked directly through the new post. It now checks that the post blocks daylight and repeats the weather and flash assertions at the same distances four metres north, clear of the nearby crates. Passed 28 Node checks and 34 Chromium suites, including 342 route checks, penetration, ground clearance, visibility, fog and the two underpasses.
+
+## 185 · Free roam
+
+In [#194](https://github.com/jvanschaack/dustline/pull/194), walk the match map without bots, damage or a clock. [Start near the bridge](docs/free-roam/start.jpg), hold M and [press T to mark a target](docs/free-roam/pin.jpg). Choose either floor at a crossing or in a building. G and Q borrow the active loadout and refill after each burst. The map traces the actual throw. Closest distance is local to that pin and measures straight through cover. Firing, leaving and swapping kits do not post scores.
+
+[Watch the throw](docs/free-roam/bank.webm). In this staged Chrome run the player stands outside the farmhouse, [aims at the shutter](docs/free-roam/aim.jpg) and holds G for 0.6 seconds. The [frag bounces into the wash](docs/free-roam/burst.jpg) and bursts [0.5 m from the target](docs/free-roam/map.jpg). The clip samples the live simulation at 20 frames per second. The starting pose, map pointer and turn are scripted.
+
+Independent review caught a class change that failed to apply and an incoming frag closing the practice map. Free roam now applies a new equipped kit on resume and cancels a held throw on pause. A grenade in flight finishes normally. Opening from the class editor borrows its selected slot and returns there without equipping it. The map stays available during a live throw. New pins wait for the burst.
+
+Passed 28 Node checks and 137 Chromium suites. Tested all four items, cooked self-blasts, blocked and alternate levels, keyboard entry, a paused class change, crossing the match deadline, records and a fresh Cyber deployment. An independent prototype check found standing room at all 12,713 selectable map positions including 901 alternate levels. After warmup, three passes through class changes, weapon swaps and drills added zero renderer geometries, GL buffers or vertex arrays. That probe covered transitions with audio disabled.
+
+## 186 · Get clear of a frag on low health
+
+In [#195](https://github.com/jvanschaack/dustline/pull/195), guards at 50 HP or below check a longer escape. They prefer to stay on the point and in smoke. A recent impact can interrupt a crate capture unless 0.7 seconds or less remains. The bot uses its own hold progress and a normal reaction delay. It cannot read a fuse. Fighting, reviving and EMP duties retain priority.
+
+[Before](docs/frag-cover/before.jpg) · [After](docs/frag-cover/after.jpg) · [Paired Chrome clip](docs/frag-cover/dash.webm). In this staged Hardcore Relay example, the thrower moves out of sight after release. The camera shows the same guard going an extra 0.82 m, surviving with about one HP and returning to its post. No smoke or follow-up shots in the clip.
+
+The separate smoke comparison used a passive thrower, six offsets and 45, 60, 90 and 144 Hz on the bridge. Hardcore guards without a crate survived 20/24 attacks, up from 4/24. None left the ring during the dash. Three briefly exposed themselves. An early version saved all 24 but exposed 20 and let 12 leave the ring. Classic guards starting a crate capture 0.7 seconds after release survived 24/24, up from 8/24. Technicians starting on release took all 24 crates under each health rule. All 12 winning defuses completed. These trials measure timing and blast exposure without gunfire.
+
+Passed 28 Node checks and 34 Chromium suites including early and nearly complete holds, blocked paths, cooked frags and defuse timing.
+
+## 187 · Stop a slide from starting after sprint release
+
+On `codex/slide-entry`, a forward slide requires the previous movement step to be a sprint and the player still holding W and Shift. Tapping C or left Ctrl after letting go, braking or starting to aim will crouch. The Rift’s 160 ms sprint-to-fire delay used to outlast the Flicker’s 85 ms delay and wrongly count as sprinting. Firing delays remain unchanged.
+
+[At the rail](docs/slide-entry/start.jpg) · [Before](docs/slide-entry/before.jpg) · [After](docs/slide-entry/after.jpg) · [Paired Chrome clip at half speed](docs/slide-entry/brake.webm). After 0.6 seconds sprinting and 0.1 seconds walking, tap crouch and hold S for 0.55 seconds. From that tap at 60 Hz, the Rift previously carried the player 4.63 m forward. Now they retreat 1.27 m, matching the Flicker. These are scripted inputs without active enemies.
+
+Passed 28 Node checks and 29 Chromium suites. Checked both crouch keys at 30, 45, 60 and 120 Hz, including stopping between updates, genuine tactical slides, queued prone exits, tap firing, pause, death and new spawns.
