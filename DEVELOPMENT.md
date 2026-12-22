@@ -392,6 +392,22 @@ Match results now reward objectives and round setup is useful. Prioritize smooth
 
 ## 50 · First-person rendering
 
-On `codex/weapon-batching`, cache one fixed assembly per gun and keep the sight, bolt and reload parts separate. The armory retains its original bounds. Default first-person draw calls fell from 49/48/49/50/49/22 to 22/21/22/24/23/19 for the Rift, Flicker, Rampart, Lodestar, Bracken and Skiff. Combining parts can submit 36 more triangles for an offscreen edge. No hardware frame-rate claim.
+In [#57](https://github.com/jvanschaack/dustline/pull/57), cache one fixed assembly per gun and keep the sight, bolt and reload parts separate. The armory retains its original bounds. Default first-person draw calls fell from 49/48/49/50/49/22 to 22/21/22/24/23/19 for the Rift, Flicker, Rampart, Lodestar, Bracken and Skiff. Combining parts can submit 36 more triangles for an offscreen edge. No hardware frame-rate claim.
 
 Across 52 paired 720×405 weapon passes, the largest individual color change was 3/255. Independent inspection measured 227,808 bytes for all six assemblies and stable geometry counts over repeated swaps. All 26 Node tests and ten browser suites passed. A draw-budget regression checks attachment changes and geometry reuse.
+
+## 51 · Visibility and map rendering
+
+On `codex/shadow-budget`, group opaque scenery by geometry and material and submit instances in view. Preserve original transforms for shadow refresh. Glass order, broken pane indices and animated grass stay separate. First-turn tests caught a stale matrix upload immediately after shadow refresh. Retaining casters through the cached frame fixed it.
+
+Paired 960×540 dusk views with 20 players, against `6c1ace1` before both rendering changes and magazine detail. Calls include the first-person weapon when visible. The scripted comparison hides the HUD.
+
+| View | Draws before / after | Triangles before / after |
+|---|---|---|
+| Spawn | 334 / 110 | 132,044 / 115,644 |
+| Bridge | 271 / 107 | 116,267 / 91,563 |
+| Scoped | 132 / 68 | 91,786 / 56,854 |
+| Creek | 233 / 89 | 89,138 / 64,458 |
+| Station | 149 / 64 | 36,408 / 24,696 |
+
+Measured 0.098 ms median per turn across 25 batches of 50 camera turns in Chromium for the visibility loop alone. It holds bounds for 4,662 objects and 317,016 bytes of source and index arrays. A shadow refresh can submit more triangles once. GPU timings on real hardware remain open. All 26 Node tests and twelve browser suites passed. [Bridge before](docs/render/combinedbeforebridge.jpg) · [After](docs/render/combinedafterbridge.jpg) · [Magnified](docs/render/combinedafterscope.jpg).
