@@ -551,27 +551,115 @@ const contactMat=new T.MeshBasicMaterial({color:0x15160f,transparent:true,opacit
 function contact(a){
  let s=a.shadow=new T.Mesh(tube,contactMat);dynamic.add(s);s.scale.set(.93,.012,.62)
 }
+// Bake rigid pieces once per joint. Instances share geometry across the whole squad.
+const fieldGear=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
+const bevel=new T.CylinderGeometry(.5,.5,1,8,1,false,pi/8);
+const helmet=new T.SphereGeometry(.5,8,4,pi/8,TAU,0,pi/2);
+function rigidPart(build){
+ let layers=new Map(),p=V();
+ function add(tint,x,y,z,w,h,d,shape=cube,rx=0,ry=0,rz=0){
+ let mat=typeof tint==='number'?fieldGear:M[tint],color=new T.Color(mat===fieldGear?tint:0xffffff);
+ if(!layers.has(mat))layers.set(mat,{vertices:[],colors:[],uv:[]});
+ let {vertices,colors,uv}=layers.get(mat),attr=shape.attributes;
+ dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();
+ for(let i=0;i<shape.index.count;i++){
+ let j=shape.index.getX(i);
+ p.fromBufferAttribute(attr.position,j).applyMatrix4(dummy.matrix);
+ vertices.push(p.x,p.y,p.z);colors.push(color.r,color.g,color.b);
+ if(mat.map)uv.push(attr.uv.getX(j),attr.uv.getY(j))
+ }
+ }
+ build(add);
+ let joint=new T.Group();
+ for(let [mat,{vertices,colors,uv}] of layers){
+ let geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ if(mat===fieldGear)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ if(mat.map)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.computeVertexNormals();joint.add(new T.Mesh(geo,mat))
+ }
+ return joint
+}
+const uniforms=[0,1].map(team=>{
+ const cloth=team?'enemy':'blue',tape=team?'scarlet':'azure',dye=team?0xb04938:0x346993;
+ const vest=0x334048,belt=0x21292e,edge=0x586065,black=0x161c21;
+ let body=rigidPart(b=>{
+ b(dye,0,1.083,0,.53,.565,.38,bevel);
+ b(vest,0,1.16,0,.59,.39,.44,bevel);
+ b(belt,0,.89,0,.58,.093,.42,bevel);
+ b(edge,0,.895,-.196,.105,.065,.028);
+ b(vest,0,1.16,.24,.39,.43,.17);
+ b(edge,0,1.345,.26,.356,.05,.156);
+ b(belt,0,1.05,.32,.36,.13,.055);
+ b(tape,0,1.26,.331,.32,.074,.021);
+ for(let s of [-1,1]){
+ b(edge,s*.155,1.25,0,.074,.26,.428);
+ b(tape,s*.155,1.283,-.217,.076,.043,.012);
+ b(dye,s*.304,1.285,0,.186,.267,.29,bevel);
+ b(tape,s*.306,1.265,0,.194,.064,.304,bevel);
+ b(belt,s*.102,1.067,-.202,.159,.152,.078);
+ b(edge,s*.102,1.107,-.243,.151,.038,.015)
+ }
+ // A high-contrast helmet band is visible from behind and above cover.
+ b(black,0,1.516,-.03,.344,.328,.352,bevel);
+ b(vest,0,1.474,-.157,.235,.113,.128,bevel);
+ b(0x10232e,0,1.583,-.16,.334,.099,.115,bevel);
+ b(0x8aafc4,0,1.609,-.216,.23,.015,.014);
+ b(cloth,0,1.667,-.019,.421,.286,.45,helmet);
+ b(tape,0,1.67,-.019,.446,.06,.477,bevel);
+ b(belt,0,1.635,-.036,.444,.025,.49,bevel);
+ for(let s of [-1,1])b(vest,s*.17,1.562,0,.067,.136,.142,bevel)
+ });
+ let leg=rigidPart(b=>{
+ b(dye,0,-.18,0,.254,.395,.321,bevel);
+ b(vest,0,-.208,0,.262,.052,.332,bevel);
+ b(vest,0,-.51,0,.216,.34,.254,bevel);
+ b(belt,0,-.378,-.1,.19,.167,.132,bevel);
+ b(edge,0,-.374,-.161,.115,.081,.035);
+ b(black,0,-.695,-.035,.235,.21,.372,bevel);
+ b(belt,0,-.767,-.045,.241,.078,.397,bevel)
+ });
+ let rifle=rigidPart(b=>{
+ // Two bent sleeves reach the grip and the handguard. Both follow barrel elevation.
+ b(dye,.301,-.124,-.126,.166,.148,.345,cube,-.56);
+ b(dye,.206,-.179,-.331,.155,.135,.265,cube,.47,.89);
+ b(dye,-.293,-.132,-.145,.153,.144,.343,cube,-.53);
+ b(dye,-.114,-.178,-.421,.144,.131,.462,cube,.37,-.74);
+ b(vest,.169,-.151,-.359,.157,.146,.064,cube,.47,.89);
+ b(vest,.014,-.132,-.56,.147,.144,.078,cube,.37,-.74);
+ for(let z of [-.43,-.613])b(belt,.101,-.101,z,.144,.124,.142,bevel);
+ b(belt,.133,0,-.371,.118,.134,.56);
+ b(vest,.133,.004,-.675,.094,.109,.26);
+ b(black,.133,-.109,-.496,.092,.174,.124,cube,.16);
+ b(black,.133,0,-.874,.047,.214,.047,bevel,pi/2);
+ b(black,.133,.092,-.375,.065,.072,.128)
+ });
+ return {body,leg,rifle}
+});
 function soldier(a){
- contact(a);let g=a.body=new T.Group(),m=a.team?'enemy':'blue',accent=a.team?'scarlet':'azure';
- const b=(m,...v)=>mesh(g,m,...v);
- b(m,0,1.05,0,.53,.68,.36);b('poly',0,1.13,0,.55,.42,.39);b(m,0,1.2,.23,.45,.52,.22);b(accent,0,1.26,.36,.38,.13,.05);
- b('skin',0,1.545,0,.33,.39,.34);b(m,0,1.716,.01,.422,.212,.44);b('rubber',0,1.59,-.175,.36,.125,.08);
- b(accent,0,1.713,-.21,.42,.075,.04);a.legs=[];
- for(let s of [-1,1]){let leg=group(g);leg.position.set(.155*s,.81,0);a.legs.push(leg);mesh(leg,m,0,-.34,0,.24,.68,.29);mesh(leg,'poly',0,-.707,-.06,.25,.19,.4);b(m,s*.31,1.245,-.19,.19,.2,.61,.23);b(accent,s*.31,1.29,-.09,.21,.21,.13)}
- let gun=a.rifle=group(g);gun.position.set(.16,1.36,-.22);mesh(gun,'gun',0,0,-.29,.14,.17,.89);mesh(gun,'poly',0,-.14,-.33,.12,.27,.17);mesh(gun,'dark',0,0,-.82,.08,.08,.33);
- a.glint=mesh(gun,'lamp',0,.12,-.91,.13,.13,.13,ball);
+ contact(a);let kit=uniforms[a.team],g=a.body=kit.body.clone();
+ a.legs=[-1,1].map(s=>{let leg=kit.leg.clone();leg.position.set(.137*s,.81,0);g.add(leg);return leg});
+ let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
+ a.glint=mesh(gun,'lamp',.133,.088,-.455,.092,.092,.092,ball)
 }
 // Keep the articulated hierarchy for animation, then instance its parts by material.
-const squads=new Map();
+const squads=new Map(),squadView=new T.Frustum(),squadProjection=new T.Matrix4(),unitBounds=new T.Sphere(V(),2.2);
 function drawSoldiers(){
  for(let batch of squads.values())batch.count=0;
+ camera.updateMatrixWorld();
+ squadView.setFromProjectionMatrix(squadProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  if(playing)for(let a of units){
- let root=a.body;if(!root.visible)continue;root.updateMatrixWorld(true);
+ let root=a.body;if(!root.visible)continue;
+ // Keep a generous bound around the feet for raised barrels and fallen players.
+ unitBounds.center.copy(root.position);
+ if(!squadView.intersectsSphere(unitBounds))continue;
+ root.updateMatrixWorld(true);
  root.traverseVisible(o=>{
  if(!o.isMesh)return;
  let key=o.material.id*100000+o.geometry.id,batch=squads.get(key);
  if(!batch){
- batch=new T.InstancedMesh(o.geometry,o.material,256);
+ // At most two matching legs per character across two teams of ten.
+ batch=new T.InstancedMesh(o.geometry,o.material,40);
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
  batch.count=0;batch.frustumCulled=false;scene.add(batch);squads.set(key,batch)
  }
@@ -584,7 +672,13 @@ function animateUnit(a,p=a){
  let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||now-p.dead<4||p.down);g.scale.y=p.h/1.8;
  a.shadow.visible=g.visible&&a.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
  let f=p.dead?clamp((now-p.dead)*3,0,1):0;g.rotation.x=f*1.52*a.fall;g.position.y+=f*.19;
- a.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*Math.sin(a.walk)*Math.min(.68,a.speed*.1));a.rifle.rotation.x=p.pitch+Math.max(0,a.shot+.1-now)*1.5;a.glint.visible=a.kit.w===3&&a.scoped&&!a.dead
+ a.legs.forEach((l,i)=>{
+ let side=i?1:-1;
+ l.rotation.z=side*.055;
+ l.rotation.x=side*(.08+Math.sin(a.walk)*Math.min(.6,a.speed*.1))
+ });
+ a.rifle.rotation.x=clamp(p.pitch+Math.max(0,a.shot+.1-now)*1.5,-.95,.95);
+ a.glint.visible=a.kit.w===3&&a.scoped&&!a.dead
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}

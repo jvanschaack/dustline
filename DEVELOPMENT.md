@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Inspect player and enemy silhouettes at close and medium range, particularly at windows.
+1. Restore historical recoil, stride, glint and posture in killcams. Ensure the last shot plays.
 2. Review new player movement, shot feedback and class selection.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -140,6 +140,12 @@ All 25 Node tests and eleven browser suites passed. Tests covered all 192 panes,
 
 ## 18 · Armory preview
 
-On `codex/armory-preview`, Create-a-Class shows the equipped primary, attachment effects, base damage, fire rate, capacity, falloff, aim time and reload. The existing renderer draws the game model once on menu refresh. Below 760px, a compact strip keeps all six stats. Inspecting the model revealed distorted scopes and suppressors and a floating sight, now corrected. Magazine text reports the actual extra rounds.
+In [PR #22](https://github.com/jvanschaack/dustline/pull/22), Create-a-Class shows the equipped primary, attachment effects, base damage, fire rate, capacity, falloff, aim time and reload. The existing renderer draws the game model once on menu refresh. Below 760px, a compact strip keeps all six stats. Inspecting the model revealed distorted scopes and suppressors and a floating sight, now corrected. Magazine text reports the actual extra rounds.
 
 All 25 Node tests and twelve Chromium suites passed. Evidence includes all 25 combinations, paused reload continuity, idle rendering and eight display sizes. A Lodestar always uses the built-in scope, so its two optic choices produce the same image. [Before](docs/armory/prearm1366.jpg) · [After](docs/armory/arm1366.jpg) · [854×480](docs/armory/arm854.jpg) · [640×480](docs/armory/arm640.jpg).
+
+## 19 · Field uniforms
+
+On `codex/field-uniforms`, new silhouettes use shaped helmets, tape on three sides, armor, articulated sleeves and boots. Rigid parts share geometry and the renderer skips offscreen characters. [Close before](docs/uniforms/baseuniformclose.jpg) · [After](docs/uniforms/kitclose.jpg) · [Dusk](docs/uniforms/kitdusk.jpg) · [Distance before](docs/uniforms/baseuniformfar.jpg) · [After](docs/uniforms/kitfar.jpg). Staged Chromium views.
+
+20 players, 1080×608 SwiftShader, 18 warmed draws with readback. Spawn, crossing and crowd means changed from 149.2/129.4/128.1 to 146.4/124.0/129.7 ms. CPU pose and batching time fell from 0.049/0.052/0.054 to 0.024/0.021/0.039 ms. With 19 visible characters, character triangles rose from 4,332 to 24,624 and batches from 9 to 10. No hardware FPS conclusion. All 25 Node tests and twelve browser suites passed. The overwatch test now isolates gameplay randomness from Three.js object creation across four simulations.
