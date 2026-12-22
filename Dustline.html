@@ -85,6 +85,12 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 #board h2{margin:0;font-size:clamp(32px,5vh,56px)}
 #board .line{align-items:end}
 #board .kicker{font-size:12px;margin-bottom:6px}
+#board .resultLine{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px 20px}
+.resultLine>h2{white-space:nowrap;grid-column:3}
+.personalBest{border-left:3px solid #70828d;padding:6px 14px;background:#0003;font:bold 14px 'Arial Narrow',Arial;text-transform:uppercase}
+.personalBest small{display:block;font-size:11px;letter-spacing:.6px;margin-top:4px;color:#bacad2}
+.personalBest.new{border-color:var(--gold);background:#ffbd3215}
+.personalBest strong{color:var(--gold)}
 .rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;overflow:auto}
 .rosters caption{text-align:left;color:var(--team);font:bold 15px 'Arial Narrow',Arial;letter-spacing:1.5px;padding:8px 6px;border-top:3px solid var(--team);background:#0002}
 .rosters table{align-self:start}
@@ -106,12 +112,30 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions button:first-child:focus-visible,.boardActions button:first-child:hover{outline:2px solid white;outline-offset:-4px}
 @media(max-width:900px),(max-height:610px){
  #board{gap:10px;padding:14px}#board h2{font-size:29px}
+ #board .resultLine{gap:7px 10px}
+ .personalBest{font-size:12px;padding:5px 9px}
+ .personalBest small{font-size:10px}
  .rosters{gap:10px}.rosters td,.rosters th{font-size:12px;padding:3px}
  .rosters th{font-size:10px}.rosters caption{padding:4px;font-size:12px}
  .report{padding:7px 9px}.report b{font-size:14px}.report small{font-size:10px}
  .boardActions button{height:37px;font-size:14px}
 }
-@media(max-width:620px){.rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}}
+@media(max-width:620px){
+ .rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}
+ #board .resultLine{grid-template-columns:1fr auto}
+ .resultLine>h2{grid-column:2}
+ .personalBest{grid-column:1/-1;grid-row:2;display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+ .personalBest small{margin:0}
+}
+@media(max-width:620px) and (max-height:420px){
+ #board:has(.resultLine){padding:8px;gap:6px;overflow-y:auto}
+ #board .resultLine .kicker{font-size:10px;letter-spacing:1px}
+ #board .resultLine h2{font-size:25px}
+ .resultLine~.rosters{min-height:70px}
+ .resultLine~.report{gap:5px 14px;padding:6px;display:grid;grid-template-columns:1fr 1fr}
+ .resultLine~.report div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+ .resultLine~.report b{margin:0;font-size:12px}
+}
 .bench{display:grid;grid-template-columns:1.23fr 1fr;width:min(100%,1450px);margin:auto 0;gap:clamp(12px,2vw,38px)}
 .bench .wide{width:auto;min-width:0;margin:0}
 .weaponSheet{display:flex;flex-direction:column;min-width:0;background:#101c23f7;border-top:3px solid var(--gold);padding:clamp(15px,1.6vw,28px)}
@@ -179,8 +203,9 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,kits:classes.map((_,i)=>defaults(i))};
+let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
+const relayLimit=90;
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
 let canSave=true;
@@ -198,7 +223,8 @@ function restoreOptions(data){
  for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
  for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
- for(let key of ['drillBest','swingBest'])field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0);
+ for(let key of ['drillBest','swingBest','tdmBest','cyberBest','relayBest'])
+ field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
  opt.hc=opt.mode===1;
  for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
@@ -2065,7 +2091,7 @@ function interact(a,assigned){
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
 const relaySites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
-const relayRadius=5.5,relayCycle=40,relayLimit=90;
+const relayRadius=5.5,relayCycle=40;
 let relay=null;
 const zoneMeshes=[];
 function relayRing(bridge){
@@ -2180,7 +2206,17 @@ function start(practice=false){
  for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
  newRound()
 }
+function matchBest(){
+ let mode=opt.mode,top=Math.max(...score);
+ if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:C.limit))return;
+ let key=['tdmBest','cyberBest','relayBest'][mode],previous=opt[key];
+ let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:Math.floor(me.held+1e-7);
+ if(value>previous){opt[key]=value;save()}
+ if(value||previous)return {mode,value,previous}
+}
 function finish(){
+ if(phase==='over')return;
+ me.record=matchBest();
  menuDirty=true;targeting=-1;
  finished=true;paused=true;phase='over';winner=score[0]===score[1]?'Draw':score[0]>score[1]?'Blue victory':'Red victory';document.exitPointerLock?.();scoreboard(true)
 }
@@ -3096,13 +3132,20 @@ function rematch(changePlates=false){
  if(!finished)return;
  playing=false;enterMatch(drill?(drill.moving!==changePlates?'swing':true):false)
 }
+function recordSummary({mode,value,previous}){
+ let best=value>previous,format=n=>mode===2?timeStr(n):n;
+ let stat=[value===1?'Kill':'Kills','Total · Plants + defuses + revives','Zone time'][mode];
+ let note=best?'<strong>New best</strong>'+(previous?'   /   Previous '+format(previous):''):'Personal best   '+format(previous);
+ return '<div class="personalBest'+(best?' new':'')+'"><span>'+format(value)+' '+stat+'</span><small>'+note+(canSave?'':'   /   Session only')+'</small></div>'
+}
 function scoreboard(end=false){
  const board=$('board');
  if(!end&&!board.hidden&&now<boardRefresh)return;
  boardRefresh=now+.25;
  let sorted=units.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills),mvp=sorted[0];
  let mode=options.mode[opt.mode].replace('<br>',' ');
- let s='<div class="line"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
+ let s='<div class="line'+(end?' resultLine':'')+'"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
+ if(end&&me.record)s+=recordSummary(me.record);
  s+='<h2><span style="color:'+blue+'">'+score[0]+'</span> / <span style="color:'+red+'">'+score[1]+'</span></h2></div>';
  if(end){
  let stats=[['Your score',me.score],relay?['Zone time',timeStr(Math.floor(me.held+1e-7))]:['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
