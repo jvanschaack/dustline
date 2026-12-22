@@ -58,7 +58,9 @@ If the current holder is within ten seconds of winning here, look for **HOLD TO 
 
 Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
 
-![Team Deathmatch report showing a new 36-kill personal best, the previous mark and both team rosters](docs/records/deathmatch.jpg)
+![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
+
+The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device.
 
 ### Move your profile between copies
 
