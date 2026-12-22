@@ -4,13 +4,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires.
 
 ## Current priorities
 
-1. Prototype short upstairs positions in Team Deathmatch using the existing bot routes.
+1. Let windows visibly react to shots without changing hit detection or sight lines.
 2. Review new player movement, shot feedback and class selection.
-3. Check bot lethality again with active human players before changing difficulty.
+3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
 
@@ -118,6 +118,16 @@ In [PR #17](https://github.com/jvanschaack/dustline/pull/17), spent cases tumble
 
 ## 15 · Weapon switching
 
-On `codex/weapon-switch`, each vertical wheel gesture switches once. Horizontal swipes, pinch zoom and trailing scoreboard scroll leave the weapon alone. Shift still allows vertical swaps while sprinting. Grenade throws, targeting and non-live phases ignore weapon scrolling. Number keys remain immediate.
+In [PR #18](https://github.com/jvanschaack/dustline/pull/18), each vertical wheel gesture switches once. Horizontal swipes, pinch zoom and trailing scoreboard scroll leave the weapon alone. Shift still allows vertical swaps while sprinting. Grenade throws, targeting and non-live phases ignore weapon scrolling. Number keys remain immediate.
 
 The browser regression reproduced repeated draw delays before the fix. It now passes a 51-event burst, a mixed-axis swipe from independent review, simulated line and pixel scrolling, modifier keys and scoreboard handoff. All 25 Node tests and nine Chromium suites passed. Hardware trackpad sensitivity has not been evaluated.
+
+## 16 · Deathmatch window guards
+
+On `codex/window-overwatch`, each team with three or more living players can send one rifle, LMG or sniper bot to a creek-facing window. Guards hold up to ten seconds, then head for the stairs. Damage, close contact and rally orders interrupt the watch. Cyber and Steel drill skip assignments. Counting the human toward squad size fixed uneven 3v3 eligibility.
+
+Across 48 automated 90-second rounds per build (seed 42, regular, 5+6 bots, idle player, sampled at 10 Hz), upper floor visits rose from 0 to 203, longest 19.7s including travel. Total team kills fell from 1,998 to 1,942 and the idle player died 48 times versus 33. The depot was strongest in a separate neutral simulation. Follow up in [#19](https://github.com/jvanschaack/dustline/issues/19). All 25 Node tests and ten Chromium suites passed. [Before](docs/windows/emptyfacade.jpg) · [After](docs/windows/facade.jpg) · [Inside the mill](docs/windows/mill.jpg). These use staged cameras during simulated matches.
+
+### Design review after sixteen cycles
+
+The drill helped reveal sight obstructions and the window guards make existing buildings useful beyond Cyber. Continue with environmental feedback. Shots currently pass through intact panes without a sound or mark. Keep the single-file format and reuse the existing effect pool. Avoid adding more HUD prompts. The current branch has no other worktrees or dependencies. After merge, resume from synchronized main and check open GitHub work.
