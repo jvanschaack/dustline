@@ -21,6 +21,14 @@ async function run(){
         packages.push(crate);
         return [ally,crate]
       }
+      for(let mode of [0,1,2,3]){
+        opt.mode=mode;opt.slot=5;opt.kits[5].r=1;menu(1,5);
+        const perk=document.querySelectorAll('#main select')[8];
+        const desc=perk.selectedOptions[0].textContent;
+        check(perk.selectedIndex===1&&desc.includes('fast')&&desc.includes('crates')&&
+          desc.includes('EMP')===(mode===1),'wrong perk description');
+        check(classPreview()[2].includes('Technician'),'missing perk name')
+      }
       let count=0;
       for(let mode of [0,1,2,3])for(let tech of [0,1])for(let bot of [false,true]){
         const [ally,crate]=setup(mode,tech),a=bot?ally:me;

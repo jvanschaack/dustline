@@ -7123,6 +7123,7 @@ function loadout(){
  let equip=primary('Equip class','opt.slot=editorSlot;menu(0)');
  let actions=playing?equip:'<div class="kitActions">'+equip+'<button class="testKit" onclick="testClass()">'+icon('reticle')+'Try in Steel drill</button></div>';
  let field=(name,arr,key,value=k[key])=>{
+ if(key==='r'&&opt.mode===1)arr=[arr[0],'Tech · fast EMP/crates'];
  if(key==='q'&&(opt.hc||opt.mode===1)){
  arr=arr.slice();
  arr[2]=opt.mode!==1?'Medic · inactive':opt.hc?'Medic · 3s revive':'Medic · regen, 3s revive'
