@@ -983,6 +983,104 @@ function updateDust(){
 function sheltered(p){
  return layout.some(([type,x,z,w,d])=>Math.abs(x-p.x)<w*.5&&Math.abs(z-p.z)<d*.5&&p.y<(type==='shed'?3.4:6.6))
 }
+// Footprints include the eaves. Each roof profile gives the ridge height,
+// inner pitch, change of pitch and distance to the barn's second slope.
+const rainRoofs=layout.map(([type,x,z,w,d])=>{
+ if(type==='mill'||type==='depot')return [x,z,w/2+.3,d/2+.3,6.805,0,0,0];
+ if(type==='barn')return [x,z,8.15,d/2+.6,11.26,1.5/4.7,3.17/3.3-1.5/4.7,4.7];
+ return [x,z,w/2+.65,d/2+.6,type==='shed'?6.56:9.76,3.2/(w/2+.5),0,0]
+});
+rainRoofs.push([44,18,8.58,6.58,4.98,0,0,0]);
+for(let x of bridges)rainRoofs.push([x,0,3.6,10,0,0,0,0]);
+function rainSheltered(p){
+ return rainRoofs.some(([x,z,w,d,h,pitch,extra,bend])=>{
+ let u=Math.abs(p.x-x);
+ return u<w&&Math.abs(p.z-z)<d&&p.y<h-pitch*u-extra*Math.max(0,u-bend)
+ })
+}
+let rainField;
+const rainCount=3200;
+function makeRainField(){
+ let state=229,data=new Float32Array(rainCount*4);
+ for(let i=0;i<data.length;i++){
+ state=(Math.imul(state,1664525)+1013904223)>>>0;
+ data[i]=state/4294967296
+ }
+ let geo=new T.InstancedBufferGeometry().copy(decking);
+ geo.setAttribute('drop',new T.InstancedBufferAttribute(data,4));
+ const mat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{roofs:{value:new Float32Array(rainRoofs.flat())},time:windTime,
+ height:{value:1},motion:{value:1},aim:{value:0}},
+ vertexShader:`
+ attribute vec4 drop;
+ uniform vec4 roofs[${rainRoofs.length*2}];
+ uniform float time,height,motion,aim;
+ varying vec4 tint;
+ varying vec2 coord;
+ void main(){
+   // Two overlapping volumes wrap around the viewer. Motion is in world
+   // space so turning or walking through a door never moves the droplets.
+   float close=step(.68,drop.w);
+   float span=mix(78.,20.,close),rise=mix(34.,17.,close);
+   vec3 size=vec3(span,rise,span);
+   vec3 direction=vec3(.16,-1.,.065);
+   vec3 path=drop.xyz*size+direction*time*motion*(11.+drop.w*4.);
+   vec3 delta=mod(path-cameraPosition+.5*size,size)-.5*size;
+   vec3 p=cameraPosition+delta;
+   vec4 view=viewMatrix*vec4(p,1.);
+   float depth=-view.z;
+   float range=length(delta);
+   float fade=smoothstep(mix(4.,1.1,close),mix(9.,3.,close),range);
+   fade*=1.-smoothstep(.34*span,.5*span,range);
+   fade*=1.-smoothstep(.42*rise,.5*rise,abs(delta.y));
+   if(depth<.5||fade<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+   // Clip the low end against the creek and each roof, with a narrow
+   // allowance for the slant. Rain continues above the bridge deck.
+   float floorY=-2.4*clamp((10.-abs(p.z))*.25,0.,1.);
+   for(int i=0;i<${rainRoofs.length*2};i+=2){
+     vec4 bounds=roofs[i],roof=roofs[i+1];
+     vec2 gap=abs(p.xz-bounds.xy);
+     if(all(lessThan(gap,bounds.zw+vec2(.11,.06))))
+       floorY=max(floorY,roof.x-roof.y*gap.x-roof.z*max(0.,gap.x-roof.w));
+   }
+   if(p.y<floorY){gl_Position=vec4(2.,2.,2.,1.);return;}
+   // Project the falling direction into the view, then keep streaks
+   // thin at distant windows and short through magnified sights.
+   vec3 trail=mat3(viewMatrix)*(-direction);
+   vec2 axis=trail.xy+view.xy*(trail.z/depth);
+   vec2 across=normalize(vec2(axis.y,-axis.x)+vec2(.0001,0.));
+   float pixel=2.*depth/(height*projectionMatrix[1][1]);
+   float reach=min(.23+.29*fract(drop.w*13.1),pixel*mix(25.,13.,aim));
+   view.xy+=axis*reach*uv.y+across*(uv.x-.5)*pixel*1.65;
+   gl_Position=projectionMatrix*view;
+   float center=length(view.xy)*projectionMatrix[1][1]/depth;
+   fade*=mix(.3,1.,smoothstep(.05,.32,center))*motion*(1.-.4*aim);
+   vec3 tone=mix(vec3(.09,.14,.21),vec3(.76,.87,1.),step(.22,fract(drop.w*29.7)));
+   tint=vec4(tone,fade*mix(.43,.64,close));
+   coord=uv;
+ }`,
+ fragmentShader:`
+ varying vec4 tint;
+ varying vec2 coord;
+ void main(){
+   float edge=1.-abs(2.*coord.x-1.);
+   gl_FragColor=vec4(tint.rgb,tint.a*edge*(1.-coord.y*coord.y));
+   #include <colorspace_fragment>
+ }`
+ });
+ let field=new T.Mesh(geo,mat);field.frustumCulled=false;
+ scene.add(field);return field
+}
+function updateRain(){
+ if(opt.weather!==4){if(rainField)rainField.visible=false;return}
+ rainField??=makeRainField();
+ rainField.visible=true;
+ rainField.geometry.instanceCount=opt.reduceMotion?rainCount/2:rainCount;
+ let u=rainField.material.uniforms;
+ u.height.value=world.height;u.motion.value=opt.reduceMotion?.58:1;
+ u.aim.value=playing&&!me.dead?ads:0
+}
 function fieldWind(){
  updateGrass();
  windTime.value=now;
@@ -990,6 +1088,7 @@ function fieldWind(){
  windStrength.value=[1,.68,1.42,1.42,1.25][opt.weather];
  updateDust();
  for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=i*.58-now*(.36+i*.033)-.14*Math.sin(now*.8+i)
+ updateRain()
 }
 function windmill(x,z){
  for(let s of [-1,1])for(let k of [-1,1])part('wood',x+s*.9,6,z+k*.9,.19,12.2,.19,-k*.12,0,s*.12);
