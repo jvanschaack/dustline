@@ -448,6 +448,12 @@ All 26 Node tests and ten integrated browser suites passed. Six suites passed af
 
 ## 57 · Indoor surface cues
 
-On `codex/ground-floors`, the six buildings now have floors instead of grass and soil. The farmhouse runner, barn planks and marked loading lanes show the path between the crates. Baseboards, light fixtures and original canvas textures keep the existing doors, steps and cover. Ground-level footsteps, bullet sounds and fragments use the floor under the contact point.
+In [#64](https://github.com/jvanschaack/dustline/pull/64), the six buildings now have floors instead of grass and soil. The farmhouse runner, barn planks and marked loading lanes show the path between the crates. Baseboards, light fixtures and original canvas textures keep the existing doors, steps and cover. Ground-level footsteps, bullet sounds and fragments use the floor under the contact point.
 
 26 Node tests and 11 integrated browser suites passed. Checked entry and exit footstep changes and fired live rounds at all six floors. All 8,156 successful mantles in 178,044 seeded attempts cleared the obstacles. Reviewed twelve rendered views. [Before](docs/rooms/before.jpg) · [Farmhouse](docs/rooms/farm.jpg) · [Mill](docs/rooms/mill.jpg) · [Barn](docs/rooms/barn.jpg).
+
+## 58 · Share revives
+
+On `codex/field-medicine`, F selects the nearest reachable ally without a helper. An active defuse still comes first. Named countdowns let the player and squad rescue different people at once. Blocked holds and successful revives now have explicit feedback.
+
+26 Node tests and 12 Chromium suites passed. Independent review caught a displaced caption under the player's revive bar at 800×450. Retesting 5,250 camera and viewport combinations reduced overlaps from 67 to zero. [Before](docs/rescue/duplicate.jpg) · [Selecting Echo](docs/rescue/choice.jpg) · [Two holds](docs/rescue/hold.jpg) · [Both revived](docs/rescue/revived.jpg).
