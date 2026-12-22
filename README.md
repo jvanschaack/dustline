@@ -175,13 +175,13 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 
 ## Build a class
 
-![Create-a-Class showing a custom Lodestar and the Equip class and Try in Steel drill buttons](docs/try-kit/edit.jpg)
+![A custom Lodestar turned in Create-a-Class, with its extended magazine, scope, perks and weapon statistics](docs/inspect/turned.jpg)
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
 
 **Try a class first.** From the lobby, pick a kit and select [Try in Steel drill](docs/try-kit/small.jpg). Pause and choose **Back to class**, or finish and choose [Edit class](docs/try-kit/result.jpg) to return to the same kit. Custom edits save automatically and completed drills count toward records. Your equipped slot stays the same until you select **Equip class**.
 
-In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
+In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead. The [class preview](docs/kit-recall/respawn.jpg) shows your attachment, grenades and perks. For example, you can tell a [suppressed Rift with smoke](docs/kit-recall/quiet.jpg) from a [Rift with an extended magazine and two frags](docs/kit-recall/supply.jpg) before spawning.
 
 | Primary | Role | Field tip |
 | --- | --- | --- |
@@ -203,13 +203,21 @@ For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around t
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
+Drag the weapon preview to [inspect it from any side](docs/inspect/rotate.webm). Change attachments to compare them from the same angle. You can also focus the preview with **Tab** and rotate with the **arrow keys**. Double-click or press **Home** to return to the starting angle. The preview panel fits windows at least 760 pixels wide.
+
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
 [Watch the ejection timing](docs/brass/compare.webm) in slow motion. The right side shows brass leaving the [Rift](docs/brass/rift.jpg) with each shot. The [red Bracken hull](docs/brass/after.jpg) comes out as the pump moves. **Reduce camera motion** hides these first-person effects.
 
 ### Grenades
 
+![A round frag, a blue-banded flashbang and an orange-banded smoke canister in flight over the road](docs/field-equipment/after.jpg)
+
+*From left to right in this staged view, a frag, a flashbang and smoke. [Watch them bounce](docs/field-equipment/compare.webm) or check the [markings at dusk](docs/field-equipment/dusk.jpg).*
+
 Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
+
+Watch the other soldiers. They lower their weapon for an [overhand throw](docs/field-throw/after.jpg) and use a [lower throw](docs/field-throw/low.jpg) to screen a rescue with smoke. The grenade is already in flight when you see the arm swing. [Compare both throws in slow motion](docs/field-throw/compare.webm).
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
@@ -227,7 +235,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
-**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps or reloads from either team, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
+**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps, reloads and breaking glass, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
 
 [Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
 
@@ -236,7 +244,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 [Listen to footsteps in stereo](docs/steps/after.mp3). The clip starts with a sprint, repeats it with Soft step, then moves from behind a wall into a doorway before a jump and landing. Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
 
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order. Once both allies settle, they can [watch opposite approaches](docs/rally-watch/after.jpg). A recent contact still draws their attention.
-- **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
+- **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps. Even a suppressed shot can [break a window](docs/window-turn/glass.jpg). Window guards and teammates holding a rally can [turn toward the noise](docs/window-turn/compare.webm). They need a clear path within 13 m, just like the Glass caption. Stay out of sight while they look.
 - **At close range**, aim at the nearest opponent and press **V** for a [knife strike](docs/melee/after.jpg). A teammate in the way can block the swing. In Hardcore that teammate can also take damage. You need 0.55 seconds to recover.
 - **Read incoming fire.** The [pointed red arc](docs/crossfire/after.jpg) shows where the latest hit came from. Two thinner arcs can remain for up to 1.5 seconds after other hits. The bearings [turn with your view](docs/crossfire/compare.webm) and stay tied to the impact direction, even if the shooter moves.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
