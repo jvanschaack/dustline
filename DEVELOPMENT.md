@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Improve reload visibility, cover beneath bridges and feedback while aiming. Monitor smoke-assisted rescue timing.
+1. Identify weapons across the lane, check their muzzle positions and make the blocked west doors usable.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -818,6 +818,16 @@ In 10,000 simulated Lodestar attempts per condition at 50 m, a shot immediately 
 
 ## 109 · Let a squad take cover below the bridge
 
-On `codex/creek-cover`, Deathmatch bots can sprint behind a support when wounded or reloading. Previously their cover search used the road height even when standing on gravel underneath. The search now checks the creek bed below road level. It still rejects a dash off the deck.
+In [#116](https://github.com/jvanschaack/dustline/pull/116), Deathmatch bots can sprint behind a support when wounded or reloading. Previously their cover search used the road height even when standing on gravel underneath. The search now checks the creek bed below road level. It still rejects a dash off the deck.
 
 In 100 staged reload trials per bridge, sight breaks rose from 0 to 96 on each. Checked 88 deck dashes. In ten paired, unrendered 45 Hz matches with 6–10 per side, mixed difficulties and one idle human slot, every match reached 75 kills. The change produced five new center-bridge escapes across three matches. All five bots reached the destination and four broke sight within 1.3 seconds. No natural west underpass visits in this sample. Mean match length moved from 213 to 211 seconds. The sample cannot establish team balance. Passed 27 Node checks and 14 Chromium suites. [Exposed](docs/creek-cover/before.jpg) · [Behind the support](docs/creek-cover/after.jpg)
+
+## 110 · Read a reload from across the lane
+
+On `codex/field-reload`, a reloading soldier lifts the barrel, pulls the magazine and seats it again. The support arm follows the magazine through crouches and turns. Bracken users feed individual shells. A sniper can no longer show a scope glint while reloading. Replays use recorded reload times and keep the weapon raised between consecutive shells, including deadlines between history samples. The underlying combat timing is unchanged.
+
+Passed 27 Node checks and 16 Chromium suites. Checked 10,800 poses on both teams, including grip contact, all weapon slots, weapon changes, knife recovery and one shared magazine batch for 19 bots. [Before](docs/field-reload/before.jpg) · [Mid-reload](docs/field-reload/after.jpg) · [Seating](docs/field-reload/seat.jpg) · [Paired scripted clip](docs/field-reload/compare.webm)
+
+### Design review
+
+The new briefing and visible combat cues reward observation without adding keys. Recent tests still show two gaps. The west crossing sees little natural traffic below its deck, and every third-person gun uses the same rifle shape. Keep the existing west route. Across ten simulations, none of 44 planned west deck crossings had a tunnel route within seven extra metres. Give players a way to distinguish the sniper, shotgun and sidearm at a glance. In 36 scripted matches at standard health, none of 165 redeployments observed for three seconds took damage in that window. Keep current protection pending human feedback.
