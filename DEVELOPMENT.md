@@ -324,8 +324,12 @@ Four active clouds added 4 draws instead of 76. Geometry increased from 684 to 1
 
 ## 42 · Defuse under pressure
 
-On `codex/defuse-clock`, one defender advances under fire while the others protect the EMP. A viable hold keeps priority. Teammates take over from zero after death or cancellation. Bots crouch toward the device. The player sees the defuser, progress and a cover prompt or a warning that a fresh hold is too late.
+In [#48](https://github.com/jvanschaack/dustline/pull/48), one defender advances under fire while the others protect the EMP. A viable hold keeps priority. Teammates take over from zero after death or cancellation. Bots crouch toward the device. The player sees the defuser, progress and a cover prompt or a warning that a fresh hold is too late.
 
 In a five-metre approach with 1.2 s spare and a visible idle attacker, defuses rose from 0/60 to 60/60 across Hardcore, regular, Technician and standard setups. Hidden-attacker controls remained 60/60. This measures a specific deadline problem, not general match balance. An independent review caught a wall detour and a same-tick race. A viable defender already in reach now has priority. Earlier holds win at 30, 60 and 144 Hz. Exact ties, letting go of F, moving away and death lose. Unusual routes can still delay arrival.
 
 25 Node and 30 browser suites passed, with six focused suites rerun after pose and HUD changes. [Before](docs/defuse/defuseoldguard.jpg) · [Cover](docs/defuse/defusenewguard.jpg) · [Compact](docs/defuse/defusenewsmall.jpg) · [Too late](docs/defuse/defusenewlate.jpg) · [Scripted defuse](docs/defuse/handoff.webm).
+
+### Public player guide
+
+The [README](README.md) now includes six scripted Chrome captures of Mill Creek from `dfb3b34`, setup steps, match rules, kit and support tips, mouse recovery, save troubleshooting and optional test commands. The [opening view](docs/readme/dusk.jpg) hides the HUD. Captures used software WebGL. All six images and headings were checked in GitHub's Markdown output, and the 25 Node tests passed. Active work includes dust storm visibility and audio, patrol fairness, short-window layout and Cyber round pacing.
