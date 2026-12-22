@@ -1063,7 +1063,9 @@ function fire(a){
  let contact=soldierHit(o,ray,b);
  if(contact&&contact.t<len){len=contact.t;victim=b;zone=contact.zone}
  }
- for(let b of aircraft)if(b.kind===3&&b.owner.team!==a.team){let {x,y,z}=b.p,n=slab(o,ray,x-2,y-1,z-2,x+2,y+1,z+2);if(n<len){len=n;victim=b}}
+ for(let b of aircraft)if(b.kind===3&&b.owner.team!==a.team){
+ let n=gunshipHit(o,ray,b);if(n<len){len=n;victim=b}
+ }
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
  if(!player&&(!j||victim===me&&!hitInfo.obj))a.shotLine={from:start,to:p,weapon:i,quiet};
@@ -2297,6 +2299,114 @@ function chuteModel(){
  return canopy
 }
 const supplyChute=chuteModel();
+// Build faceted hulls along local -Z (nose first). Bake all paint and
+// fittings with the hull. Only the main rotor and tail rotor turn separately.
+function hull(add,tint,rings){
+ let xyz=[],idx=[],sides=8;
+ for(let [z,y,w,h] of rings){
+ let base=xyz.length/3;
+ for(let i=0;i<sides;i++){
+ let a=TAU*(i+.5)/sides;
+ xyz.push(w*Math.sin(a),y+h*Math.cos(a),z);
+ if(base){
+ let j=base+i,k=base+(i+1)%sides;
+ idx.push(j-sides,j,k-sides,k-sides,j,k)
+ }
+ }
+ }
+ let last=xyz.length/3-sides;
+ for(let i=1;i<sides-1;i++)idx.push(0,i,i+1,last,last+i+1,last+i);
+ let geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx);
+ add(tint,0,0,0,1,1,1,geo)
+}
+const airDark=0x25303a,airGlass=0x294f66,airGold=0xffb632;
+function helicopter(armed){
+ let paint=armed?0x58614b:0xb27338,trim=armed?0xa6ae81:0xffe0a2;
+ return rigidPart(add=>{
+ let w=armed?.94:1.22;
+ hull(add,paint,[[-3.25,-.32,.28,.24],[-2.56,-.2,.9,.59],[-1.5,-.05,w,.97],
+ [1.54,0,w,1.02],[2.65,.19,.52,.54],[6.26,.58,.17,.22]]);
+ hull(add,airGlass,[[-3.14,-.19,.52,.28],[-2.61,.08,.91,.56],[-1.67,.27,w+.08,.73],[-1.28,.25,w+.08,.72]]);
+ hull(add,0x324049,[[-2.55,-.62,.53,.18],[-1.45,-.78,w*.87,.31],[1.58,-.75,w*.84,.28],[2.19,-.39,.49,.13]]);
+ add(paint,0,.5,-2.3,.1,.1,2.2,cube,-.57);
+ add(airDark,0,1.11,0,.25,.92,.25,bevel);
+ add(airDark,0,1.47,0,.68,.17,.68,bevel);
+ add(paint,0,.88,6.16,.17,1.25,.68,cube,.32);
+ add(trim,0,1.32,6.31,.19,.21,.7,cube,.32);
+ add(paint,0,.43,5.32,2.35,.12,.56);
+ for(let s of [-1,1]){
+ add(airDark,s*.47,.78,.47,.65,2.65,.65,bevel,pi/2);
+ add(paint,s*.47,.79,.24,.73,2.35,.73,bevel,pi/2);
+ add(trim,s*w*.93,.02,.76,.04,1.17,.34);
+ add(airGlass,s*w*.93,.23,-.52,.06,.77,1.04);
+ add(airDark,s*.96,-1.27,-.18,.13,.14,3.8);
+ add(airDark,s*.96,-1.16,-2.3,.13,.14,.58,cube,.41);
+ for(let z of [-1.1,1.15])add(airDark,s*.8,-.95,z,.12,.83,.14,cube,0,0,s*.45);
+ if(armed){
+ add(paint,s*1.39,-.09,.12,1.8,.17,.85,cube,0,-s*.14);
+ add(airDark,s*1.92,-.4,.09,.63,1.57,.63,bevel,pi/2);
+ add(trim,s*1.92,-.4,-.48,.65,.15,.65,bevel,pi/2)
+ }else{
+ add(airGlass,s*w*.93,.26,1.21,.06,.59,.45);
+ add(trim,s*w*.93,-.46,-.37,.06,.15,1.97)
+ }
+ }
+ if(armed){
+ add(airDark,0,-.85,-2.04,.58,.52,.56,bevel);
+ add(airDark,0,-1,-2.68,.17,1.6,.17,bevel,pi/2-.16)
+ }else add(airGold,0,-1.04,0,.6,.14,.8)
+ })
+}
+const rotorBlades=rigidPart(add=>{
+ for(let a of [0,pi/2]){
+ add(airDark,0,0,0,12,.075,.27,cube,0,a);
+ for(let s of [-1,1])add(airGold,s*6.22*Math.cos(a),0,-s*6.22*Math.sin(a),.45,.078,.27,cube,0,a)
+ }
+});
+const tailBlades=rigidPart(add=>{
+ add(airDark,0,0,0,.09,1.76,.15);
+ for(let s of [-1,1])add(airGold,0,s*.83,0,.11,.14,.16)
+});
+function strikeJet(){
+ let paint=0x778891,trim=0xc2c7b9;
+ return rigidPart(add=>{
+ hull(add,paint,[[-5.43,-.14,.06,.06],[-3.1,-.06,.61,.59],[-1.22,0,.81,.76],[1.55,0,.94,.78],[4.13,.1,.52,.43]]);
+ hull(add,airGlass,[[-3.52,.29,.24,.15],[-2.4,.61,.52,.51],[-1.53,.62,.5,.44],[-.72,.56,.3,.17]]);
+ hull(add,airDark,[[-5.47,-.14,.05,.05],[-4.34,-.1,.34,.33]]);
+ for(let s of [-1,1]){
+ // Swept trapezoids. Root chords meet the engine bays at either side.
+ function wing(x,y,z,span,chord,sweep,tint){
+ let shape=cube.clone(),v=shape.attributes.position;
+ for(let i=0;i<v.count;i++)if(v.getX(i)*s>0)v.setZ(i,v.getZ(i)*.3+sweep/chord);
+ add(tint,s*(x+span/2),y,z,span,.15,chord,shape)
+ }
+ wing(.54,0,-.16,4.51,4.1,2.4,paint);
+ wing(.6,.22,3.51,1.91,1.64,.89,trim);
+ add(airDark,s*4.96,0,2.21,.18,.23,2.1);
+ add(airGold,s*4.96,0,1.26,.19,.24,.31);
+ add(airDark,s*.89,-.08,1.35,1,5.5,1,bevel,pi/2);
+ add(0x566975,s*.89,-.09,1.26,1.09,4.84,1.09,bevel,pi/2);
+ add(airGold,s*.89,-.08,4.11,.65,.05,.65,bevel,pi/2);
+ add(airDark,s*.89,-.08,4.14,.44,.03,.44,bevel,pi/2);
+ add(paint,s*1.12,.95,3.15,.18,2.27,1.24,cube,.53,0,-s*.25);
+ add(airDark,s*1.33,1.7,3.58,.19,.33,1.26,cube,.53,0,-s*.25);
+ add(trim,s*2.29,-.16,.92,.33,2.1,.33,bevel,pi/2)
+ }
+ })
+}
+const airframes=[null,helicopter(false),strikeJet(),helicopter(true)];
+function gunshipHit(origin,ray,f){
+ if(!f.o.visible||f.hp<=0)return Infinity;
+ // The cockpit, cabin, pods and tail bank together. Ignore spinning blades.
+ let inv=f.o.quaternion.clone().invert(),o=origin.clone().sub(f.p).applyQuaternion(inv),d=ray.clone().applyQuaternion(inv);
+ return Math.min(slab(o,d,-.95,-1,-2.6,.95,1,2.13),
+ slab(o,d,-.64,-.65,-3.2,.64,.34,-2.6),
+ slab(o,d,-2.22,-.66,-.7,2.22,0,.89),
+ slab(o,d,-.35,0,2.13,.35,.73,4.4),
+ slab(o,d,-.24,.3,4.4,.24,.81,6.34),
+ slab(o,d,-.13,.81,5.9,.13,1.45,6.56))
+}
 function activate(a,j,p){
  let k=a.awards.indexOf(j);if(k<0)return;
  if(j===0&&uav[a.team]>now){
@@ -2309,9 +2419,14 @@ function activate(a,j,p){
  a.awards.splice(k,1);if(a.bonus===j&&!a.awards.includes(j))a.bonus=null;announce((a.team?'Enemy ':'Friendly ')+streak[j]);
  if(!j){uav[a.team]=now+C.uav;return}
  for(let n=0;n<(j===2?3:1);n++){
- let o=group(dynamic),jet=j===2;
- mesh(o,'olive',0,0,0,2,1.75,jet?9:5);mesh(o,'slate',0,.14,-2.2,1.8,1.36,1.7);mesh(o,'dark',0,.25,3.7,.5,.52,4);mesh(o,'olive',0,1,5.4,.45,2,1.3);
- let rotor=mesh(o,'dark',0,jet?0:1.34,0,jet?10:13,.14,jet?2:.32);aircraft.push({o,rotor,p:o.position,center,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
+ let o=airframes[j].clone(),rotor,tail;
+ if(j!==2){
+ rotor=rotorBlades.clone();rotor.position.y=1.58;
+ tail=tailBlades.clone();tail.position.set(.21,.93,6.15);
+ o.add(rotor,tail)
+ }
+ o.visible=false;dynamic.add(o);
+ aircraft.push({o,rotor,tail,p:o.position,center,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
  }
 }
 function gunshipTarget(f){
@@ -2341,7 +2456,8 @@ function air(){
  let t=now-f.start,j=f.kind,p=f.p;f.o.visible=t>=0;if(t<0)return true;
  if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}
  if(j===3){
- p.set(38*Math.cos(t*.29),24,38*Math.sin(t*.29));f.o.rotation.y=-t*.29+pi;
+ p.set(38*Math.cos(t*.29),24,38*Math.sin(t*.29));
+ f.o.rotation.set(0,pi-t*.29,-.22,'YXZ');
  if(now>=f.next){
  let b=gunshipTarget(f);
  if(b){
@@ -2354,7 +2470,7 @@ function air(){
  }else{
  p.copy(f.center).add(V(j===2?(f.n-1)*7:0,24,(2.5-t)*(j===2?37:18)));f.o.rotation.y=0;
  if(t>=2.5&&!f.dropped){f.dropped=true;let pack=j===1;
- let o=pack?cargo.clone():mesh(dynamic,'dark',p.x,p.y,p.z,.26,.66,.26);
+ let o=pack?cargo.clone():mesh(dynamic,'dark',p.x,p.y,f.center.z,.26,.66,.26);
  let chute=null;
  if(pack){
  o.position.copy(f.center);o.position.y+=24;
@@ -2362,7 +2478,10 @@ function air(){
  }
  bombs.push({o,pack,chute,owner:f.owner,speed:pack?6:19,released:now})}
  }
- if(j!==2)f.rotor.rotation.y+=dt*32;
+ if(j!==2){
+ f.rotor.rotation.y=t*23;
+ f.tail.rotation.x=-t*57
+ }
  return true
  });
  bombs=bombs.filter(b=>{let p=b.o.position;p.y-=dt*b.speed;let landing=ground(p.x,p.z)+.56;

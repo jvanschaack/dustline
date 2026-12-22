@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Give transports, gunships and strike flights distinct silhouettes and align bombs with the map target.
+1. Prevent accidental airstrike calls through overlays and show the three impact areas on the tactical map.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -286,6 +286,14 @@ Low-ammo decisions, supply retrieval and readable EMP stations support the same 
 
 ## 37 · Air support and kill credit
 
-On `codex/support-rewards`, gunships and strikes still give points, assists and team kills without earning more support. Grenades cannot advance a later life’s streak. Attacking with a knife or throwing equipment ends protection. Duplicate UAVs wait until coverage ends, and bots can use other awards in the meantime. [Armory before](docs/support/armold.jpg) · [Rule in the armory](docs/support/armnew.jpg).
+In [PR #43](https://github.com/jvanschaack/dustline/pull/43), gunships and strikes still give points, assists and team kills without earning more support. Grenades cannot advance a later life’s streak. Attacking with a knife or throwing equipment ends protection. Duplicate UAVs wait until coverage ends, and bots can use other awards in the meantime. [Armory before](docs/support/armold.jpg) · [Rule in the armory](docs/support/armnew.jpg).
 
 A ship follows exposed targets, skips protected opponents and rotates away from recent targets. A destroyed ship cannot fire again. In five 61 s scripted runs with one forced hostile gunship and an idle human slot, shortening patrols from 60 to 20 s and waiting 1.65 s after a kill reduced ship kills from 31/41/50/34/77 to 7/5/10/7/11, respectively (TDM 6v6, TDM 10v10, HC TDM 6v6, Relay 6v6, HC Relay 10v10). Deaths to that ship in the idle slot fell from 40 to 8 total. This is a provisional balance choice pending human play. A separate ten-match bot sample had no wasted UAV overlap after the guard. 25 Node and 25 Chromium suites passed. Independent probes included real strike flights and simultaneous self-kills in both roster orders.
+
+## 38 · Aircraft silhouettes
+
+On `codex/airframes`, original procedural hulls distinguish ochre supplies, a green gunship and swept-wing strike jets. Rigid parts share geometry. A jet takes one draw instead of five, each helicopter three instead of five. Banking moves gunship hit areas with the cockpit, pods and tail. Rotors are cosmetic. Bomb release now uses the selected north–south coordinate even on a late tick.
+
+[Gunship before](docs/air/airoldpatrol.jpg) · [After](docs/air/airnewpatrol.jpg) · [Transport before](docs/air/airoldcargo.jpg) · [After](docs/air/airnewcargo.jpg) · [Jet before](docs/air/airoldstrike.jpg) · [After](docs/air/airnewstrike.jpg) · [Formation before](docs/air/airoldtrail.jpg) · [After](docs/air/airnewtrail.jpg) · [Scripted flyover and tracking](docs/air/patrol.webm).
+
+25 Node tests and 26 browser suites passed. Review caught a reversed quarter-turn in an early prototype. The final model retains the original yaw. Checked flight tangents, bank direction, live scoped fire and three impacts at 30, 48, 60 and 144 simulation Hz. Independent probes matched eight angled ground shots to the hull and verified click coordinates at two viewport sizes.
