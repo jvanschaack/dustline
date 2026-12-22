@@ -138,7 +138,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
-| E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
+| E | Tap to remove a charge on you or aim at a teammate’s charge and tap to shove it away. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
