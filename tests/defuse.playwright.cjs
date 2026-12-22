@@ -86,7 +86,15 @@ async function run(){
       check(holds()[0]===a,'bot ignored cancellation');
       keys.KeyF=true;advance(110);
       check(holds()[0]===a&&actionHint.includes('DEFUSING'),'active hold reset');
+      check(a.h<1.3&&a.pitch<-.4&&Math.abs(wrap(a.yaw-angle(a.p,emp.p)))<.1,'defuser pose');
+      const original=marker;
+      let instruction='';
+      marker=(p,text)=>{instruction=text};
+      empMarker();check(instruction==='COVER','teammate marker');
       advance(8);check(a.defuses===1&&!me.defuses,'late player reset hold');
+      setup(0,true);me.p.set(1,0,42);emp.end=now+1;
+      advance(1);empMarker();marker=original;
+      check(actionHint==='NOT ENOUGH TIME'&&instruction==='EMP','impossible defuse prompt');
 
       [a]=setup(1,true);me.p.set(-1,0,42);a.p.set(1,0,42);a.kit.r=1;
       emp.end=now+2.4;keys.KeyF=true;advance(135);

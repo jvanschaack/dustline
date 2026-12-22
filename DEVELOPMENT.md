@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Integrate `codex/defuse-clock` from `dustline-defuse` and check player feedback near a contested EMP.
+1. Evaluate a new field condition for Mill Creek and audit live bot combat for avoidable sight or targeting advantages.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -316,8 +316,16 @@ Shorter gunship patrols and previewing strikes give more control over the outcom
 
 ## 41 · Smoke screens
 
-On `codex/smoke-screen`, a procedural noise tile and a single animated shell replace 19 solid shapes per grenade. The core follows the same center, radius and lifetime as bot sight checks. Foreground objects stay visible, even on entry, and inside views keep the weapon in sight on hardware with fragment depth. WebGL 1 without that extension uses a simpler opaque interior overlay.
+In [PR #47](https://github.com/jvanschaack/dustline/pull/47), a procedural noise tile and a single animated shell replace 19 solid shapes per grenade. The core follows the same center, radius and lifetime as bot sight checks. Foreground objects stay visible, even on entry, and inside views keep the weapon in sight on hardware with fragment depth. WebGL 1 without that extension uses a simpler opaque interior overlay.
 
 Four active clouds added 4 draws instead of 76. Geometry increased from 684 to 1,088 triangles per grenade. Timings varied with machine load so there is no hardware FPS claim. Independent tests found one-way visibility at the boundary. Rendered regressions now check targets behind, in front, inside, prone, looking away and grazing the core. 25 Node and 29 browser suites passed. The smoke checks also passed in WebGL 1 with and without fragment depth.
 
 [Original](docs/smoke/smokeoldfront.jpg) · [Day](docs/smoke/smokenewfront.jpg) · [Dusk](docs/smoke/smokenewsunset.jpg) · [Inside before](docs/smoke/smokeoldinside.jpg) · [After](docs/smoke/smokenewinside.jpg) · [Scripted entry](docs/smoke/screen.webm).
+
+## 42 · Defuse under pressure
+
+On `codex/defuse-clock`, one defender advances under fire while the others protect the EMP. A viable hold keeps priority. Teammates take over from zero after death or cancellation. Bots crouch toward the device. The player sees the defuser, progress and a cover prompt or a warning that a fresh hold is too late.
+
+In a five-metre approach with 1.2 s spare and a visible idle attacker, defuses rose from 0/60 to 60/60 across Hardcore, regular, Technician and standard setups. Hidden-attacker controls remained 60/60. This measures a specific deadline problem, not general match balance. An independent review caught a wall detour and a same-tick race. A viable defender already in reach now has priority. Earlier holds win at 30, 60 and 144 Hz. Exact ties, letting go of F, moving away and death lose. Unusual routes can still delay arrival.
+
+25 Node and 30 browser suites passed, with six focused suites rerun after pose and HUD changes. [Before](docs/defuse/defuseoldguard.jpg) · [Cover](docs/defuse/defusenewguard.jpg) · [Compact](docs/defuse/defusenewsmall.jpg) · [Too late](docs/defuse/defusenewlate.jpg) · [Scripted defuse](docs/defuse/handoff.webm).

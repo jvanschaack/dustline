@@ -2286,8 +2286,8 @@ function bot(a){
  if(defending)planDefuse();
  let runner=defending&&emp.defuser===a;
  if(interact(a,emp?a.aid:null)){
- if(a.action?.name==='Revive'){
- let p=a.action.target.p;
+ if(a.action?.name==='Revive'||a.action?.name==='Defuse'||a.action?.name==='Plant'){
+ let p=a.action.name==='Plant'?sites[1-a.team]:a.action.target.p;
  a.scoped=false;a.stance=+inReach(a,p,C.height[1]);
  a.yaw+=clamp(wrap(angle(a.p,p)-a.yaw),-dt*6,dt*6);
  a.pitch=mix(a.pitch,-.54,Math.min(1,dt*8))
@@ -3055,6 +3055,11 @@ function empMarker(){
  let name=emp.planted?(emp.team?'DEFUSE':'PROTECT'):carrier===me?'PLANT':carrier?(enemy?'INTERCEPT':'ESCORT'):'TAKE EMP';
  let p=carrier===me?sites[1]:emp.p;
  let color=emp.planted?(emp.team?red:blue):enemy?red:carrier&&carrier!==me?blue:gold;
+ if(emp.planted&&emp.team){
+ if(holdingDefuse(emp.defuser)){
+ if(emp.defuser!==me){name='COVER';color=blue}
+ }else if(now+defuseTime(me)>=emp.end)name='EMP'
+ }
  marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
 }
 const markerBoxes=[],nameBoxes=[];
@@ -3163,7 +3168,15 @@ function weaponHint(a,x,y){
  paint(x-82,y+12,164*left/C.frag,4,c);
  return
  }
- if(actionHint){label(actionHint,x,y,16,gold);return}
+ if(actionHint){
+ if(emp?.planted&&emp.team&&emp.defuser!==me&&holdingDefuse(emp.defuser)&&emp.p.distanceTo(me.p)<plantRadius&&inReach(me,emp.p)){
+ let f=emp.defuser.action;
+ paint(x-87,y-16,174,32,ink);
+ label(emp.defuser.name.toUpperCase()+'  DEFUSING',x,y-2,15,white,'center','Arial Narrow',162);
+ paint(x-87,y+12,174*clamp((now-f.start)/f.time,0,1),4,blue)
+ }else label(actionHint,x,y,16,gold);
+ return
+ }
  if(throwing)return;
  if(a.reload){
  let progress=clamp(1-(a.reload-now)/a.reloadTime,0,1),shell=i===4,count=shell?mag(a,i):1;
