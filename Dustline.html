@@ -1117,6 +1117,14 @@ function makeMap(){
  batch()
 }
 makeMap();lighting();
+// At level tile seams SwiftShader can rasterize a whole triangle over the
+// foreground when a vertex lies on the eye plane (clip w = 0). Keep those
+// vertices 1 mm behind the eye, still well outside the 35 mm near plane.
+const sceneryProjection=T.ShaderChunk.project_vertex.replace('gl_Position =',`
+#ifdef USE_INSTANCING
+ if(abs(mvPosition.z)<.001)mvPosition.z=.001;
+#endif
+gl_Position =`);
 // At wide FOV, view-space Z fog exposes distant players near the edges.
 // Use radial distance for storm materials and retain the grass animation hook.
 for(let mat of Object.values(M)){
@@ -1127,7 +1135,8 @@ for(let mat of Object.values(M)){
  shader.uniforms.stormHaze=atmosphere.dust;
  // Measure per pixel. Interpolating vertex distances makes the middle
  // of a long wall disappear when its endpoints are lost in the haze.
- shader.vertexShader='varying vec3 stormView;\n'+shader.vertexShader.replace('#include <fog_vertex>',
+ shader.vertexShader='varying vec3 stormView;\n'+shader.vertexShader
+ .replace('#include <project_vertex>',sceneryProjection).replace('#include <fog_vertex>',
  '#include <fog_vertex>\n stormView=mvPosition.xyz;');
  let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
  '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
