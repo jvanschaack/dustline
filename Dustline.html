@@ -1054,13 +1054,18 @@ function crate(x,z,a=1.5,y=ground(x,z)){
 const treeCrowns=[];
 function tree(x,z,k=1,pine=false,solid=true){
  if(solid)treeCrowns.push({x,z,r:(pine?1.8:3.5)*k});
- let y=bank(z);part('bark',x,y+2.3*k,z,.5*k,4.6*k,.5*k);if(solid)collider('wood',x,y+2*k,z,.5*k,4*k,.5*k);
+ // Clear the view down from the loft even on the shortest trees. Match
+ // the trunk's full visible height so a high shot hits the wood it crosses.
+ let y=bank(z),height=solid?Math.max(5.25,4.6*k):4.6*k;
+ part('bark',x,y+height/2,z,.5*k,height,.5*k);
+ if(solid)collider('wood',x,y+height/2,z,.5*k,height,.5*k);
+ y+=height-4.6*k;
  // Only trunks block sight and shots. Limb up the playable trees and
  // keep the dense perimeter stands behind the wall down to the ground.
  for(let i=0;i<5;i++){
  let t=i*2.4;
  if(pine){
- // The lowest skirt meets the top of the solid trunk. Keep five tiers.
+ // Overlap the tip of the trunk and keep five tiers.
  let a=(3.6-i*.32)*k,h=(solid?2.8:4.2)*k;
  let center=solid?5.4+i*.75:2.4+i*1.15;
  part(i<3?'pine':'olive',x,y+center*k,z,a,h,a,0,t,0,cone)

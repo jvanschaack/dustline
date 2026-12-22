@@ -45,9 +45,9 @@ async function run(){
       for(let [tree,layers] of crowns){
         const {x,z,r}=tree,pine=layers[0]?.geometry===cone,k=r/(pine?1.8:3.5);
         check(layers.length===5,'missing crown at '+[x,z]);
-        ray.set(V(x,0,z),V(0,1,0));ray.far=4.6*k;
+        ray.set(V(x,0,z),V(0,1,0));ray.far=Math.max(5.25,4.6*k);
         check(ray.intersectObjects(layers,false).length,'floating crown at '+[x,z]);
-        check(!visible(V(x-1,1.62,z),V(x+1,1.62,z)),'lost trunk cover');
+        for(let h of [1.62,4.92])check(!visible(V(x-1,h,z),V(x+1,h,z)),'lost trunk cover');
         canopy.push(...layers)
       }
       function unobstructed(from,to){
@@ -55,6 +55,7 @@ async function run(){
         ray.far=direction.length();ray.set(from,direction.normalize());
         check(!ray.intersectObjects(canopy,false).length,'foliage in lane '+from.toArray()+' to '+to.toArray())
       }
+      unobstructed(V(18,4.92,-33),V(-12,1.62,-40)); // Barn loft to the north field.
       unobstructed(V(-2,1.62,-17),V(-13,3,-24)); // Road to mill entrance.
       const enemy=units[1];
       for(let [from,to] of [
