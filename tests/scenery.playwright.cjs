@@ -112,6 +112,37 @@ async function run(){
         for(let i=0;i<pixels.length;i+=4)if(!(pixels[i]||pixels[i+1]||pixels[i+2]))black++;
         check(black<100,'black terrain at '+[x,z,yaw]+' covered '+black+' pixels');
       }
+      // Look down at the actual instanced road shader without trucks or HUD.
+      // Catch repeated tiles, gaps at the joints and paint on the missing crossing.
+      const roads=scenery.filter(b=>b.mesh.material===M.road);
+      check(roads.length===1,'road batching');
+      const road=roads[0].mesh.clone(),stage=new T.Scene(),over=new T.OrthographicCamera(-8,8,9,-9,.1,20);
+      road.instanceMatrix.array.set(roads[0].source);road.count=roads[0].source.length/16;
+      stage.add(road,new T.AmbientLight(0xffffff,Math.PI));
+      over.rotation.x=-Math.PI/2;
+      for(const x of [0,-39,40])for(const s of [-1,1]){
+        over.position.set(x,10,s*10);renderer.clear();renderer.render(stage,over);
+        const pixels=new Uint8Array(640*360*4);
+        gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        const paint=(offset,dist)=>{
+          const i=4*(640*Math.floor(180-s*dist*20)+Math.floor(320+offset*40));
+          return pixels[i]-pixels[i+2]>65;
+        };
+        if(x===40){
+          check(paint(0,.4)&&!paint(0,-1),'east warning');
+          check(bank(0)<-2&&ground(x,0)<-2,'east bank');
+        }else{
+          check(paint(0,-1)&&paint(0,0)&&paint(x===0?0:-.46,6),'bridge approach '+[x,s]);
+          check(ground(x,0)===0&&solids.some(b=>b.m==='cement'&&b.y1===0&&inside(x,0,b,0)),'bridge deck');
+        }
+      }
+      over.rotation.x=Math.PI/2;
+      for(const x of bridges){
+        over.position.set(x,-3,0);renderer.clear();renderer.render(stage,over);
+        const pixel=new Uint8Array(4);
+        gl.readPixels(320,180,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        check(pixel[0]>80&&pixel[0]-pixel[2]<65,'paint on underside of bridge '+x);
+      }
       check(!gl.getError(),'WebGL error');
       return samples;
     });

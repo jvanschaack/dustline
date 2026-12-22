@@ -60,6 +60,16 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 ![Team Deathmatch report showing a new 36-kill personal best, the previous mark and both team rosters](docs/records/deathmatch.jpg)
 
+### Move your profile between copies
+
+1. In the lobby, open **Settings → [Offline profile](docs/profile/settings.jpg) → Export file**. Save `Dustline-profile.json`. Both copies need the Offline profile option.
+2. Open the other copy or browser. Choose **Settings → Offline profile → Import file** and select the JSON file.
+3. Check the class, primary weapon and number of improved records in the preview. **Replace** applies the settings, match setup, custom classes and streak selections. **Cancel** leaves everything as it was.
+
+![Profile confirmation showing Custom 04 with the Lodestar and three improved records](docs/profile/preview.jpg)
+
+You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+
 ## Controls
 
 | Input | Action |
@@ -87,7 +97,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 ### Reading the field map
 
-Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. The center and west roads cross the dry creek on bridges. On the east road, expect to drop into the creek bed.
+Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
@@ -123,7 +133,7 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm).
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. **Dark flashbangs** also dims the glow of [explosions](docs/blasts/compare.webm).
 
 ### Squad tactics and resupply
 
