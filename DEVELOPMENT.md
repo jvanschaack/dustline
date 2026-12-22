@@ -1079,7 +1079,7 @@ Twelve matched daylight and dusk views averaged 0.33 more draws and 411 more tri
 
 ## 147 · See your best before deploying
 
-On `codex/lobby-best`, Play shows your best kills, Cyber objectives, time held or radios taken above the selected mode after the first positive result. The arrows and Deploy describe the record to screen readers. A blocked-storage notice stays in the header. A shorter panel keeps the title and controls visible together at 320×300. No changes to scoring or the save format.
+In [#155](https://github.com/jvanschaack/dustline/pull/155), Play shows your best kills, Cyber objectives, time held or radios taken above the selected mode after the first positive result. The arrows and Deploy describe the record to screen readers. A blocked-storage notice stays in the header. A shorter panel keeps the title and controls visible together at 320×300. No changes to scoring or the save format.
 
 The previous lobby hid a saved result until another match ended. Scripted scores, returns to Play, profile import, reload, keyboard focus and blocked storage now pass. The standalone round test also caught the placement of the shared record lookup. Moved it beside scoring. Passed 27 Node checks and 16 Chromium suites. [Before](docs/lobby-best/before.jpg) · [Relay](docs/lobby-best/after.jpg) · [Salvage](docs/lobby-best/salvage.jpg) · [Short screen before](docs/lobby-best/clipped.jpg) and [after](docs/lobby-best/small.jpg)
 
@@ -1088,3 +1088,9 @@ The previous lobby hid a saved result until another match ended. Scripted scores
 Creek run now gives players a reason to retry besides the points total. Keep these comparisons quick and local. A glance in Play is enough for a returning player. Industrial details make the Mill easy to distinguish from the Depot. The next priority is what a player can get defenders to do with a grenade or a breaking window. Preserve opportunities to surprise a distracted squad. Collect more human match feedback before changing timers or scoring.
 
 A separate offline Chrome check at `ddda96c` ran 20 cycles with 80 match starts, 40 round changes, 60 drills and 60 retries. Over the last eight cycles the WebGL counts stayed at 421 buffers, 341 vertex arrays and 67 programs. Post-collection heap changed from 9.28 to 9.44 MiB. No lost contexts or failed resets. Short stepped sessions excluded audio and pointer capture.
+
+## 148 · Move away from a live frag
+
+On `codex/frag-escape`, a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
+
+Ten staged flanking and smoke throws against six Relay defenders caused 21 deaths before and none after. Of 60 exposures, 28 prompted movement and all defenders stayed in the zone, averaging 38 HP afterward. Five short cooks still caused ten deaths. The bridge deck protected all 30 underpass cases. In eight matched pairs of full 6v6 games at 45 Hz, only three evasions started in 197 throws on the new side. Five pairs ended identically. The other three diverged, too few to infer balance. Passed 27 Node checks and 23 Chromium suites. [Before](docs/frag-escape/before.jpg) · [After](docs/frag-escape/after.jpg) · [Blast](docs/frag-escape/blast.jpg) · [Scripted comparison](docs/frag-escape/compare.webm)

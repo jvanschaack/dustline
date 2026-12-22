@@ -2559,7 +2559,7 @@ function spawn(a,loadout){
  if(rank>bestRank||rank===bestRank&&value>best){bestRank=rank;best=value;a.p=p;exit=lane}
  }
  }
- a.radio=null;
+ a.radio=a.escape=null;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
@@ -2900,7 +2900,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  // Discard queued jumps and prevent a revive from resuming an old climb.
  if(b.grounded)b.vy=0;
  if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
- b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=b.escape=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(b===me&&emp)emp.takeFrom=null;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
@@ -4457,7 +4457,10 @@ function moveGrenade(g){
  }
  if(g.i===1)g.o.quaternion.setFromUnitVectors(V(0,0,1),hit.n);
  let speed=g.v.dot(hit.n);
- if(!g.bounced||speed< -1)sound(378,.075,.19,g.p,.8);
+ if(!g.bounced||speed< -1){
+ sound(378,.075,.19,g.p,.8);
+ if(!g.i)g.rattle=now
+ }
  g.bounced=true;
  // Reflect only the normal component. Keep sliding along an angled wall.
  g.v.multiplyScalar(.57).addScaledVector(hit.n,-speed*(hit.n.y>.7?.96:1));
@@ -5841,14 +5844,59 @@ function rallyFacing(a,front){
  watch.set(a,best);
  return best
 }
+// A short dash along the current floor. Prefer a clear lane inside the
+// Relay ring, including a little room for the other guards to brake.
+function escapeStep(a,g){
+ let hold=relay&&inZone(a),start=dist(a.p,g.p),best=start,goal;
+ let mates=units.filter(b=>b!==a&&!b.dead&&b.team===a.team);
+ for(let step of coverSteps){
+ let p=a.p.clone();
+ for(let i=1;i<=7;i++){
+ p.add(step);
+ let range=dist(p,g.p);
+ if(range<=start||Math.abs(p.x)>59||Math.abs(p.z)>59||
+ Math.abs(floorAt(p.x,p.z,p.y,0)-p.y)>.05||!clear(p.x,p.y,p.z,C.height[0]))break;
+ if(mates.some(b=>b.p.distanceToSquared(p)<.67**2||b.escape?.goal?.distanceToSquared(p)<.9**2))break;
+ let value=Math.min(range,a.hp<=50?6:4)-.12*i-(hold&&!inZone({p})?1.5:0);
+ if(value>best){goal=p.clone();best=value}
+ }
+ }
+ return goal
+}
+function evadeFrag(a,think){
+ let plan=a.escape;
+ if(plan&&(!plan.g.stuck||!grenades.includes(plan.g)))plan=a.escape=null;
+ if(!plan&&think&&a.speed<.7){
+ for(let g of grenades){
+ // Respond to a nearby impact, never the thrower's position, flight
+ // prediction or exact fuse. Cover blocks the blast, smoke does not.
+ if(g.i!==0||!g.stuck||g.rattle==null||now-g.rattle>.6||g.a!==a&&!opt.hc&&g.a.team===a.team||
+ a.p.distanceToSquared(g.p)>=grenadeRadius**2||blastDamage(g.p,a,grenadeRadius)<.9*a.hp)continue;
+ plan=a.escape={g,react:now+C.reaction[opt.diff]};break
+ }
+ }
+ if(!plan||now<plan.react)return false;
+ if(!plan.goal){
+ if(a.speed<=.7&&blastDamage(plan.g.p,a,grenadeRadius)>=.9*a.hp)plan.goal=escapeStep(a,plan.g);
+ if(!plan.goal){a.escape=null;return false}
+ a.path=[];a.nextPath=a.stuck=0
+ }
+ let v=plan.goal.clone().sub(a.p).setY(0);
+ a.scoped=false;a.stance=0;
+ let speed=v.length()>.23?botSpeed(a):0;
+ movement(a,v.normalize(),speed);
+ return true
+}
 function bot(a){
- if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
+ let think=now>a.nextThink;
+ if(think){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
  if(emp)planRescues();
  let defending=emp?.planted&&a.team!==emp.team;
  if(defending)planDefuse();
  let runner=defending&&emp.defuser===a;
  if(interact(a,emp?a.aid:null)){
+ a.escape=null;
  if(a.action?.name==='Revive'||a.action?.name==='Defuse'||a.action?.name==='Plant'){
  let p=a.action.name==='Plant'?sites[1-a.team]:a.action.target.p;
  a.scoped=false;a.stance=+inReach(a,p,C.height[1]);
@@ -5856,6 +5904,11 @@ function bot(a){
  a.pitch=mix(a.pitch,-.54,Math.min(1,dt*8))
  }
  movement(a,V(),0);return
+ }
+ if(a.escape||think&&grenades.length){
+ if(b||runner||a.aid?.down||a.guard?.down||emp?.carrier===a||relay?.scouts.includes(a)||
+ a.radio?.until>now||a.safe>now||a.blind>now||!a.grounded)a.escape=null;
+ else if(evadeFrag(a,think))return
  }
  let screening=emp&&!b&&screenRescue(a);
  if(!screening&&a.awards.length&&rand()<dt*.52){
