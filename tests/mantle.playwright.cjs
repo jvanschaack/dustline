@@ -69,6 +69,54 @@ async function run() {
       attempt(0,55,0);
       check(!me.mantle && me.vy===C.jump, 'Normal jump failed');
 
+      // A rising player used to keep the small hitbox but gain standing speed.
+      // Key timing below comes from the approach to the barn's loft stairs.
+      const key=(code,down=true)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+      const press=code=>{key(code);key(code,false)};
+      function advance(n){
+        for(let i=0;i<n;i++){
+          now+=dt;control();checkClear();
+          const {x,y,z}=me.p;
+          check(clear(x,y,z,C.height[me.stance]),'Entered cover too low for requested stance');
+        }
+      }
+      function approach(x,y,z,yaw,hz=60){
+        scenarios++;
+        resetKeys();spawn(me);paused=false;phase='live';dt=1/hz;
+        me.p.set(x,y,z);me.yaw=yaw;checkClear();
+        advance(1);
+      }
+      function stairsRun(sprint){
+        approach(17.7,3.3,-29.35,pi/2);
+        press('KeyZ');advance(60);key('KeyW');advance(15);
+        if(sprint)key('ShiftLeft');
+        advance(45);
+      }
+      stairsRun(true);
+      check(me.p.x<18.02&&me.h>1.79,'Sprinted through a prone-only opening');
+      stairsRun(false);
+      press('KeyZ');
+      check(me.stance===2,'Stood up inside the stairs');
+      advance(65);
+      check(me.p.x>20.2&&me.stance===2,'Blocked a legitimate crawl');
+
+      // Farmhouse, entering a ground-floor window and leaving the upper floor.
+      for(const hz of [45,60,144])for(const upper of [false,true]){
+        const setup=()=>approach(-16.55,upper?3.3:0,upper?14.45:12.55,upper?0:pi,hz);
+        setup();press('KeyZ');advance(hz);
+        press('KeyZ');press('Space');
+        check(!me.mantle,'Stood and mantled into a low window on the same frame');
+        key('KeyW');key('ShiftLeft');advance(hz);
+        check(upper?me.p.z>=13.95:me.p.z<=13.05,'Jump bypassed the window lintel');
+        for(const stance of ['KeyC','KeyZ']){
+          setup();press(stance);advance(hz);press('Space');
+          check(me.mantle,'Low window mantle failed');
+          key('KeyW');advance(hz*2);
+          check(upper?me.p.z<13:me.p.z>14,'Did not pass through the window');
+        }
+      }
+      resetKeys();
+
       // Probe diagonals and corners across the real map before adding test geometry.
       // Use a local seed so art or gameplay changes cannot shift the sample set.
       let seed = 73312, attempts = 0, climbs = 0;
