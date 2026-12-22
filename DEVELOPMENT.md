@@ -908,4 +908,10 @@ In [#128](https://github.com/jvanschaack/dustline/pull/128), red bands and white
 
 ## 122 · Let the rifle fall with its owner
 
-On `codex/fall-pose`, the arms and weapon fold toward the road during a fall. A revived soldier can switch to a sidearm while the replay still shows the original rifle. In 1,656 sampled poses across six weapons, three stances and two directions, settled muzzle centers ranged from 40 to 57 mm off flat ground. Nineteen casualties used the same 28 batches as reloads. Slopes, stairs and walls can still intersect a body. Passed 27 Node checks and 14 Chromium suites. [Before](docs/fall/before.jpg) · [After](docs/fall/after.jpg) · [Two falls in slow motion](docs/fall/compare.webm)
+In [#129](https://github.com/jvanschaack/dustline/pull/129), the arms and weapon fold toward the road during a fall. A revived soldier can switch to a sidearm while the replay still shows the original rifle. In 1,656 sampled poses across six weapons, three stances and two directions, settled muzzle centers ranged from 40 to 57 mm off flat ground. Nineteen casualties used the same 28 batches as reloads. Slopes, stairs and walls can still intersect a body. Passed 27 Node checks and 14 Chromium suites. [Before](docs/fall/before.jpg) · [After](docs/fall/after.jpg) · [Two falls in slow motion](docs/fall/compare.webm)
+
+## 123 · See help coming
+
+On `codex/help-inbound`, a downed Cyber player can see the assigned rescuer’s name and distance before the four-second revive begins. The first spectator view favors that teammate, even after an indirect kill. Arrow keys still switch freely. Combat, retreat, an enemy plant and short deadlines suppress the notice. Travel time is a straight-line estimate. Detours can still spoil the rescue.
+
+Passed 27 Node checks and 13 Chromium suites. In a staged grenade death with live AI, the view opened on Echo instead of Flint, showed 12 m on approach and switched to the revive timer. [Before](docs/inbound/before.jpg) · [Approach](docs/inbound/after.jpg) · [Revive](docs/inbound/arrived.jpg) · [Comparison](docs/inbound/compare.webm)
