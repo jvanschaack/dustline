@@ -1626,7 +1626,7 @@ function updateRain(){
 function fieldWind(){
  updateGrass();
  windTime.value=now;
- screeningCloud.material.uniforms.time.value=killcamActive()?replay.time:now;
+ orderSmoke();
  rainClock.value=opt.reduceMotion?-1:now;
  windStrength.value=[1,.68,1.42,1.42,1.25,.36][opt.weather];
  updateDust();
@@ -5051,6 +5051,19 @@ function smokeModel(){
  return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
 }
 const screeningCloud=smokeModel();
+function insideCloud(p,f){return p.distanceToSquared(f.p)<f.r*f.r}
+function orderSmoke(){
+ const playback=killcamActive(),clouds=playback?replay.clouds:smoke;
+ screeningCloud.material.uniforms.time.value=playback?replay.time:now;
+ // The cloud centre can sort behind the camera. Only an eye inside the
+ // opaque core needs the smoke drawn after foreground glass.
+ for(let f of clouds)f.o.renderOrder=insideCloud(camera.position,f)?1:0;
+ // A soldier on the near half of the cloud can otherwise give away
+ // their position via a transparent contact shadow drawn over the smoke.
+ for(let a of units)if(a.shadow.visible){
+ a.shadow.renderOrder=clouds.length&&clouds.some(f=>insideCloud(a.shadow.position,f))?-1:0
+ }
+}
 function smokeRadius(end,time){
  if(time<end-C.smoke-1e-6||time>=end)return 0;
  return 4.8*clamp(Math.min(C.smoke-end+time,end-time),.04,1)
@@ -8799,7 +8812,7 @@ function hudDraw(){
  return
  }
  if(scoping)drawScope(x,y,h);
- if(screeningCloud.material.side===T.FrontSide&&(killcamActive()?replay.clouds:smoke).some(f=>camera.position.distanceTo(f.p)<f.r))paint(0,0,w,h,'#697070');
+ if(screeningCloud.material.side===T.FrontSide&&(killcamActive()?replay.clouds:smoke).some(f=>insideCloud(camera.position,f)))paint(0,0,w,h,'#697070');
  if(!me.dead){
  let pain=Math.max(0,1-(now-a.lastHit)/2.6);
  if(pain>0||a.hp<25&&!hc){
