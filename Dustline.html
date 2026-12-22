@@ -431,10 +431,10 @@ att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[[
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
 let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
-const relayLimit=90;
-opt.runBest=0;
+const relayLimit=90,salvageLimit=25;
+opt.runBest=opt.salvageBest=0;
 const oldBestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
-const bestKeys=[...oldBestKeys,'runBest'];
+const runBestKeys=[...oldBestKeys,'runBest'],bestKeys=[...runBestKeys,'salvageBest'];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
 let canSave=true;
@@ -450,10 +450,10 @@ function restoreOptions(data,target=opt){
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
  for(let [key,,min,max] of sliders)field(data,target,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
- for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:5,allies:10,enemies:10}))
+ for(let [key,count] of Object.entries({slot:classes.length,mode:4,diff:3,weather:5,allies:10,enemies:10}))
  field(data,target,key,index(count,key==='enemies'?1:0));
  for(let key of bestKeys)
- field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit)&&(key!=='runBest'||v<=1500&&v%10===0));
+ field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='salvageBest'||v<=salvageLimit)&&(key!=='relayBest'||v<=relayLimit)&&(key!=='runBest'||v<=1500&&v%10===0));
  target.hc=target.mode===1;
  for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
@@ -2056,6 +2056,16 @@ function soldier(a){
 }
 // Keep the articulated hierarchy for animation, then instance its parts by material.
 const squads=new Map(),sceneView=new T.Frustum(),sceneProjection=new T.Matrix4(),unitBounds=new T.Sphere(V(),2.6);
+function queueInstance(o,matrix){
+ let key=o.material.id*100000+o.geometry.id,batch=squads.get(key);
+ if(!batch){
+ // At most two matching legs per character across two teams of ten, or 24 radios.
+ batch=new T.InstancedMesh(o.geometry,o.material,40);
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ batch.count=0;batch.frustumCulled=false;scene.add(batch);squads.set(key,batch)
+ }
+ batch.setMatrixAt(batch.count++,matrix)
+}
 function prepareInstances(){
  for(let batch of squads.values())batch.count=0;
  camera.updateMatrixWorld();
@@ -2069,15 +2079,12 @@ function prepareInstances(){
  root.updateMatrixWorld(true);
  root.traverseVisible(o=>{
  if(!o.isMesh)return;
- let key=o.material.id*100000+o.geometry.id,batch=squads.get(key);
- if(!batch){
- // At most two matching legs per character across two teams of ten.
- batch=new T.InstancedMesh(o.geometry,o.material,40);
- batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
- batch.count=0;batch.frustumCulled=false;scene.add(batch);squads.set(key,batch)
- }
- batch.setMatrixAt(batch.count++,o.matrixWorld)
+ queueInstance(o,o.matrixWorld)
  })
+ }
+ if(playing&&opt.mode===3&&!killcamActive())for(let f of pouches)if(f.until>now){
+ f.o.updateMatrix();
+ queueInstance(salvageModel(1-f.team),f.o.matrix)
  }
  for(let batch of squads.values()){batch.visible=batch.count>0;batch.instanceMatrix.needsUpdate=true}
 }
@@ -2273,6 +2280,7 @@ function spawn(a){
  if(rank>bestRank||rank===bestRank&&value>best){bestRank=rank;best=value;a.p=p;exit=lane}
  }
  }
+ a.radio=null;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
@@ -3658,6 +3666,37 @@ function effects(){
 }
 
 // Equipment
+// One floor-aligned template per team. Clone the mesh or instance its
+// vertex-coloured geometry and shared fieldGear material for a full match.
+const salvageRadios=[];
+function salvageModel(team){
+ return salvageRadios[team]??=rigidPart(b=>{
+ const paint=team?0xff4336:0x23acff,rubber=0x19232b,metal=0x536470,tape=0xfff3cf;
+ // Battery shoe, enamel body and a rubber shoulder around the controls.
+ b(rubber,0,.034,0,.37,.068,.247);
+ b(paint,0,.248,0,.358,.38,.234);
+ b(rubber,0,.456,0,.374,.051,.25);
+ b(paint,0,.483,0,.33,1,.19,decking);
+ b(rubber,.18,.327,0,.04,.13,.127);
+ // Short whip with matching tip and a channel selector.
+ b(metal,-.114,.502,0,.08,.069,.079);
+ b(rubber,-.14,.664,0,.04,.29,.04,cube,0,0,.16);
+ b(paint,-.164,.811,0,.052,.049,.052,cube,0,0,.16);
+ b(rubber,.104,.505,0,.115,.089,.115,bevel);
+ b(tape,.104,.551,.021,.018,1,.05,decking);
+ // Speaker slots and field tape. One broad bar for blue, two for red.
+ for(let s of [-1,1]){
+ let face=(color,x,y,w,h,d=.119)=>b(color,x,y,s*d,w,h,1,shadePlane,0,s<0?pi:0);
+ face(rubber,0,.348,.258,.101);
+ face(tape,-.028,.348,.154,.054,.121);
+ for(let i=-1;i<=1;i++)face(rubber,0,.202+i*.043,i?.184:.235,.023);
+ for(let y of team?[.09,.122]:[.106]){
+ face(tape,0,y,.36,team?.017:.04);
+ b(tape,s*.181,y,0,.235,team?.017:.04,1,shadePlane,0,s*pi/2)
+ }
+ }
+ }).children[0]
+}
 // Shared canvas satchel with a bright strap and three exposed brass rounds.
 const pouchModel=rigidPart(b=>{
  let webbing=0x242e26,canvas=0x717845,strap=0xffbe39;
@@ -3678,24 +3717,61 @@ function dropAmmo(b,team){
  b.droppedAmmo=true;
  let f=pouches.find(f=>!f.until);
  if(!f&&pouches.length<pouchLimit){
- let o=pouchModel.clone();dynamic.add(o);
+ let o=opt.mode===3?new T.Object3D():pouchModel.clone();dynamic.add(o);
  f={o,p:o.position};pouches.push(f)
  }
  if(!f)f=pouches.reduce((a,b)=>a.until<b.until?a:b);
- f.team=team;f.until=now+pouchLife;f.o.visible=team===me.team;f.o.rotation.y=b.yaw;
+ // A reused slot can be on the other side of the map.
+ if(opt.mode===3)for(let a of units)if(a.radio===f){
+ a.radio=null;a.path=[];a.nextPath=0
+ }
+ f.team=team;f.until=now+pouchLife;f.o.visible=opt.mode===3||team===me.team;f.o.rotation.y=b.yaw;
  // Place beside the body, or at the feet if against a wall or ledge.
  let p=f.p.copy(b.p);
- p.y=floorAt(p.x,p.z,p.y);
+ if(opt.mode===3){
+ p.copy(caseLanding(b.p));
+ // Keep the radio on the reachable lane. An offset toward the rail
+ // can put the nearest route node under the bridge.
+ if(Math.abs(p.z)<10&&p.y===0&&bridges.some(x=>Math.abs(p.x-x)<=3.6&&Math.abs(p.x-x)>2.1))return
+ }else p.y=floorAt(p.x,p.z,p.y);
  for(let side of [1,-1]){
  let q=p.clone().addScaledVector(dir(b.yaw+pi/2),side*.56);
  q.y=floorAt(q.x,q.z,p.y);
  if(Math.abs(q.y-p.y)<=C.step&&clear(q.x,q.y,q.z,.47)){p.copy(q);break}
  }
 }
+// In Salvage the radio replaces a pouch. Its team is the side that can
+// score from it. Both sides see the radio, even with full reserves.
+function recoverRadio(f){
+ let best=null,range=1.45**2;
+ for(let a of units){
+ if(a.dead)continue;
+ let d=a.p.distanceToSquared(f.p);
+ if(d>range||!inReach(a,f.p))continue;
+ best=a;range=d
+ }
+ if(!best)return;
+ f.until=0;f.o.visible=false;
+ let take=best.team===f.team;
+ if(take){
+ score[best.team]++;best.taken++;best.score+=100;
+ let w=best.kit.w;
+ best.reserve[w]=Math.min(reserveCap(best,w),best.reserve[w]+mag(best,w))
+ }else{best.saved++;best.score+=25}
+ if(best===me){
+ popup(take?'+100  RADIO TAKEN':'+25  RADIO SAVED');
+ sound(take?930:610,.17,.24)
+ }
+}
 function collectAmmo(){
  for(let f of pouches){
  if(!f.until)continue;
  if(now>=f.until){f.until=0;f.o.visible=false;continue}
+ if(opt.mode===3){
+ recoverRadio(f);
+ if(Math.max(...score)>=salvageLimit)break;
+ continue
+ }
  for(let a of units){
  if(a.dead||a.team!==f.team||a.p.distanceToSquared(f.p)>1.45**2)continue;
  let w=a.kit.w,n=Math.min(mag(a,w),reserveCap(a,w)-a.reserve[w]);
@@ -4544,7 +4620,7 @@ const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
  stopCombatAudio();
  restorePanes();
- pouches.length=0;
+ pouches.length=0;nextSearch=0;
  keys.KeyM=tap=false;mouse.fill(false);resetCursor();
  rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?(round===1?C.warm:C.ready):C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
@@ -4575,17 +4651,17 @@ function start(practice=false,opening=1){
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
- for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
+ for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,taken:0,saved:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
  // Local to this match, across respawns and Cyber rounds.
  if(!practice)me.review=opt.mode===0?{shots:0,hits:0,hipMiss:0}:opt.mode===1?
- {Revive:0,Defuse:0,Plant:0,pickups:0}:{zones:0,reached:0,contested:0};
+ {Revive:0,Defuse:0,Plant:0,pickups:0}:opt.mode===3?{}:{zones:0,reached:0,contested:0};
  newRound()
 }
 function matchBest(){
  let mode=opt.mode,top=Math.max(...score);
- if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:C.limit))return;
- let key=['tdmBest','cyberBest','relayBest'][mode],previous=opt[key];
- let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:Math.floor(me.held+1e-7);
+ if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:mode===3?salvageLimit:C.limit))return;
+ let key=['tdmBest','cyberBest','relayBest','salvageBest'][mode],previous=opt[key];
+ let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:mode===3?me.taken:Math.floor(me.held+1e-7);
  if(value>previous){opt[key]=value;save()}
  if(value||previous)return {mode,value,previous}
 }
@@ -4605,7 +4681,7 @@ function roundLogic(){
  if(phase==='result'&&now>=ends){if(Math.max(...score)>=C.wins)finish();else newRound();return}
  if(phase!=='live')return;
  if(opt.mode===2){relayLogic();return}
- if(!opt.mode){if(Math.max(...score)>=C.limit||now>=ends)finish();return}
+ if(!opt.mode||opt.mode===3){if(Math.max(...score)>=(opt.mode===3?salvageLimit:C.limit)||now>=ends)finish();return}
  if(emp.planted){
  let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.ping=now;emp.beep=now+clamp(left/22,.17,.92)}
  if(left<=0){
@@ -4849,6 +4925,35 @@ function patrol(a){
  a.change=now+3+dist(a.p,a.goal)/4;
  a.path=[];a.nextPath=0
 }
+// Send at most one free runner per team to a radio. The rest continue
+// patrolling and can still pick up a radio they pass in combat.
+let nextSearch=0;
+function salvageOrders(){
+ if(now<nextSearch)return;
+ nextSearch=now+.4;
+ let bids=[];
+ for(let a of units){
+ if(a===me||a.dead||a.target||a.hide>now||a.blind>now||rally?.goals.has(a))continue;
+ for(let f of pouches){
+ let distance=a.p.distanceTo(f.p);
+ if(distance>36||f.until<=now+distance/7)continue;
+ let cost=distance+(f.team===a.team?0:5)+(a.radio===f?0:3);
+ bids.push({a,f,cost})
+ }
+ }
+ bids.sort((a,b)=>a.cost-b.cost);
+ let jobs=new Map(),claimed=[new Set(),new Set()];
+ for(let {a,f} of bids){
+ if(jobs.has(a)||claimed[a.team].has(f))continue;
+ jobs.set(a,f);claimed[a.team].add(f)
+ }
+ for(let a of units){
+ let f=jobs.get(a);
+ if(a.radio!==f){
+ a.radio=f;a.path=[];a.nextPath=0
+ }
+ }
+}
 function orders(a){
  let s=side(a.team),p=a.p;
  if(emp?.planted&&emp.defuser===a)return emp.p;
@@ -4866,6 +4971,7 @@ function orders(a){
  }
  if(rally?.goals.has(a))return rally.goals.get(a);
  if(a.post)return a.post.point;
+ if(opt.mode===3&&a.radio?.until>now)return a.radio.p;
  if(relay)return relay.scouts.includes(a)?relay.next:relay.spots[a.id%relay.spots.length];
  // A detour to the stairs can briefly take a bot outside discovery range.
  if(a.supplyGoal?.taken||now>=a.supplyUntil)a.supplyGoal=null;
@@ -5486,7 +5592,7 @@ function arrow(k,t){
  let current=String(options[k][opt[k]-(k==='enemies'?1:0)]).replace('<br>',' ');
  return '<button aria-label="'+(t<0?'Previous ':'Next ')+name+', current '+current+'" onclick="step(\''+k+'\','+t+')">'+icon(t<0?'left':'right')+'</button>'
 }
-const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast','Dust storm','Rain'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
+const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay','Salvage'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast','Dust storm','Rain'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
 let page=0,first=true,hadLock=false,cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
@@ -5549,26 +5655,27 @@ icons.still='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M1 12h9m4 0h9';
 const profileSettings=['sens','fov','volume','scale','shadows','darkFlash','toggleAim','reduceMotion','slot','weather','diff','mode','hc','allies','enemies'];
 const kitKeys=Object.keys(defaults(0));
 const sliderStep=(n,step)=>+(Math.round(n/step)*step).toFixed(2);
+function recordKeys(version){return version===1?oldBestKeys:version<4?runBestKeys:bestKeys}
 function profileData(){
  const fields=(src,keys)=>Object.fromEntries(keys.map(k=>[k,src[k]]));
  const settings=fields(opt,profileSettings);
  // Older saves accept intermediate values. Match the slider's visible step.
  for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
  // Use the oldest format that can represent this profile without losing data.
- const version=opt.weather===4?3:opt.runBest?2:1;
- return {format:'dustline',version,settings,records:fields(opt,version===1?oldBestKeys:bestKeys),
+ const version=opt.mode===3||opt.salvageBest?4:opt.weather===4?3:opt.runBest?2:1;
+ return {format:'dustline',version,settings,records:fields(opt,recordKeys(version)),
  presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
 }
 function readProfile(data){
  const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
- if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3].includes(data.version))return;
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3,4].includes(data.version))return;
  const {settings,records,presetStreaks,kits}=data;
- if(!exact(settings,profileSettings)||!exact(records,data.version===1?oldBestKeys:bestKeys)||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
+ if(!exact(settings,profileSettings)||!exact(records,recordKeys(data.version))||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
  !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
  // Use the save reader's range checks on a separate copy. Reject any repair.
- const next={runBest:0,kits:classes.map((_,i)=>defaults(i))};
+ const next={runBest:0,salvageBest:0,kits:classes.map((_,i)=>defaults(i))};
  if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
- if(data.version<3&&next.weather===4)return;
+ if(data.version<3&&next.weather===4||data.version<4&&next.mode===3)return;
  if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
  // A final blast can beat the team limit by up to nine extra kills. Cyber
  // allows any number of drawn rounds. Drills award at most 150 per trigger.
@@ -5594,6 +5701,8 @@ function profileView(next,message){
  const left=$('profileLeft'),right=$('profileRight');
  $('profileTitle').textContent=next?'Import profile?':'Move your profile';
  $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ opt.salvageBest?'Your radio record needs a copy of Dustline with Salvage.':
+ opt.mode===3?'This file needs Salvage. Choose another mode before exporting for an older copy.':
  opt.weather===4?'This file needs a copy with Rain. For an older copy, select a different condition before exporting.':
  'Take your settings, classes and personal bests to another browser or copy of Dustline.';
  const improved=next&&bestKeys.filter(k=>next[k]>opt[k]).length;
@@ -5649,7 +5758,7 @@ function menu(p=0){
  $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
  $('foot').textContent='LOADOUT  /  '+classes[opt.slot].toUpperCase()+'    •    '+W[opt.kits[opt.slot].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
@@ -5704,16 +5813,23 @@ function briefingMap(canvas){
  if(opt.mode===2){
  let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
  }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
- tag(26,0,['BRIDGE','EMP','FIRST ZONE'][opt.mode],gold);
+ tag(26,0,['BRIDGE','EMP','FIRST ZONE','BRIDGE'][opt.mode],gold);
  rect(8,0,7,.6,gold);
- if(!opt.mode)tag(-40,0,'WEST',gold)
+ if(!opt.mode)tag(-40,0,'WEST',gold);
+ if(opt.mode===3){
+ for(let s of [-1,1]){
+ let c=s<0?red:blue;
+ rect(-49,s*5,5.6,5.6,c);tag(-32,s*5,s<0?'TAKE':'SAVE',c)
+ }
+ }
 }
 function briefing(){
- let title=['Team Deathmatch','Cyber Attack','Relay'][opt.mode];
+ let title=['Team Deathmatch','Cyber Attack','Relay','Salvage'][opt.mode];
  let objective=[
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
- 'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.'
+ 'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
+ 'Run over red radios to score. Recover blue radios to deny the other team. Drops last up to 30s. First to '+salvageLimit+' wins.'
  ][opt.mode];
  let keys=[['W A S D','Move'],['Mouse','Look'],['Left click','Fire'],['Right click','Aim'],['R','Reload'],['Hold M','Field map'],['P','Lock mouse'],['Home','Level view']];
  let rules=(opt.allies+1)+' vs '+opt.enemies+' &nbsp; / &nbsp; '+(opt.hc?'Hardcore · '+C.hc+' HP · Friendly fire':opt.mode===1?'Revives · No respawns':C.respawn+' second respawn');
@@ -5721,7 +5837,7 @@ function briefing(){
  overlay.setAttribute('aria-label',title+' briefing');
  overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
  '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
- '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.'][opt.mode]+'"></canvas></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
  '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
  briefingMap(overlay.querySelector('canvas'));
  overlay.querySelector('.primary').focus()
@@ -6031,7 +6147,7 @@ function rematch(change=false){
 }
 function recordSummary({mode,value,previous}){
  let best=value>previous,format=n=>mode===2?timeStr(n):n;
- let stat=[value===1?'Kill':'Kills','Total · Plants + defuses + revives','Zone time'][mode];
+ let stat=[value===1?'Kill':'Kills','Total · Plants + defuses + revives','Zone time',value===1?'Radio taken':'Radios taken'][mode];
  let note=best?'<strong>New best</strong>'+(previous?'   /   Previous '+format(previous):''):'Personal best   '+format(previous);
  return '<div class="personalBest'+(best?' new':'')+'"><span>'+format(value)+' '+stat+'</span><small>'+note+(canSave?'':'   /   Session only')+'</small></div>'
 }
@@ -6058,6 +6174,9 @@ function matchTip(){
  'Carry the case to the enemy site and hold F to arm it.':'Hold F near the dropped EMP to pick it up.');
  return tip(done+' / '+total+' '+name.toLowerCase()+(total===1?'':'s')+' completed',done<total?retry:success)
  }
+ if(opt.mode===3)return tip(me.taken+' taken · '+me.saved+' saved',me.taken?
+ 'Watch the map for blue radios. Recover them before the enemy gets there.':
+ 'Cross a red radio to score. Kills alone don’t earn team points.');
  const {zones,reached,contested}=stats;
  if(!zones)return '';
  if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
@@ -6076,12 +6195,12 @@ function scoreboard(end=false){
  let stats=[['Your score',me.score],relay?['Zone time',timeStr(Math.floor(me.held+1e-7))]:['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
  s+='<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
  }
- let columns=relay?['Score','Kills','Deaths','Assists','Zone time']:opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
+ let columns=opt.mode===3?['Score','Kills','Deaths','Taken','Saved']:relay?['Score','Kills','Deaths','Assists','Zone time']:opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
  s+='<div class="rosters">'+(end?matchTip():'');
  for(let t of [0,1]){
  s+='<table style="--team:'+(t?red:blue)+'"><caption>'+(t?'RED':'BLUE')+'</caption><thead><tr><th>Operator</th>'+columns.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>';
  for(let a of sorted)if(a.team===t){
- let values=[a.score,a.kills,a.deaths,a.assists,...(relay?[timeStr(Math.floor(a.held+1e-7))]:opt.mode?[a.plants,a.defuses,a.revives]:[a.best])];
+ let values=opt.mode===3?[a.score,a.kills,a.deaths,a.taken,a.saved]:[a.score,a.kills,a.deaths,a.assists,...(relay?[timeStr(Math.floor(a.held+1e-7))]:opt.mode?[a.plants,a.defuses,a.revives]:[a.best])];
  s+='<tr class="'+(a===me?'self':'')+'"><td>'+a.name+(a.down&&!end?' <span class="down">+</span>':'')+'</td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
  }
  s+='</tbody></table>'
@@ -6215,8 +6334,8 @@ function scoutMark(x,y,r,bearing=0){
 }
 function fieldMap(w,h){
  let {bar,s,panel,l,t,x,y}=fieldLayout(w,h);
- let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
- let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
+ let mode=opt.mode===3?'SALVAGE':relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
+ let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':opt.mode===3?'FIRST TO '+salvageLimit:'FIRST TO 75';
  let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
  let time=timeStr(relay?.winIn||until-now);
  let call=relay?.winIn?relay.owner?'ENEMY WINS IN':'HOLD TO WIN':relay?.final?'FINAL ZONE':'';
@@ -6259,7 +6378,7 @@ function fieldMap(w,h){
  if(s>=340){
  v+=gap;
  label(score[0],a,v,19,blue,'left','Impact');label(score[1],b,v,19,red,'right','Impact');
- let limit=relay?relayLimit:emp?C.wins:C.limit;
+ let limit=relay?relayLimit:emp?C.wins:opt.mode===3?salvageLimit:C.limit;
  let len=(r-62)/2;
  for(let i of [0,1]){
  let x=i?b-28:a+28;
@@ -6273,6 +6392,7 @@ function fieldMap(w,h){
  if(shape==='self'){
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
  }else if(shape==='report')contactDiamond(a+6,v,4);
+ else if(shape==='radio')paint(a+1,v-5,10,10,c);
  else if(shape==='scout')scoutMark(a+6,v-1,6);
  else circle(a+6,v,5,c,shape==='ring'?1.8:0);
  label(text,a+24,v,14,white,'left','Arial Narrow',r-22)
@@ -6281,6 +6401,7 @@ function fieldMap(w,h){
  if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
  if(reported)item('Last seen   '+Math.ceil(me.contact.until-now)+'s',red,'report');
  if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
+ if(opt.mode===3){item('Take radio',red,'radio');item('Save radio',blue,'radio')}
  if(scout)item('Scout   /   '+scout.name,blue,'scout');
  if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}
  if(rally)item('Rally',blue,'ring');
@@ -6330,6 +6451,11 @@ function map(x,y,s,full=false,guide=false){
  if(scout)scoutMark(scout.p.x,scout.p.z,7/scale,angle(scout.p,relay.next));
  if(!opt.hc&&me.contact?.until>now)contactDiamond(me.contact.p.x,me.contact.p.z,Math.min(2.1,8/scale));
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
+ if(opt.mode===3)for(let f of pouches)if(f.until>now){
+ let k=clamp(5/scale,1.1,2.2);
+ paint(f.p.x-k,f.p.z-k,2*k,2*k,ink);
+ paint(f.p.x-k*.73,f.p.z-k*.73,k*1.46,k*1.46,f.team?blue:red)
+ }
  if(relay){
  circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
  if(!guide&&relay.warned){let [,u,v]=relaySites[(relay.index+1)%relaySites.length];circle(u,v,3,white,.7)}
@@ -6599,7 +6725,7 @@ function weaponHint(a,x,y){
  let hint=a.reloadQueued?'RELOAD QUEUED':a.ammo[i]?'':a.reserve[i]?'[R]  RELOAD':
  a.ammo[other]||a.reserve[other]?'['+(i===5?1:2)+']  '+W[other].name.toUpperCase():'NO AMMO';
  if(hint)label(hint,x,y,16,gold);
- if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label('Walk over pouches',x,y+20,13,white)
+ if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label(opt.mode===3?'Take a red radio':'Walk over pouches',x,y+20,13,white)
 }
 // Show a rescue assignment separately from a started hold. Seeing an
 // opponent can pull the runner away before they reach the casualty.
@@ -6758,7 +6884,17 @@ function hudDraw(){
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
  for(let b of packages)if(!b.taken)marker(b.p.clone().add(V(0,.65,0)),'SUPPLIES',gold,true);
- if(!drill&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
+ if(!drill&&ads<.1&&opt.mode===3){
+ for(let take of [true,false]){
+ let best=null,distance=30;
+ for(let f of pouches){
+ if(f.until<=now||take!==(f.team===a.team))continue;
+ let d=a.p.distanceTo(f.p);
+ if(d<distance){best=f;distance=d}
+ }
+ if(best)marker(best.p.clone().add(V(0,1.05,0)),objectiveLevel(best.p,take?'TAKE':'SAVE'),take?red:blue,true)
+ }
+ }else if(!drill&&opt.mode!==3&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
  if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
@@ -6845,7 +6981,7 @@ function hudDraw(){
  for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode===1)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
  let armed=phase==='live'&&emp?.planted,fuse=armed?emp.end-now:0;
  label(timeStr(armed?fuse:ends-now),x,35,21,armed&&fuse<=10?red:white,'center','Consolas');
- label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode===3?'SALVAGE  /  '+salvageLimit:opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
@@ -6955,6 +7091,7 @@ function tick(){
  else if(!captured())resetCursor();
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
+ if(opt.mode===3&&!drill)salvageOrders();
  for(let a of units){
  if(a.dead){if(opt.mode!==1&&now-a.dead>=C.respawn)spawn(a);continue}
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);

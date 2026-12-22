@@ -12,7 +12,7 @@ async function run(){
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     await page.evaluate(()=>{requestCapture=()=>{};audioOn=()=>{};$('menu').hidden=true});
     const closing=()=>page.evaluate(()=>{now+=6;score[0]=7;score[1]=5;finish()});
-    for(let mode of [0,1,2]){
+    for(let mode of [0,1,2,3]){
       await page.evaluate(mode=>{
         Object.assign(opt,{mode,allies:9,enemies:10,hc:false,volume:0});
         start();paused=false
