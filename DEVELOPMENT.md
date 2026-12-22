@@ -1398,10 +1398,18 @@ The normal 1.75-second fuse left the helper exposed to immediate fire. On the de
 
 ## 183 · Read the first bounce
 
-On `codex/bank-guide`, cyan diamonds mark the start of the first rebound after the gold aiming arc. The preview uses the same reflection as a live throw, stops before another bounce and respects the remaining fuse. A sticky still stops at the first surface. It never reveals a soldier behind smoke or breaks a window. [Bridge before](docs/bank-guide/before.jpg) · [After](docs/bank-guide/bridge.jpg) · [Dusk](docs/bank-guide/dusk.jpg) · [Compact](docs/bank-guide/compact.jpg).
+In [#192](https://github.com/jvanschaack/dustline/pull/192), cyan diamonds mark the start of the first rebound after the gold aiming arc. The preview uses the same reflection as a live throw, stops before another bounce and respects the remaining fuse. A sticky still stops at the first surface. It never reveals a soldier behind smoke or breaks a window. [Bridge before](docs/bank-guide/before.jpg) · [After](docs/bank-guide/bridge.jpg) · [Dusk](docs/bank-guide/dusk.jpg) · [Compact](docs/bank-guide/compact.jpg).
 
 Passed 28 Node checks and 30 Chromium suites. The largest position difference across 56 rebound samples from live frags, flashbangs and smoke at 45, 60, 144 and 240 Hz was 2.36 mm. Across 21 paired frames with visible guides, instancing cut guide draws from 128 to 41 while the extra diamonds raised geometry from 4,608 to 5,432 triangles. The short ceiling example went from one draw to two, the long throw went from 24 to two. These are guide counts, not frame times.
 
 ### Design review
 
 Smoke now has a cost before and after a knockdown. Saving it can buy the Medic time, but the enemy can still send a frag into the cloud. The replay helps explain which views were blocked. The first bounce lets a player plan the counter without adding a new key. The missing piece is a quiet place to try it. Prototype free practice on the match map with a movable target and a record of the actual throw. Keep it separate from scores and profile records. Test guards against the same throws and check low routes for scenery that stops at road height.
+
+## 184 · Ground the creek poles
+
+On `codex/creek-poles`, the posts between [Silos](docs/creek-poles/silos.jpg) and the station and just west of [the mill bridge](docs/creek-poles/mill.jpg) extend 2.4 m to the creek bed. [Before](docs/creek-poles/before.jpg), you could walk underneath. The wood collision and sight checks now reach the bed. The tops stay at 8 m without extra geometry.
+
+All 3,040 sampled spawn-to-post routes had the same length and success status on both builds. Seven first attempts toward Windmill failed on both. In isolated baseline trials, all seven bots recovered within 2.07 seconds and entered the zone within 17 seconds. No routing change.
+
+The previous fog test looked directly through the new post. It now checks that the post blocks daylight and repeats the weather and flash assertions at the same distances four metres north, clear of the nearby crates. Passed 28 Node checks and 34 Chromium suites, including 342 route checks, penetration, ground clearance, visibility, fog and the two underpasses.
