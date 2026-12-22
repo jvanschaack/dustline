@@ -121,14 +121,27 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .splits .unused{color:#98aeb9}
 .practiceTip{display:flex;align-items:center;gap:14px;padding:9px 13px;background:#263640;font-weight:600}
 .practiceTip strong{font:bold 13px 'Arial Narrow',Arial;letter-spacing:1.3px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+.rosters .practiceTip{grid-column:1/-1;line-height:1.3}
+#board:has(.rosters .practiceTip){gap:12px}
+.rosters:has(.practiceTip){row-gap:14px}
 @media(max-width:900px),(max-height:610px){
+ #board:has(.rosters .practiceTip){gap:6px;padding-block:9px}
+ .rosters:has(.practiceTip){row-gap:7px}
+ .rosters .practiceTip{font-size:13px}
+ .rosters .practiceTip strong{letter-spacing:.6px}
  .splits th,.splits td{padding:4px 9px}
  .splits th{font-size:10px}
  .splits td{font-size:14px}
  .practiceTip{font-size:13px;padding:7px 9px;gap:10px}
  .practiceTip strong{font-size:11px}
 }
+@media(min-width:621px) and (max-height:500px){
+ .rosters:has(.practiceTip) :is(th,td){padding-block:clamp(1px,calc(1vh - 2.7px),2px)}
+ .rosters:has(.practiceTip) caption{padding-block:2px}
+}
 @media(max-width:540px){
+ .rosters .practiceTip{display:block;font-size:12px;padding:6px 8px}
+ .rosters .practiceTip strong{display:block;margin-bottom:2px}
  #board:has(.drillActions){padding:8px;gap:6px}
  .splits th,.splits td{padding:3px;letter-spacing:0}
  .splits td{font-size:12px}
@@ -1226,6 +1239,88 @@ function paveRoads(){
  }
 }
 paveRoads();
+// Keep the original repeating field tile and a continuous creek in one dirt
+// texture. Painting from -64 m to +64 m leaves a margin beyond each end wall.
+function creekAtlas(tile){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.width=2048;canvas.height=512;
+ let state=268;
+ const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ // Two field repeats with 64 px gutters occupy the first 640 px.
+ g.fillStyle=g.createPattern(tile,'repeat');
+ g.translate(64,0);g.fillRect(-64,0,2048,512);
+ g.beginPath();g.rect(576,0,1408,512);g.clip();
+ g.translate(1280,256);g.scale(11,-22);
+ g.fillStyle='#c7a476ea';g.fillRect(-64,-12,128,24);
+ const bend=x=>1.43*Math.sin(x*.19)+.62*Math.sin(x*.39+.4)+.28*Math.sin(x*.79);
+ function band(center,radius,rough,color){
+ g.beginPath();
+ for(let s of [1,-1])for(let i=-80;i<=80;i++){
+ let x=.8*i*s;
+ g.lineTo(x,center(x)+s*radius(x)+(rand()-.5)*rough)
+ }
+ g.fillStyle=color;g.fill()
+ }
+ // Exposed strata run along each bank. Break up their edges with fans of silt.
+ for(let s of [-1,1]){
+ const edge=x=>s*(7.62+.22*Math.sin(x*.55+s)+.14*Math.sin(x*1.27));
+ band(edge,x=>1.88+.36*Math.sin(x*.31),.65,'#94593576');
+ band(edge,x=>1.26+.31*Math.sin(x*.68),.57,'#81543166');
+ band(x=>edge(x)+s*.82,x=>.25+.23*Math.sin(x*.86),.38,'#ecbd8088');
+ band(x=>edge(x)-s*.62,x=>.16+.12*Math.sin(x*.76),.35,'#633b246e');
+ band(x=>s*(5.6+.24*Math.cos(x*.59)),x=>.4+.32*Math.sin(x*.65),.5,'#95734e77')
+ }
+ // Broad gravel scours and the last, winding ribbon of fine pale sediment.
+ band(bend,x=>2.62+.55*Math.cos(x*.29),.96,'#c5ac8da3');
+ band(bend,x=>1.92+.66*Math.sin(x*.49),.96,'#86797483');
+ band(x=>bend(x)+.62*Math.sin(x*.53),x=>.91+.58*Math.sin(x*.23),.67,'#e4ca99ce');
+ band(x=>bend(x)-1.18*Math.sin(x*.35),x=>.32+.26*Math.cos(x*.65),.42,'#f4dba677');
+ for(let i=0;i<480;i++){
+ let x=rand()*124-62,d=rand()*11-5.5,z=bend(x)+d;
+ let length=.32+rand()*2.7;
+ g.beginPath();g.moveTo(x,z);g.lineTo(x+length*.41,z+.05+rand()*.13);
+ g.lineTo(x+length,z+(bend(x+length)-bend(x))*.7);g.lineTo(x+length*.56,z-.05);
+ g.fillStyle=i%3?'#ffe5b365':'#65432740';g.fill()
+ }
+ // Group the cobbles along the wash and the foot of each slope.
+ const rock=['#867766','#ac997a','#70675d','#baa27a','#998267'];
+ for(let i=0;i<152;i++){
+ let x=rand()*120-60,s=rand()<.5?1:-1;
+ let z=i%3?bend(x)+s*(1.22+rand()*1.24):s*(5.16+rand()*3.94);
+ for(let j=0;j<22;j++){
+ let u=x+(rand()-.5)*3.4,v=z+(rand()-.5)*1.72,r=.045+rand()*(j<5?.19:.062);
+ g.fillStyle=rock[Math.floor(rand()*rock.length)];
+ if(j>=5){g.fillRect(u,v,r*2,r);continue}
+ g.beginPath();g.moveTo(u-r,v);g.lineTo(u-.58*r,v+.61*r);
+ g.lineTo(u+.36*r,v+.72*r);g.lineTo(u+r,v+.1*r);
+ g.lineTo(u+.57*r,v-.8*r);g.lineTo(u-.58*r,v-.66*r);g.fill();
+ g.beginPath();g.moveTo(u-r,v);g.lineTo(u-.58*r,v+.61*r);
+ g.lineTo(u+.36*r,v+.72*r);g.lineTo(u+.7*r,v-.1*r);
+ g.fillStyle='#ffebc368';g.fill()
+ }
+ }
+ return canvas
+}
+M.dirt.map.image=creekAtlas(M.dirt.map.image);
+M.dirt.map.needsUpdate=true;
+M.dirt.onBeforeCompile=shader=>{
+ const tile='varying vec3 soilTile;\n';
+ shader.vertexShader=tile+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ const vec2 atlas=vec2(2048.,512.);
+ soilTile=vec3((vec2(64.,0.)+256.*vMapUv)/atlas,0.);
+ vMapUv=soilTile.xy;
+ #ifdef USE_INSTANCING
+ // Both sloping banks and the channel floor have centres below field level.
+ if(instanceMatrix[3].y<-.5){
+ vec3 soil=(instanceMatrix*vec4(position,1.)).xyz;
+ vMapUv=(vec2(1344.,256.)+soil.xz*vec2(11.,22.))/atlas;
+ soilTile.z=1.;
+ }
+ #endif`);
+ // Reuse the fine field grain at foot level.
+ shader.fragmentShader=tile+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ if(soilTile.z>.5)diffuseColor.rgb*=1.+(texture2D(map,soilTile.xy).g-.3)*1.8;`)
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -1757,6 +1852,18 @@ function moving(a,v,h){
 // Reserve the taller of the current and requested stances. A rising player
 // already has standing speed while the camera and hitbox are still low.
 function playerClearance(){return Math.max(me.h,C.height[me.stance])}
+function verticalStep(a,height){
+ let p=a.p,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let land=!a.grounded&&next<=y&&a.vy< -4.5;
+ if(next<=y){
+ if(!a.dead&&a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');
+ a.vy=0;a.grounded=true;p.y=y
+ }else{
+ a.grounded=false;
+ if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next
+ }
+ return land
+}
 function movement(a,v,speed){
  let p=a.p;
  if(a.mantle){
@@ -1776,10 +1883,7 @@ function movement(a,v,speed){
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
  a.dx=(p.x-old.x)/dt;a.dz=(p.z-old.z)/dt;
  a.gait+=a.speed*dt/strideLength(a.speed);
- let lift=a.vy===C.jump,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
- let land=!a.grounded&&next<=y&&a.vy< -4.5;
- if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
- else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next}
+ let lift=a.vy===C.jump,land=verticalStep(a,height);
  let stride=a.grounded&&a.speed>1&&now>a.foot;
  if(stride){
  a.foot=now+clamp(2.1/a.speed,.25,.58);
@@ -1933,7 +2037,7 @@ function fire(a){
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
- let points=0,contact=null,confirmed=false,unlit=false;
+ let points=0,contact=null,confirmed=false,unlit=false,hitEnemy=false;
  for(let j=0;j<(i===4?8:1);j++){
  let r=Math.sqrt(rand())*(player?coneSize(a):C.error[opt.diff]*(.68+a.speed*.125)*(1+dist(a.p,a.target.p)*.013)*(i===3?.59:1)+(i===4?.064:0)),t=TAU*rand();
  let ray=d.clone().addScaledVector(dir(a.yaw+pi/2),Math.cos(t)*r);ray.y+=Math.sin(t)*r;ray.normalize();
@@ -1970,6 +2074,7 @@ function fire(a){
  impact(p,'tin');points=Math.max(points,plate.points);if(!plate.points)unlit=true
  }else if(!hitInfo.obj&&victim){
  confirmed=true;
+ if(player&&(victim.kind===3||victim.team!==a.team&&victim.safe<=now))hitEnemy=true;
  if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
  else if(opt.hc||victim.team!==a.team){
  let range=fullRange(i,a.kit),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
@@ -1980,6 +2085,11 @@ function fire(a){
  if(!j||i!==4)tracer(start,p)
  }
  if(drill)scoreTrigger(points,unlit);
+ // Each round or shell counts once, even when several pellets connect.
+ if(player&&a.review&&opt.mode===0){
+ a.review.shots++;
+ if(hitEnemy)a.review.hits++;else if(!confirmed&&ads===0)a.review.hipMiss++
+ }
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
@@ -2029,6 +2139,9 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
+ // Discard queued jumps and prevent a revive from resuming an old climb.
+ if(b.grounded)b.vy=0;
+ if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
@@ -3550,7 +3663,10 @@ function interact(a,assigned){
  if(a!==me&&a.target&&(name==='Revive'||name==='Capture'&&(!outOfAmmo(a)||a.p.distanceTo(a.target.p)<3.5))){
  a.action=null;return false
  }
- if(!a.action||a.action.name!==name||a.action.target!==target)a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
+ if(!a.action||a.action.name!==name||a.action.target!==target){
+ a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
+ if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
+ }
  let f=a.action;
  if(dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
@@ -3583,6 +3699,7 @@ function interact(a,assigned){
  if(!standing(emp.team))result(a.team,'EMP defused');
  else if(now>=ends)result(-1,'Time expired')
  }
+ if(a===me&&a.review&&name==='Take EMP')a.review.pickups++;
  emp.carrier=a;if(phase==='live')announce(a.name+' has the EMP')
  }
  a.action=null
@@ -3660,6 +3777,15 @@ function relayLogic(){
  let mask=0;
  for(let a of units)if(inZone(a))mask|=1<<a.team;
  let owner=mask===1?0:mask===2?1:mask===3?2:-1;
+ // Only count a rotation once, including when one tick crosses the boundary.
+ if(me.review){
+ let stats=me.review;
+ if(stats.until!==r.until){stats.until=r.until;stats.zones++;stats.visited=false}
+ if(inZone(me)){
+ if(!stats.visited){stats.reached++;stats.visited=true}
+ if(owner===2)stats.contested+=until-r.last
+ }
+ }
  if(r.owner!==owner&&owner!==-1)sound(owner===0?810:owner===1?285:515,.17,.18);
  r.owner=owner;
  if(owner===0||owner===1){
@@ -3729,6 +3855,9 @@ function start(practice=false){
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
  for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
+ // Local to this match, across respawns and Cyber rounds.
+ if(!practice)me.review=opt.mode===0?{shots:0,hits:0,hipMiss:0}:opt.mode===1?
+ {Revive:0,Defuse:0,Plant:0,pickups:0}:{zones:0,reached:0,contested:0};
  newRound()
 }
 function matchBest(){
@@ -4829,7 +4958,9 @@ function freeCursor(x,y){
  turn(backX?0:dx,dy);
  // Re-entering the window while already near a stop must not create a dead zone.
  if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
- edgeX=backX?0:nextX
+ // Re-entering at the side, levelling the view or closing a map can
+ // leave the pointer in the band. Only a push outward starts a spin.
+ edgeX=!backX&&(dx*nextX>0||edgeX*nextX>0)?nextX:0
 }
 onmousemove=e=>{
  if(paused||!me||me.dead||phase==='result'||tab||!$('board').hidden)return;
@@ -4982,6 +5113,34 @@ function recordSummary({mode,value,previous}){
  let note=best?'<strong>New best</strong>'+(previous?'   /   Previous '+format(previous):''):'Personal best   '+format(previous);
  return '<div class="personalBest'+(best?' new':'')+'"><span>'+format(value)+' '+stat+'</span><small>'+note+(canSave?'':'   /   Session only')+'</small></div>'
 }
+function matchTip(){
+ const stats=me.review;
+ if(!stats)return '';
+ const tip=(stat,text)=>'<div class="practiceTip"><strong>'+stat+'</strong>'+text+'</div>';
+ if(opt.mode===0){
+ const {shots,hits,hipMiss}=stats;
+ if(!shots)return '';
+ const rate=hits+' / '+shots+' enemy hits · '+Math.round(100*hits/shots)+'%';
+ if(hipMiss&&hipMiss*2>=shots-hits)return tip(rate,hipMiss+' hip-fire '+(hipMiss===1?'shot':'shots')+' missed. Aim down sights for a tighter spread.');
+ return tip(rate,hits*2<shots?'Let recoil settle between bursts. Practice on Steel drill plates.':
+ 'Try the Swing drill to practice tracking moving targets.')
+ }
+ if(opt.mode===1){
+ // Focus on the most interrupted hold, then the most completed one.
+ const actions=[['Revive',me.revives,'Stay within reach and hold F for four seconds.','Use cover for the four-second revive.'],
+ ['Defuse',me.defuses,'Allow over 3s to defuse, or over 1.92s with Technician.','If play continues, carry the EMP to the enemy site.'],
+ ['Plant',me.plants,'Keep holding F at the enemy site until the EMP arms.','Watch the armed EMP for enemies trying to defuse.']];
+ const [name,done,retry,success]=actions.sort(([a,x],[b,y])=>(stats[b]-y)-(stats[a]-x)||y-x)[0];
+ const total=stats[name];
+ if(!total)return tip(stats.pickups+' EMP pickup'+(stats.pickups===1?'':'s'),stats.pickups?
+ 'Carry the case to the enemy site and hold F to arm it.':'Hold F near the dropped EMP to pick it up.');
+ return tip(done+' / '+total+' '+name.toLowerCase()+(total===1?'':'s')+' completed',done<total?retry:success)
+ }
+ const {zones,reached,contested}=stats;
+ if(!zones)return '';
+ if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
+ return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker in the last 10 seconds.')
+}
 function scoreboard(end=false){
  const board=$('board');
  if(!end&&!board.hidden&&now<boardRefresh)return;
@@ -4996,7 +5155,7 @@ function scoreboard(end=false){
  s+='<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
  }
  let columns=relay?['Score','Kills','Deaths','Assists','Zone time']:opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
- s+='<div class="rosters">';
+ s+='<div class="rosters">'+(end?matchTip():'');
  for(let t of [0,1]){
  s+='<table style="--team:'+(t?red:blue)+'"><caption>'+(t?'RED':'BLUE')+'</caption><thead><tr><th>Operator</th>'+columns.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>';
  for(let a of sorted)if(a.team===t){
@@ -5784,6 +5943,9 @@ function tick(){
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
+ // Keep gravity active through a knockdown, including the round recap.
+ // Never run walking, combat or pickups for a falling casualty.
+ for(let a of units)if(a.dead&&!a.grounded)verticalStep(a,a.h);
  if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
