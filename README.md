@@ -36,6 +36,7 @@ A fresh deployment starts Blue in the south. On the briefing map, find [both bri
 | Team Deathmatch | 75 kills or the lead after 10 minutes | Four-second respawns. Check upstairs windows before crossing open ground. |
 | Cyber Attack | Win six rounds | Carry the EMP to the opposing data center, defend a plant or revive teammates. |
 | Relay | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
+| [Salvage](#salvage) | 25 enemy radios or the lead after 10 minutes | Race to recover radios from fallen soldiers. Respawns take four seconds. |
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
 
@@ -70,6 +71,23 @@ Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → 
 
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
 
+### Salvage
+
+![Two radios on the center bridge, with a red TAKE marker four meters away and a blue SAVE marker seven meters away](docs/salvage/bridge.jpg)
+
+*One bridge, two decisions. [Watch both pickups in four seconds](docs/salvage/run.webm) or open the [deployment briefing](docs/salvage/brief.jpg).*
+
+A kill earns personal points and builds your streak. To put a point on the team scoreboard, someone has to reach the radio. Walk within **1.45 m** with a clear path. If two players reach it together, the closer one collects it. Full ammo reserves won't stop a pickup.
+
+| Marker | What you get |
+| --- | --- |
+| **TAKE** · red, two stripes | One team point, 100 personal points and up to one spare primary magazine |
+| **SAVE** · blue, one stripe | 25 personal points. The other team loses the chance to score from that radio. |
+
+Radios replace ammo pouches. Up to 24 stay in play for 30 seconds each. Lower your sights for the nearest marker of each kind within 30 m. **Above** or **Below** means you may need stairs or a ramp. Hold **M** for the [field map](docs/salvage/map.jpg). The squares show loose radios. If a squadmate is already running for one, cover the approach.
+
+Both teams [switch ends](docs/salvage/halftime.jpg) when either reaches 14 points or five minutes have elapsed, whichever comes first. The match clock stops for five seconds. The field clears and both squads rearm. Living players keep their current kit, streak and unused rewards. Hold **Tab** to compare takes and saves, or see the [final report](docs/salvage/report.jpg).
+
 ### Switch ends
 
 From the [match report](docs/rematch/result.jpg), **Start north** puts Blue near the mill and barn. Choose **Rematch** to keep that opening position or **Start south** to return to the farmhouse and depot. A fresh match from the lobby always starts in the south. Bot counts, colors, kits and difficulty stay the same.
@@ -78,7 +96,7 @@ In Cyber Attack, [defend the north site](docs/rematch/map.jpg) on the first two 
 
 ### Personal records
 
-Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
+Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Salvage counts enemy radios you took yourself. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
 
 ![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
 
@@ -94,7 +112,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to an earlier copy, switch to another condition first.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record creates a version 4 profile. Import it into a copy with Salvage support.
 
 ## Controls
 
@@ -157,7 +175,7 @@ Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to
 
 **Try a class first.** From the lobby, pick a kit and select [Try in Steel drill](docs/try-kit/small.jpg). Pause and choose **Back to class**, or finish and choose [Edit class](docs/try-kit/result.jpg) to return to the same kit. Custom edits save automatically and completed drills count toward records. Your equipped slot stays the same until you select **Equip class**.
 
-In Team Deathmatch and Relay, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
+In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
 
 | Primary | Role | Field tip |
 | --- | --- | --- |
@@ -208,9 +226,10 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
 - **At close range**, aim at the nearest opponent and press **V** for a [knife strike](docs/melee/after.jpg). A teammate in the way can block the swing. In Hardcore that teammate can also take damage. You need 0.55 seconds to recover.
+- **Read incoming fire.** The [pointed red arc](docs/crossfire/after.jpg) shows where the latest hit came from. Two thinner arcs can remain for up to 1.5 seconds after other hits. The bearings [turn with your view](docs/crossfire/compare.webm) and stay tied to the impact direction, even if the shooter moves.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Track the rotors.** Listen for the beat moving from one ear to the other as a [gunship flies past](docs/rotor/flyby.mp3). Buildings muffle the sound. Supply helicopters stay quiet.
-- **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
+- **Watch your reserves.** Outside Salvage, eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
 - **Share a crate.** Call a rally before opening the crate. The **+2 allies** count updates as teammates approach. When the hold finishes, living teammates within six metres of the crate with a clear path get up to [one spare magazine per weapon](docs/team-supply/receive.jpg). Only the player who opens it gets [full reserves and a streak](docs/team-supply/after.jpg). You still need to reload.
 
 ![Flint and Echo beside a supply crate with the prompt to resupply both allies](docs/team-supply/hold.jpg)
@@ -260,7 +279,7 @@ Settings, custom classes, match records and drill records use browser storage. *
 
 ## Inside the project
 
-[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The Deathmatch report shows a full simulated match. The linked previous-record example uses a preset best. Frame counters in these software-rendered captures are not performance benchmarks.
+[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The Deathmatch and Salvage reports show full simulated matches. The Salvage pickup clip uses two staged casualties and scripted movement. The linked previous-record example uses a preset best. Frame counters in these software-rendered captures are not performance benchmarks.
 
 The HTML includes the unmodified `build/three.min.js` from [three 0.160.0](https://www.npmjs.com/package/three/v/0.160.0) and its MIT license. The game code follows the script marked `data-vendor`. The [vendor test](tests/vendor.test.cjs) checks the embedded build and license against the original package.
 
@@ -276,5 +295,7 @@ foreach ($test in Get-ChildItem tests/*.playwright.cjs) {
     if ($LASTEXITCODE) { throw $test.Name }
 }
 ```
+
+To compare starting ends, run `node tests/salvage-balance.cjs 4` with the same browser dependencies. Each seed runs from both ends in 6v6 and 10v10 with bots in every slot. The CSV shows halftime and final scores by starting end. Use larger samples to investigate balance.
 
 See the [development log](DEVELOPMENT.md) for gameplay changes, measurements and recordings. To [report a bug](https://github.com/jvanschaack/dustline/issues/new), include your browser, mode, bot counts, steps to reproduce and what you saw. For aiming issues, mention whether the cursor was visible.
