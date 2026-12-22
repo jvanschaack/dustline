@@ -324,8 +324,20 @@ Four active clouds added 4 draws instead of 76. Geometry increased from 684 to 1
 
 ## 42 · Defuse under pressure
 
-On `codex/defuse-clock`, one defender advances under fire while the others protect the EMP. A viable hold keeps priority. Teammates take over from zero after death or cancellation. Bots crouch toward the device. The player sees the defuser, progress and a cover prompt or a warning that a fresh hold is too late.
+In [#48](https://github.com/jvanschaack/dustline/pull/48), one defender advances under fire while the others protect the EMP. A viable hold keeps priority. Teammates take over from zero after death or cancellation. Bots crouch toward the device. The player sees the defuser, progress and a cover prompt or a warning that a fresh hold is too late.
 
 In a five-metre approach with 1.2 s spare and a visible idle attacker, defuses rose from 0/60 to 60/60 across Hardcore, regular, Technician and standard setups. Hidden-attacker controls remained 60/60. This measures a specific deadline problem, not general match balance. An independent review caught a wall detour and a same-tick race. A viable defender already in reach now has priority. Earlier holds win at 30, 60 and 144 Hz. Exact ties, letting go of F, moving away and death lose. Unusual routes can still delay arrival.
 
 25 Node and 30 browser suites passed, with six focused suites rerun after pose and HUD changes. [Before](docs/defuse/defuseoldguard.jpg) · [Cover](docs/defuse/defusenewguard.jpg) · [Compact](docs/defuse/defusenewsmall.jpg) · [Too late](docs/defuse/defusenewlate.jpg) · [Scripted defuse](docs/defuse/handoff.webm).
+
+### Public player guide
+
+[PR #49](https://github.com/jvanschaack/dustline/pull/49) added a [README](README.md) with six scripted Chrome captures of Mill Creek from `dfb3b34`, setup steps, match rules, kit and support tips, mouse recovery, save troubleshooting and optional test commands. The [opening view](docs/readme/dusk.jpg) hides the HUD. Captures used software WebGL. All six images and headings were checked in GitHub's Markdown output, and the 25 Node tests passed. Verified all six images byte-for-byte on public main.
+
+## 43 · Dust storm
+
+On `codex/dust-front`, select Dust storm under Conditions. Gusts shorten AI sight from 45 to about 25 m as distant figures fade. A lower gunship orbit lets it find exposed targets between gusts. Stereo wind drops indoors and fades on pause. Reduce camera motion slows the dust. The storm adds one particle draw call.
+
+Independent rendering checks found distant targets showing through the edges of wide views and nearby long walls disappearing. Per-pixel radial fog corrected both. A regression samples a 122 m wall and compares the same target at 33 m straight ahead and 54° off axis. The gunship engaged in all ten timing probes. Offline wind RMS was 0.00385 in a lull, 0.01118 at peak and 0.00329 indoors. 25 Node and 32 Chromium suites passed. The extra pixel assertions passed in a focused rerun. Real hardware and player readability remain unmeasured.
+
+[Day](docs/dust/dustday.jpg) · [Lull](docs/dust/dustlull.jpg) · [Gust](docs/dust/dustgust.jpg) · [Barn](docs/dust/dustbarn.jpg) · [Lobby](docs/dust/dustmenu.jpg) · [Scripted gust with synthesized wind](docs/dust/gust.webm).
