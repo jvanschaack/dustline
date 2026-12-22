@@ -823,6 +823,47 @@ function staircase(type,sx,z){
  part(lip,sx+1.44,3.284,z,.09,.046,6);
  part(lip,sx,3.284,z+3.04,2.8,.046,.09)
 }
+function barnLoft(x,z){
+ // Carry the plank flooring round the open stairwell. Short landing boards
+ // run across the end bays and share the threshing floor's draw.
+ part('threshing',x+1.5,3.3,z,12,1,20,0,0,0,decking);
+ part('wood',x,10.73,z,.28,.32,19.7);
+ for(let s of [-1,1]){
+ part('threshing',x-6,3.3,z+s*6.5,7,1,3,0,pi/2,0,decking);
+ // Ridge, purlins and plates sit under the gambrel roof. Keep the air
+ // between the hay doors clear by tying the rafters on the end walls only.
+ part('wood',x+s*4.6,9.22,z,.26,.31,19.7);
+ part('wood',x+s*7.26,6.67,z,.26,.38,19.7);
+ for(let v of [-9.7,-3.3,3.3,9.7]){
+ part('crate',x+s*2.34,10.08,z+v,5.02,.23,.25,0,0,-s*.309);
+ part('crate',x+s*5.96,8.06,z+v,3.78,.23,.25,0,0,-s*.765)
+ }
+ const end=z+s*9.84,side=x+s*7.33;
+ part('bark',side,3.43,z,.06,.26,19.6);
+ part('bark',x,3.43,end,14.6,.26,.08);
+ for(let t of [-1,1]){
+ // Knee braces between the window bays.
+ let a=x+t*2.48,b=z+t*3.3;
+ part('crate',side,4.97,b,.07,3.34,.29);
+ part('crate',a,4.86,end,.29,3.12,.06);
+ for(let k of [-1,1]){
+ part('crate',side,5.87,b+k*.54,.055,.19,1.55,-k*pi/4);
+ part('crate',a+k*.46,5.96,end,1.32,.19,.05,0,0,k*pi/4)
+ }
+ part('wood',a,8.31,end,.3,3.54,.085);
+ part('crate',x+t*4.82,7.98,end,5.5,.24,.07,0,0,-t*.54)
+ }
+ part('crate',x,9.36,end,9.1,.24,.08);
+ }
+ // The patchwork star marks the creek-facing hay door.
+ const patch=(m,w,v,r=0)=>part(m,x,9.69,z+v,w,w,.038,0,0,r);
+ patch('bark',1.54,9.79);
+ patch('trim',1.43,9.77);
+ patch('red',1.3,9.75);
+ patch('trim',.79,9.73);
+ patch('trim',.79,9.71,pi/4);
+ patch('red',.45,9.69)
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -897,7 +938,7 @@ function building([type,x,z,w,d,m]){
  const rise=barn?4.5:3;
  function slope(a,b,ya,yb){let len=Math.hypot(b-a,yb-ya);for(let s of [-1,1]){let r=s*Math.atan2(yb-ya,b-a),u=x+s*(a+b)/2,Y=H+(ya+yb)/2;part(roof,u,Y,z,len+.19,.28,d+1.2,0,0,r);for(let t of [-1,1])part('trim',u,Y-.05,z+t*(d/2+.62),len+.22,.31,.16,0,0,r);for(let v=-d/2;v<=d/2;v+=1.35)part('slate',u,Y+.15,z+v,len,.055,.06,0,0,r)}}
  for(let j=-7;j<=7;j++){let u=j*w/15,v=Math.abs(u),h=barn?(v<=4.7?4.5-v*1.5/4.7:3-(v-4.7)*.96):3-v*3/(w/2);collider("tin",x+u,H+h,z,w/15,.31,d+.7,true)}
- if(barn){slope(0,4.7,4.5,3);slope(4.7,8,3,-.17)}else slope(0,w/2+.5,3,-.2);
+ if(barn){slope(0,4.7,4.5,3);slope(4.7,8,3,-.17);barnLoft(x,z)}else slope(0,w/2+.5,3,-.2);
  for(let s of [-1,1]){
  let v=z+s*d/2;
  for(let i=0;i<32;i++){let y=i*rise/32,L=barn?(y<3?7.7-y:4.7*(4.5-y)/1.5):w/2*(1-y/3);
