@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check low-health guards dodging frags in Hardcore. Revisit the crouch key immediately after sprint release and retest physical mouse feel.
+1. Check unwanted slides after sprint release. Listen for grenade impacts through walls and retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1416,10 +1416,20 @@ The previous fog test looked directly through the new post. It now checks that t
 
 ## 185 · Free roam
 
-On `codex/explore`, walk the match map without bots, damage or a clock. [Start near the bridge](docs/free-roam/start.jpg), hold M and [press T to mark a target](docs/free-roam/pin.jpg). Choose either floor at a crossing or in a building. G and Q borrow the active loadout and refill after each burst. The map traces the actual throw. Closest distance is local to that pin and measures straight through cover. Firing, leaving and swapping kits do not post scores.
+In [#194](https://github.com/jvanschaack/dustline/pull/194), walk the match map without bots, damage or a clock. [Start near the bridge](docs/free-roam/start.jpg), hold M and [press T to mark a target](docs/free-roam/pin.jpg). Choose either floor at a crossing or in a building. G and Q borrow the active loadout and refill after each burst. The map traces the actual throw. Closest distance is local to that pin and measures straight through cover. Firing, leaving and swapping kits do not post scores.
 
 [Watch the throw](docs/free-roam/bank.webm). In this staged Chrome run the player stands outside the farmhouse, [aims at the shutter](docs/free-roam/aim.jpg) and holds G for 0.6 seconds. The [frag bounces into the wash](docs/free-roam/burst.jpg) and bursts [0.5 m from the target](docs/free-roam/map.jpg). The clip samples the live simulation at 20 frames per second. The starting pose, map pointer and turn are scripted.
 
 Independent review caught a class change that failed to apply and an incoming frag closing the practice map. Free roam now applies a new equipped kit on resume and cancels a held throw on pause. A grenade in flight finishes normally. Opening from the class editor borrows its selected slot and returns there without equipping it. The map stays available during a live throw. New pins wait for the burst.
 
 Passed 28 Node checks and 137 Chromium suites. Tested all four items, cooked self-blasts, blocked and alternate levels, keyboard entry, a paused class change, crossing the match deadline, records and a fresh Cyber deployment. An independent prototype check found standing room at all 12,713 selectable map positions including 901 alternate levels. After warmup, three passes through class changes, weapon swaps and drills added zero renderer geometries, GL buffers or vertex arrays. That probe covered transitions with audio disabled.
+
+## 186 · Get clear of a frag on low health
+
+On `codex/frag-cover`, guards at 50 HP or below check a longer escape. They prefer to stay on the point and in smoke. A recent impact can interrupt a crate capture unless 0.7 seconds or less remains. The bot uses its own hold progress and a normal reaction delay. It cannot read a fuse. Fighting, reviving and EMP duties retain priority.
+
+[Before](docs/frag-cover/before.jpg) · [After](docs/frag-cover/after.jpg) · [Paired Chrome clip](docs/frag-cover/dash.webm). In this staged Hardcore Relay example, the thrower moves out of sight after release. The camera shows the same guard going an extra 0.82 m, surviving with about one HP and returning to its post. No smoke or follow-up shots in the clip.
+
+The separate smoke comparison used a passive thrower, six offsets and 45, 60, 90 and 144 Hz on the bridge. Hardcore guards without a crate survived 20/24 attacks, up from 4/24. None left the ring during the dash. Three briefly exposed themselves. An early version saved all 24 but exposed 20 and let 12 leave the ring. Classic guards starting a crate capture 0.7 seconds after release survived 24/24, up from 8/24. Technicians starting on release took all 24 crates under each health rule. All 12 winning defuses completed. These trials measure timing and blast exposure without gunfire.
+
+Passed 28 Node checks and 34 Chromium suites including early and nearly complete holds, blocked paths, cooked frags and defuse timing.
