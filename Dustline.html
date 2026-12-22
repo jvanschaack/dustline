@@ -2129,7 +2129,7 @@ function interact(a,assigned){
  announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')
  }
  }
- else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
+ else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
  if(name==='Defuse'){
  a.defuses++;a.score+=150;emp.planted=false;emp.defuser=null;
@@ -2426,6 +2426,18 @@ function planRescues(){
  for(let a of units)if(a.aid!==a.previousAid){a.path=[];a.nextPath=0}
 }
 function botSpeed(a){return a.blind>now?1.3:5.5+opt.diff*.47}
+// The full lobby has nine blue bots and ten red bots with consecutive IDs per team.
+const guardOffsets=[[4,9],[0,3],[-6,0],[6,0],[-4,6],[4,6],[-2,7],[2,7],[-4,9],[0,-2]];
+function guardPost(a){
+ let posts=emp.posts??=guardOffsets.map(([x,z])=>emp.p.clone().add(V(x,0,z*side(a.team))));
+ let i=a.id%posts.length;
+ // Give the squad room to fan out first. Accept a tighter fallback once
+ // the entrance has cleared so a stranded guard can still cover the device.
+ let spacing=emp.end-now>C.fuse-3?2:.75;
+ if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<11&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
+ &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
+ return posts[i]
+}
 // Send one defender to the device. Preserve any hold that still beats the fuse.
 function planDefuse(){
  if(emp.defuseAt===now&&!emp.defuser?.dead)return;
@@ -2475,7 +2487,7 @@ function orders(a){
  if(a.cover&&a.hide>now)return a.cover;
  if(emp){
  if(a.aid?.down)return a.aid.p;
- if(emp.planted){if(emp.team!==a.team)return emp.p;return emp.p.clone().add(V(a.id%2?6:-6,0,s*(a.id%4)*3))}
+ if(emp.planted)return emp.team===a.team?guardPost(a):emp.p;
  if(emp.carrier===a)return sites[1-a.team];
  if(rally?.goals.has(a))return rally.goals.get(a);
  if(emp.carrier?.team===a.team)return emp.carrier.p.clone().add(V(a.id%2?4:-4,0,-s*(3+a.id%5)));
@@ -2597,14 +2609,22 @@ function bot(a){
  let g=goal?.p||orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
- if(posted||holding||guard||covering||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
- let facing=guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
+ let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
+ if(posted||holding||guard||covering||protecting||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
  let dest=a.path.at(-1)||g;v=dest.clone().sub(a.p);v.y=0;
- if(v.length()>.2){v.normalize();speed=botSpeed(a);if(a.stuck>.3)v.addScaledVector(dir(a.yaw+pi/2),a.id%2?1.5:-1.5).normalize();
+ if(v.length()>.2){v.normalize();speed=botSpeed(a);
+ if(a.stuck>.3){
+ // At the narrow site entrance a fixed sidestep can wedge several guards together.
+ v.addScaledVector(dir(a.yaw+pi/2),headingToPost?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
+ if(headingToPost)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
+ v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
+ v.normalize()
+ }
  a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
