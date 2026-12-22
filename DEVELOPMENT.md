@@ -4,15 +4,15 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps and gunshots respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Keep aiming marks legible at low render scales. Help players hear approaching aircraft and review how each squad fought over the ring.
+1. Keep map labels clear of indoor objectives and make the farmhouse easy to identify. Test a close teammate rescue and moving fire on Creek run retries.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1171,10 +1171,56 @@ Passed 27 Node checks and 22 Chromium suites. [Pine before](docs/low-branches/be
 
 ## 159 · Hold the ground floors
 
-On `codex/creek-relay`, choose Creek on the Relay screen for Bridge → Mill Floor → Dry Wash → Farm Floor. This session choice survives a rematch or side swap. Classic remains the default on a fresh load. The two routes share record, scoring and team settings. The briefing numbers the new sites. Bots, previews and rings follow the creek down 2.4 m. Upstairs players can overlook a fight without scoring from a different floor.
+In [#167](https://github.com/jvanschaack/dustline/pull/167), choose Creek on the Relay screen for Bridge → Mill Floor → Dry Wash → Farm Floor. This session choice survives a rematch or side swap. Classic remains the default on a fresh load. The two routes share record, scoring and team settings. The briefing numbers the new sites. Bots, previews and rings follow the creek down 2.4 m. Upstairs players can overlook a fight without scoring from a different floor.
 
 Surveyed routes before choosing the four-site loop. The longest center-to-center path measured 40.9 m against 86.8 m from Windmill to Silos. All 152 isolated bot approaches worked, with one northeast spawn taking 19.1 seconds to reach the farmhouse. Both full squads settled independently and all 19 bot posts are distinct at each site.
 
 Pilot comparison on the prototype, before the canopy update, used Regular in daylight, 45 Hz, both starts. In 24 paired 2v2s, empty time per complete rotation after the opener averaged 6.90 s on Classic and 5.69 s on Creek. Pilot wins fell from 10 to 5. In ten paired 6v6s a team missed the zone in 5/24 and 12/23 such rotations respectively. Shorter paths can still favor the home side indoors. Rejected a spawn preference in a separate 48-pair run. It reduced distance but widened the north advantage at the mill. Three control scores varied when replay order changed. These are directional results. [#30](https://github.com/jvanschaack/dustline/issues/30) still needs human play.
 
 Passed 27 Node checks and 29 Chromium suites. [Selector](docs/creek-relay/choice.jpg) · [Briefing](docs/creek-relay/brief.jpg) · [Scripted crossing](docs/creek-relay/rotation.webm) · [Upper floor](docs/creek-relay/above.jpg) · [Farm](docs/creek-relay/farm.jpg)
+
+## 160 · Separate the red dot from red paint
+
+In [#168](https://github.com/jvanschaack/dustline/pull/168), a round emitter and dark rim stand out against the barn and sky. A lighter lens tint preserves detail in the lane. The chamfered hood, fasteners and amber marks share one mesh across weapons and the armory. No changes to aim, recoil, zoom, iron sights or scopes.
+
+The rim disappeared on a pale backdrop at 480 × 300 in an early version. The final dot scales up on small render buffers. It covers more of a distant target there. Checked red, cream and dark backgrounds at four sizes down to 192 × 180 rendered pixels across all four reflex primaries. In a staged 1152 × 648 Rift view the hands pass went from 23 draws and 936 triangles to 22 and 1,336 while aiming. Worst sight error was below 0.12 pixel in 1,741 poses at 960 × 540.
+
+Passed 27 Node checks and 27 Chromium suites. [Before](docs/reflex/before.jpg) · [After](docs/reflex/after.jpg) · [Barn paint](docs/reflex/red.jpg) · [Dusk](docs/reflex/dusk.jpg) · [Hip](docs/reflex/hip.jpg)
+
+## 161 · Hear a strike pass overhead
+
+In [#169](https://github.com/jvanschaack/dustline/pull/169), a synthesized flyby follows the middle jet. Pitch drops as the formation passes. Walls reduce the sound. A single optional Jets caption gives its bearing even when muted. The sound uses the moving plane and gives no team or target location. Only the nearest two formations play at once.
+
+In a staged seven-second offline mix, RMS went from 0.0407 to 0.0423 and peak from 0.780 to 0.768. One shared 96 kB buffer took about 4 ms to synthesize in a local sample. Subsequent updates took about 2.4 ms total over 208 frames. Heard a downmix and checked stereo channels numerically. Live headphone balance remains unverified. Passed 27 Node checks and 20 Chromium suites including overlap, caption side, listener changes, replay, pause and cleanup. [Before](docs/strike-audio/before.mp3) · [With jets](docs/strike-audio/mix.mp3) · [Isolated pass](docs/strike-audio/solo.mp3) · [Caption](docs/strike-audio/caption.jpg)
+
+### Design review
+
+Creek gives the mill and farmhouse a reason to fight indoors and makes the approach shorter, but one side can miss a whole rotation. Keep Classic as the default and show players where each match turned before tuning spawns. Keep a shared record while we compare the routes. The compact score strip, clearer tree cover and brighter sight picture help in the same crossing without another control. The M map still prints building names directly under indoor rings, obscuring marks at small sizes. Clear those while giving players a way to react to visible flashbangs using their existing aim controls. Watch short startup costs as more procedural sounds arrive.
+
+## 162 · Review a Relay match by rotation
+
+In [#170](https://github.com/jvanschaack/dustline/pull/170), Zone report switches the final roster to hold times for Blue, Red and you. It shows who scored first and how long it took both teams to occupy the ring together. A dash can mean the sides scored in separate visits. Repeated sites get separate rows. A shortened last rotation shows its duration. Rematch clears the report and no history is saved.
+
+Two scripted 6v6 matches at 45 Hz with the player idle ended 21–90 on Classic and 0–90 on Creek. Per-zone time, team and player totals agreed with each match clock and the existing counters. Neither match had simultaneous occupation, even in Mill Yard where each team scored over 16 seconds. For [#30](https://github.com/jvanschaack/dustline/issues/30), check both teams' time as well as the first contest before drawing conclusions about access. These samples cannot establish balance.
+
+Passed 27 Node checks and 26 Chromium suites including keyboard, narrow windows, timeout, split ticks and repeated rotations. [Roster](docs/zone-report/before.jpg) · [Report](docs/zone-report/after.jpg) · [Compact](docs/zone-report/short.jpg) · [Creek](docs/zone-report/creek.jpg)
+
+## 163 · Turn away from the burst
+
+In [#171](https://github.com/jvanschaack/dustline/pull/171), flash exposure depends on where each soldier looks at detonation. A direct view at 7 m lasted 2.34 s in a staged test, a sideways view 1.55 s and a turn away 0.51 s. A weaker second burst cannot shorten an existing one. A blue FLASH cue appears on a visible threat in the last 0.85 s outside Hardcore. Lethal warnings take priority. A projectile crossing a scope can be visible for only a few frames.
+
+Five bridge lobs from 10–24 m crossed the sight and burst behind a stationary player. Turning immediately would have increased exposure from 0.72–0.76 s to 3.25–3.46 s. Dropped directional advice. Rejected a shorter lob after 92 paired scripted throws with flash availability forced. It raised self-flashes from 14 to 31 and Hardcore friendly incidents from 4 to 14.
+
+Passed 27 Node checks and the full set of 116 Chromium suites. [Warning](docs/turn-flash/warning.jpg) · [Compact](docs/turn-flash/compact.jpg) · [Scripted dark flash comparison](docs/turn-flash/compare.webm) · [Recovery](docs/turn-flash/recovery.jpg)
+
+## 164 · Find the next zone on a small map
+
+In [#172](https://github.com/jvanschaack/dustline/pull/172), the M map moves landmark names clear of active and upcoming rings. Squad dots used to cover the letters of FARM and MILL on Creek. A dashed key now matches the next zone on large maps. Without space for the side panel, the map puts the next name beside the active timer during rotation warnings.
+
+Checked the painted name boxes against both objectives in 126 route, warning and size combinations. A separate geometry sweep found no overlap between landmark labels with rotation warnings from 220 to 790 map pixels. Passed 27 Node checks and 24 Chromium suites. [Before](docs/relay-map/before.jpg) · [After](docs/relay-map/after.jpg) · [Small before](docs/relay-map/old.jpg) · [Small after](docs/relay-map/small.jpg)
+
+## 165 · Find the farmhouse from the creek
+
+On `codex/farm-front`, horizontal whitewashed boards wrap the farmhouse walls and gables. Dark green shutters distinguish it from the depot even at dusk. The barn already has crossed doors and a distinct roof. Kept its silhouette. The shutters use one original procedural 128 × 192 texture with louvers, panels and weathered edges.
+
+Ten matched Chrome views at 1088 × 612 added at most one draw, 76 triangles and one texture. Reused existing planes. The world seed and checksums for 889 solids and 184 glass panes matched. Tested all 38 shutter leaves for orientation, spacing and clear glass, and checked rendered boards across split wall sections. Passed 27 Node checks and 22 Chromium suites. [Before](docs/farm-front/before.jpg) · [After](docs/farm-front/after.jpg) · [Dusk](docs/farm-front/dusk.jpg) · [Detail](docs/farm-front/near.jpg)
