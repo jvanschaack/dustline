@@ -2316,17 +2316,17 @@ function reload(a,manual=false){
  }
  if(a===me)a.aiming=false;
  a.reloadTime=reloadSeconds(i,a.kit,a.ammo[i]);a.reload=now+a.reloadTime;a.loadStart=now;
- if(a===me)a.cueStep=0;else sound(445,.1,.24,a.p,.6)
+ a.cueStep=0
 }
 function refill(a){
  let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;
- if(a===me)weaponCue('ready');else sound(710,.095,.24,a.p,.5);
+ weaponCue('ready',a);
  if(i===4){
  if(a===me&&a.shellTap){a.shellTap=false;tap=true;return}
  let start=a.loadStart;reload(a);a.loadStart=start
  }
 }
-function cancelReload(a){if(a===me)stopWeaponCues();a.reload=0;a.reloadQueued=a.shellTap=false}
+function cancelReload(a){stopWeaponCues(a);a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
 function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
 function coneSize(a,raise=ads){let i=a.weapon;return W[i].spread*(i===4?1-raise*.26:1-raise*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
@@ -2348,7 +2348,7 @@ function soldierHit(o,ray,b){
 function fire(a){
  let i=a.weapon,w=W[i],player=a===me;
  if(weaponReadyAt(a)>now+shotEpsilon||a.run>now||a.mantle||a.dead)return;
- if(a.reload){if(i!==4||!a.ammo[i])return;a.reload=0;if(player)stopWeaponCues()}
+ if(a.reload){if(i!==4||!a.ammo[i])return;a.reload=0;stopWeaponCues(a)}
  if(!a.ammo[i]){
  if(player&&!a.reserve[i]&&!a.dryClick){weaponCue('dry');a.dryClick=true}
  reload(a);return
@@ -3095,7 +3095,7 @@ function sound(freq,length,gain,pos=null,rough=0){
  let osc=audio.createOscillator();osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(22,freq*(1-.74*rough)),t+length*.73);osc.connect(volume);osc.start();osc.stop(t+length);
  if(rough){let n=audio.createBufferSource(),f=audio.createBiquadFilter();n.buffer=noise;f.type='lowpass';f.frequency.value=freq*rough*19;n.connect(f).connect(volume);n.start(t);n.stop(t+length)}
 }
-// Local mechanical cues. Each pulse gives delay, resonance, decay and level.
+// Mechanical cues. Each pulse gives delay, resonance, decay and level.
 // Layer short bands of seeded noise with a damped metal ring, then reuse the clip.
 const cueParts={
  release:[[0,1230,.009,.28],[.019,560,.018,.27],[.048,305,.024,.12]],
@@ -3108,7 +3108,7 @@ const cueParts={
  dry:[[0,1390,.007,.29],[.011,680,.01,.23],[.027,2320,.007,.095]],
  swap:[[0,265,.032,.19],[.039,410,.032,.13],[.095,630,.016,.24]]
 };
-const cueClips=new Map(),cueSources=new Set();
+const cueClips=new Map(),cueSources=new Set(),fieldCues=new Map();
 function weaponClip(kind){
  if(cueClips.has(kind))return cueClips.get(kind);
  let parts=cueParts[kind],rate=audio.sampleRate,white=noise.getChannelData(0);
@@ -3126,22 +3126,55 @@ function weaponClip(kind){
  }
  cueClips.set(kind,clip);return clip
 }
-function stopWeaponCues(){
+function stopWeaponCues(a){
+ if(!a||a===me){
  for(let s of cueSources)s.stop();
  cueSources.clear()
+ }
+ for(let [s,cue] of fieldCues)if(!a||cue.actor===a){s.stop();fieldCues.delete(s)}
 }
-function weaponCue(kind){
- if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!me||me.dead||killcamActive()||cueSources.size>=4)return;
+function weaponCue(kind,a=me){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!a||a.dead||killcamActive())return;
+ let local=a===me,level=.7,pan=0,hz=9500;
+ if(!local){
+ let listener=watch||me;
+ if(a!==listener){
+ let ear=eye(listener),ray=a.p.clone().sub(ear);ray.y+=a.h*.7;
+ let range=ray.length();
+ if(range>=17)return;
+ let blocked=range>.3&&trace(ear,ray.normalize(),range-.12).obj;
+ level=(blocked?.14*clamp((9-range)/4,0,1):.55*clamp((17-range)/8,0,1))/(1+range*.23);
+ if(!level)return;
+ let bearing=angle(listener.p,a.p)-listener.yaw;
+ pan=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,a.p));
+ hz=blocked?480:7400+4600*Math.min(0,Math.cos(bearing))
+ }
+ // Keep nearby cues in a separate budget from the player's.
+ if(fieldCues.size>=6){
+ let drop,lowest=level;
+ for(let [s,cue] of fieldCues)if(cue.level<lowest){drop=s;lowest=cue.level}
+ if(!drop)return;
+ drop.stop();fieldCues.delete(drop)
+ }
+ }else if(cueSources.size>=4)return;
  let s=audio.createBufferSource();
  s.buffer=weaponClip(kind);
- s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][me.weapon]+.016*Math.sin(now*47);
- s.connect(master);cueSources.add(s);s.onended=()=>cueSources.delete(s);s.start()
+ s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][a.weapon]+.016*Math.sin(now*47+a.id);
+ if(local){s.connect(master);cueSources.add(s)}
+ else{
+ let tone=audio.createBiquadFilter(),stereo=audio.createStereoPanner(),gain=audio.createGain();
+ tone.frequency.value=hz;tone.Q.value=-3;
+ stereo.pan.value=pan;gain.gain.value=level;
+ s.connect(tone).connect(stereo).connect(gain).connect(master);
+ fieldCues.set(s,{actor:a,level})
+ }
+ s.onended=()=>(local?cueSources:fieldCues).delete(s);s.start()
 }
 // Advance only with the simulation. No delayed cues can fire after an interruption.
 const magCues=[[.18,'release'],[.595,'slide'],[.78,'seat']],shellCues=[[.28,'shell']];
 function reloadAudio(a){
  let steps=a.weapon===4?shellCues:magCues,progress=1-(a.reload-now)/a.reloadTime;
- while(a.cueStep<steps.length&&progress>=steps[a.cueStep][0])weaponCue(steps[a.cueStep++][1])
+ while(a.cueStep<steps.length&&progress>=steps[a.cueStep][0])weaponCue(steps[a.cueStep++][1],a)
 }
 // One cached mono report per barrel. A short crack leads a falling thump,
 // mechanical clack and scattered outdoor reflections.
@@ -6694,7 +6727,7 @@ function tick(){
  // Keep gravity active through a knockdown, including the round recap.
  // Never run walking, combat or pickups for a falling casualty.
  for(let a of units)if(a.dead&&!a.grounded)verticalStep(a,a.h);
- if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
+ if(paused&&(impactSources.size||cueSources.size||fieldCues.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
@@ -6705,10 +6738,10 @@ function tick(){
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reloadQueued&&weaponReadyAt(a)<=now+.32)reload(a);
  if(a.reload&&now>=a.reload)refill(a);
- if(a.cycle&&now>=a.cycle){a.cycle=0;if(a===me)weaponCue(a.weapon===4?'pump':'bolt');else sound(402,.14,.23,a.p,.66)}
+ if(a.cycle&&now>=a.cycle){a.cycle=0;weaponCue(a.weapon===4?'pump':'bolt',a)}
  if(a===me){control();interact(me);if(Math.max(Math.abs(a.p.x),Math.abs(a.p.z))>60.5||a.p.y< -4){if(!a.out)a.out=now+C.out;if(now>=a.out)damage(a,null,200,'Boundary')}else a.out=0;
  if(a.hp<28&&!opt.hc&&now>ring){sound(67,.3,.52);ring=now+.64}}
- else bot(a)
+ else{bot(a);if(a.reload)reloadAudio(a)}
  }
  // A single tick may cross both deadlines. Let valid holds complete first,
  // regardless of roster order. canRescue rejects starts that are too late.
