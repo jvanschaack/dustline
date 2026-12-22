@@ -1426,10 +1426,18 @@ Passed 28 Node checks and 137 Chromium suites. Tested all four items, cooked sel
 
 ## 186 · Get clear of a frag on low health
 
-On `codex/frag-cover`, guards at 50 HP or below check a longer escape. They prefer to stay on the point and in smoke. A recent impact can interrupt a crate capture unless 0.7 seconds or less remains. The bot uses its own hold progress and a normal reaction delay. It cannot read a fuse. Fighting, reviving and EMP duties retain priority.
+In [#195](https://github.com/jvanschaack/dustline/pull/195), guards at 50 HP or below check a longer escape. They prefer to stay on the point and in smoke. A recent impact can interrupt a crate capture unless 0.7 seconds or less remains. The bot uses its own hold progress and a normal reaction delay. It cannot read a fuse. Fighting, reviving and EMP duties retain priority.
 
 [Before](docs/frag-cover/before.jpg) · [After](docs/frag-cover/after.jpg) · [Paired Chrome clip](docs/frag-cover/dash.webm). In this staged Hardcore Relay example, the thrower moves out of sight after release. The camera shows the same guard going an extra 0.82 m, surviving with about one HP and returning to its post. No smoke or follow-up shots in the clip.
 
 The separate smoke comparison used a passive thrower, six offsets and 45, 60, 90 and 144 Hz on the bridge. Hardcore guards without a crate survived 20/24 attacks, up from 4/24. None left the ring during the dash. Three briefly exposed themselves. An early version saved all 24 but exposed 20 and let 12 leave the ring. Classic guards starting a crate capture 0.7 seconds after release survived 24/24, up from 8/24. Technicians starting on release took all 24 crates under each health rule. All 12 winning defuses completed. These trials measure timing and blast exposure without gunfire.
 
 Passed 28 Node checks and 34 Chromium suites including early and nearly complete holds, blocked paths, cooked frags and defuse timing.
+
+## 187 · Stop a slide from starting after sprint release
+
+On `codex/slide-entry`, a forward slide requires the previous movement step to be a sprint and the player still holding W and Shift. Tapping C or left Ctrl after letting go, braking or starting to aim will crouch. The Rift’s 160 ms sprint-to-fire delay used to outlast the Flicker’s 85 ms delay and wrongly count as sprinting. Firing delays remain unchanged.
+
+[At the rail](docs/slide-entry/start.jpg) · [Before](docs/slide-entry/before.jpg) · [After](docs/slide-entry/after.jpg) · [Paired Chrome clip at half speed](docs/slide-entry/brake.webm). After 0.6 seconds sprinting and 0.1 seconds walking, tap crouch and hold S for 0.55 seconds. From that tap at 60 Hz, the Rift previously carried the player 4.63 m forward. Now they retreat 1.27 m, matching the Flicker. These are scripted inputs without active enemies.
+
+Passed 28 Node checks and 29 Chromium suites. Checked both crouch keys at 30, 45, 60 and 120 Hz, including stopping between updates, genuine tactical slides, queued prone exits, tap firing, pause, death and new spawns.
