@@ -1,8 +1,8 @@
 # Dustline
 
-**A single-player first-person shooter that runs offline in your browser.** Cross the bridge under cover of smoke, take an upstairs window or follow the dry creek bed behind enemy lines. Four match modes and three 30-second drills share one map, Mill Creek.
+**A single-player first-person shooter that runs offline in your browser.** Cross the bridge under cover of smoke, take an upstairs window or follow the dry creek bed behind enemy lines. Explore Mill Creek at your own pace, play four match modes against bots or try three 30-second drills.
 
-[**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#steel-drill) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
+[**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#free-roam) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
 ![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/lamp-shadows/bridge.jpg)
 
@@ -12,10 +12,10 @@
 
 1. Right-click [**Dustline.html**](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as** and open the saved file in Chrome or another desktop browser with WebGL. The game runs offline from this one file (about 1.1 MB). If your browser displays the source, [download the project ZIP](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract it and open **Dustline.html**.
 2. Leave **Team Deathmatch** selected for a 6v6 match. For a quieter start, choose **Recruit**, two allied bots and three enemy bots.
-3. Click [**Deploy**](docs/entry/after.jpg) or press **Enter**. In the briefing, choose **Start match**. Move with **WASD**, look with the mouse, hold the right button to aim and fire with the left.
+3. Click [**Deploy**](docs/free-roam/deploy.jpg) or press **Enter**. In the briefing, choose **Start match**. Move with **WASD**, look with the mouse, hold the right button to aim and fire with the left.
 4. Press **Esc** to pause. If you lose the horizon, press **Home** during play. If the free mouse bar is visible, press **P** to try mouse capture or hold **X** while moving the pointer back to the center.
 
-**Practice first.** In [Steel and Swing](#steel-drill), shoot fixed or moving plates from one spot. In [Creek run](#creek-run), sprint between firing rings. From Deploy, press **Tab** twice and **Enter** to start Steel. You can also press **H** in the lobby for controls.
+**Practice first.** Choose [Free roam](#free-roam) to learn the map and practice throws without a timer. In [Steel and Swing](#steel-drill), shoot fixed or moving plates from one spot. In [Creek run](#creek-run), sprint between firing rings. From Deploy, press **Tab** twice and **Enter** to start Steel. You can also press **H** in the lobby for controls.
 
 **Updating an older copy?** [Export your profile](#move-your-profile-between-copies) before switching files or browsers. Your settings, classes and best scores can travel with you.
 
@@ -25,7 +25,7 @@ Use the arrows on **Play** to change modes. Set 0–9 allied bots and 1–10 ene
 
 On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score. In a [short window](docs/small-field/after.jpg), health and ammo share a row so you can see [grenade warnings](docs/small-field/frag.jpg) and [pickup prompts](docs/small-field/swap.jpg) around the sight.
 
-![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/mill-creek-guide/lobby.jpg)
+![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/free-roam/lobby.jpg)
 
 Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for [truck headlights](docs/lamp-shadows/dusk.jpg), the lit [depot entrance](docs/dusk/depot.jpg) and the [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
@@ -305,6 +305,20 @@ A throw can break a window. Flashbangs affect you and exposed enemies. In Hardco
 
 - **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak. When you hear [jets passing overhead](docs/strike-audio/mix.mp3), move under cover before the bombs land. The [Jets caption](docs/strike-audio/caption.jpg) follows the sound of the formation. It doesn’t mark the impact point.
 - **Shoot down a gunship.** Fire from cover while it engages a teammate. Aim at the cabin or tail. Bullets pass between the spinning blades. Look for [dark engine smoke](docs/exhaust/after.jpg) as damage builds. Outside Hardcore, a hit briefly shows [remaining hull](docs/counter/hull.jpg) while you keep it in sight. The [finishing shot](docs/counter/down.jpg) earns 100 personal points and leaves team kills and streaks unchanged. [Watch a scripted Rampart burst](docs/exhaust/burst.webm).
+
+## Free roam
+
+Choose **Free roam** at the bottom of the lobby. Press **Esc**, then **H** to see the [controls](docs/free-roam/controls.jpg). You start [23 metres from the bridge target](docs/free-roam/start.jpg). Take a walk, practice a slide or line up a throw. You have unlimited reserves, no bots, no timer and no damage. Flashbangs still blind you and smoke still blocks the view.
+
+1. Hold **M** and point at a place you want to hit. Use the wheel to pick an upper floor or the space under a bridge. Tap **T** to [set the target](docs/free-roam/pin.jpg). Release **M**.
+2. Hold **G** or **Q**, [check the bounce](docs/free-roam/aim.jpg) and release. Wait for the grenade to go off before throwing another or moving the target.
+3. Open the map again. Blue marks the path and burst. The gold ring marks your target. The distance includes height and ignores walls, so a close throw can still land behind cover. Beat your closest throw or set a different target to start over.
+
+![Free roam map showing a frag burst half a metre from a target just west of the main bridge](docs/free-roam/map.jpg)
+
+[Watch a bank off the farmhouse shutter](docs/free-roam/bank.webm) · [See the landing spot from the bank](docs/free-roam/burst.jpg).
+
+To try another loadout on the same stretch of road, pause and equip it in **Create-a-Class**. Resume to get the new kit. You can also start Free roam directly from the lobby class editor. That tests the class on screen and returns you to the editor without changing the equipped slot. Free roam keeps no permanent records.
 
 ## Creek run
 
