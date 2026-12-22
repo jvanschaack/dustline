@@ -804,8 +804,14 @@ Rendered review caught a map covering the guide because it inherited the fullscr
 
 ## 107 · Rain on Mill Creek
 
-On `codex/creek-rain`, the fifth weather option adds slanted drops, wet asphalt and small ripples. Cover cuts off falling rain and changes its stereo sound, including in replay. Reduced motion halves the streak count and stops the ripples. Sight ranges and gunship altitude follow Overcast. Rain uses profile version 3 only when selected. Switching to another condition before export keeps the previous format.
+In [#114](https://github.com/jvanschaack/dustline/pull/114), the fifth weather option adds slanted drops, wet asphalt and small ripples. Cover cuts off falling rain and changes its stereo sound, including in replay. Reduced motion halves the streak count and stops the ripples. Sight ranges and gunship altitude follow Overcast. Rain uses profile version 3 only when selected. Switching to another condition before export keeps the previous format.
 
 In a fixed 20-player view at 960 × 540 without shadows, the rain pass cost one draw and 6,400 triangles. Across 28 warmed Chrome redraws per condition on an RX 7900 XTX, medians including pixel readback were 1.60 ms in Overcast and 1.65 ms in Rain. These timings exclude simulation. Passed 27 Node checks and 15 Chromium suites covering shelter, audio, visibility, cleanup, transfers, drills and scope rendering. An offline Chrome session deployed into Relay in Rain, sprinted, opened the map, fired, reloaded and threw a flashbang with no external requests. The map left aim unchanged. Physical mouse feel still needs player feedback.
 
 [Overcast](docs/rain/overcast.jpg) · [Rain](docs/rain/bridge.jpg) · [Wet road](docs/rain/puddles.jpg) · [Scripted walk](docs/rain/door.webm) · [Stereo sample](docs/rain/cover.mp3)
+
+## 108 · Read the last part of a scoped shot
+
+On `codex/settle`, four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
+
+In 10,000 simulated Lodestar attempts per condition at 50 m, a shot immediately after the first scoped frame at 144 Hz hit a centered head 44.49% of the time. Waiting until 380 ms hit 100%. At 30 Hz that first response already landed after 380 ms. The cue explains the timing difference. The fully raised view matched the previous capture. Passed 27 Node tests and 12 Chromium suites, including 20–240 Hz and 2,160 sight projections. [Before](docs/settle/before.jpg) · [Settling](docs/settle/after.jpg) · [640 × 360](docs/settle/small.jpg)
