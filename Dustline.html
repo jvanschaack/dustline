@@ -3866,7 +3866,7 @@ function lockedLook(dx,dy,time){
  turn(dx,clamp(dy,-limit,limit))
 }
 // Horizontal edge turning lets a free cursor turn all the way around.
-// Pitch is always direct, including the first movement away from an edge.
+// Vertical movement never repeats at an edge.
 let edgeX=0,returnX=0;
 function resetCursor(){
  cursorPoint=null;edgeX=returnX=lastDX=lastDY=0;lastMouseAt=-Infinity
@@ -3881,11 +3881,23 @@ function freeLook(){
  me.yaw+=edgeX*rate*3.9;
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
 }
+// A tall window or high sensitivity can exhaust pitch well before the edge.
+// Map both ends of each stroke through the same curve so reversing it also
+// reverses the turn. Keep ordinary aiming near the starting point unchanged.
+function pitchTravel(y,origin,k){
+ let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
+ let room=(1.51+Math.sign(d)*origin.pitch)/k;
+ if(span<=room||room*k<.3)return d;
+ let direct=Math.min(.5/k,room*.5);
+ if(Math.abs(d)<=direct)return d;
+ return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
+}
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now(),dx=old?x-old.x:0,dy=old?y-old.y:0;
- cursorPoint={x,y};
- if(keys.KeyX||!old){edgeX=returnX=0;return}
+ const old=cursorPoint,t=performance.now();
+ if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
+ cursorPoint={x,y,origin};
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -3894,6 +3906,8 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
+ // Re-entering the window while already near a stop must not create a dead zone.
+ if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{
