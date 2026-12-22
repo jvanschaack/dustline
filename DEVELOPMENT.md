@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Check soldier movement in live play and replays. Measure navigation cost at full team size and improve the lower creek route.
+1. Check the 4× optic during a shot. Measure navigation cost at full team size and improve the lower creek route.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -676,10 +676,16 @@ Across 96 seeded Cyber rounds, overlaps fell from 25 of 259 revives to 1 of 299.
 
 ## 90 · Under the bridges
 
-On `codex/creek-passage`, both visible openings blocked movement. Walkers now use the true bank and stand on the deck only within step height. The slopes behind the abutments are closed to prevent trapped objectives. Both teams can route through striped entrances under either bridge. A 12 m crossing previously sent bots 30.8 m around the bank. Local rallies, dropped cases and revives stay on the chosen floor. Map orders on the bridge still target the road.
+In [#97](https://github.com/jvanschaack/dustline/pull/97), both visible openings blocked movement. Walkers now use the true bank and stand on the deck only within step height. The slopes behind the abutments are closed to prevent trapped objectives. Both teams can route through striped entrances under either bridge. A 12 m crossing previously sent bots 30.8 m around the bank. Local rallies, dropped cases and revives stay on the chosen floor. Map orders on the bridge still target the road.
 
 Passed 27 Node and 17 browser tests, including 36 traversals, 246 path endpoints, four EMP pickups and four rescues. Review found a prone jump could contest Relay from below. Bridge scoring now requires deck height and repeated jumps at 30, 45, 60 and 144 Hz earned zero time. A crate beside the west entrance also made the nearest grid point fall on the deck. A lower approach now keeps the case reachable. Rechecked 12 browser tests, recovered all 14 difficult drops and 387 of 387 additional seeded placements. [Matched run before and after](docs/passage/compare.webm) · [Old entrance](docs/passage/before.jpg) · [New entrance](docs/passage/entry.jpg) · [Relay](docs/passage/relay.jpg) · [Cyber](docs/passage/emp.jpg)
 
 ### Design review
 
 The dry creek gives players a second route through the same fight. Keeping the objective on top preserves the choice between holding the exposed deck and taking a covered flank. Keep the striped entrances and floor-specific instructions. The next pass should check how the added routes affect full-team performance. Monitor the timing of bot arrivals and leave team balance to player feedback.
+
+## 91 · Soldier movement
+
+On `codex/soldier-stride`, boots plant during a step and knees flex as the body moves over them. Stride follows travel direction, even while aiming sideways. Gear rides with the torso, and killcams interpolate recorded movement. [Compare the old and new gait](docs/stride/compare.webm) or inspect the [walk](docs/stride/walk.jpg), [run](docs/stride/run.jpg) and [crouch](docs/stride/crouch.jpg).
+
+All 27 Node and 12 focused Chromium suites passed, including replays, lighting, melee, optics and bridge travel. On a flat track, the maximum measured slide over 1,031 consecutive planted contacts was 0.083 mm or less. Both feet still use one floor height on slopes. With 19 soldiers visible, the rig uses 12 batches instead of 10 for the same 24,624 triangles.
