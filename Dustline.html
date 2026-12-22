@@ -545,7 +545,7 @@ function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{..
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 const side=t=>(t? -1:1)*(opt.mode&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function spawn(a){
- a.kit=kit(a);let s=side(a.team),best=-1e6;
+ a.kit=kit(a);a.post=null;a.withdraw=null;let s=side(a.team),best=-1e6;
  for(let i=-4;i<=4;i++)for(let j of [52,56]){
  let p=V(12*i-2.8*s,0,s*j),value=rand()*8-(a===me&&round===1&&a.deaths===0?Math.abs(i)*10:0);
  for(let b of units)if(a!==b&&!b.dead){let l=dist(p,b.p);if(l<3)value-=200;if(a.team!==b.team&&l<62)value-=(65-l)*(visible(p.clone().add(V(0,1.6,0)),eye(b))?4:.55)}
@@ -711,7 +711,7 @@ function damage(b,a,n,weapon,head=false){
  if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
- b.dead=now;b.hp=0;b.deaths++;b.action=null;b.down=!!opt.mode;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=!!opt.mode;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
  if(emp?.carrier===b){emp.carrier=null;emp.p=b.p.clone();announce('EMP dropped')}
  if(a&&a.team!==b.team){
  a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
@@ -1028,7 +1028,7 @@ function interact(a){
  return true
 }
 function newRound(){
- rally=null;nextCall=0;
+ rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode?'warm':'live';ends=now+(opt.mode?C.warm:C.time);uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
  for(let a of units)a.dead=now;
@@ -1080,6 +1080,44 @@ function roundLogic(){
 let pathBudget=1;
 const rallyDuration=14,atRally=(a,p)=>a.p.distanceTo(p)<1.2;
 let rally=null,nextCall=0;
+// Creek-facing upper windows in the farmhouse, depot, mill and barn.
+const windowsByTeam=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
+let nextPost=[0,0];
+function assignPost(team){
+ if(now<nextPost[team])return;
+ nextPost[team]=now+3;
+ let squad=units.filter(a=>a.team===team&&!a.dead);
+ if(squad.length<3||squad.some(a=>a.post))return;
+ let best=Infinity,guard,point;
+ for(let a of squad){
+ if(a===me||![0,2,3].includes(a.weapon)||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
+ if(!a.grounded||a.p.y>.5||a.p.z*side(team)<28)continue;
+ for(let p of windowsByTeam[team]){
+ let cost=dist(a.p,p)-(a.weapon===3?8:0);
+ if(cost<best){best=cost;guard=a;point=p}
+ }
+ }
+ if(!guard)return;
+ guard.post={point,start:now,until:now+18,holding:false};
+ guard.path=[];guard.nextPath=0;nextPost[team]=now+28
+}
+function holdPost(a){
+ if(!a.post&&!a.withdraw)return false;
+ let interrupted=rally?.goals.has(a)||a.target&&dist(a.p,a.target.p)<11;
+ if(a.withdraw&&(interrupted||now>=a.withdraw.until||a.p.y<.5)){a.withdraw=null;a.path=[];a.nextPath=0}
+ let post=a.post;
+ if(!post)return false;
+ if(now>=post.until||a.lastHit>=post.start||interrupted||a.weapon===5||post.holding&&a.p.distanceTo(post.point)>1.2){
+ // Break sight with the creek so ongoing long-range fire cannot pin the guard here.
+ let floor=upperFloor(a.p);
+ if(floor&&!interrupted)a.withdraw={point:floor.foot,until:now+5};
+ a.post=null;a.path=[];a.nextPath=0;return false
+ }
+ if(!post.holding&&a.p.distanceTo(post.point)<.55){
+ post.holding=true;post.until=now+10;a.path=[]
+ }
+ return post.holding
+}
 function releaseOrder(a){
  a.path=[];a.nextPath=0;
  rally.goals.delete(a)
@@ -1127,6 +1165,7 @@ function updateRally(){
 }
 function orders(a){
  let s=side(a.team),p=a.p;
+ if(a.withdraw)return a.withdraw.point;
  if(a.cover&&a.hide>now)return a.cover;
  if(emp){
  let friend=units.filter(b=>b.down&&b.team===a.team&&now-b.dead<C.bleed-2).sort((b,c)=>dist(p,b.p)-dist(p,c.p))[0];
@@ -1140,6 +1179,7 @@ function orders(a){
  a.checkpoint=true;return emp.p
  }
  if(rally?.goals.has(a))return rally.goals.get(a);
+ if(a.post)return a.post.point;
  let pack=packages.find(b=>!b.taken&&dist(p,b.p)<15);if(pack)return pack.p;
  if(a.memory&&now<a.forget)return a.memory;
  if(!a.checkpoint){let g=V(a.flank,0,s*13);if(dist(p,g)>6&&Math.abs(p.z)>18)return g;a.checkpoint=true}
@@ -1167,22 +1207,25 @@ function bot(a){
  let b=a.target;if(b?.dead)a.target=b=null;
  if(interact(a)){movement(a,V(),0);return}
  if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
- let v=V(),speed=0,retreat=a.hide>now;
+ let v=V(),speed=0,posted=holdPost(a),retreat=a.hide>now||a.withdraw;
  if(b&&!retreat&&a.blind<now){
  let l=dist(a.p,b.p),yaw=angle(a.p,b.p),err=wrap(yaw-a.yaw);
  a.yaw+=clamp(err,-dt*6,dt*6);a.pitch=Math.atan2(b.p.y+b.h*.66-eye(a).y,l);a.scoped=true;
+ if(posted)a.stance=0;
+ else{
  let strafe=Math.sin(now*2.5+a.id),range=[17,10,20,33,6,12][a.weapon];
  v=dir(a.yaw+pi/2).multiplyScalar(strafe).addScaledVector(dir(a.yaw),clamp((l-range)/7,-.4,1)).normalize();
  speed=1.4+opt.diff*.5;a.stance=+(a.reload>now||Math.cos(now*2+a.id)>.8);
+ }
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
- if(a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
+ if(!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
  let vv=dir(yaw).multiplyScalar(l/1.42);vv.y=9.45;launch(a,a.lethal?a.kit.l:2+a.kit.t,vv);a.grenTime=now+15;a.ready=now+.46
  }else{fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}}
  }
  }else{
  a.scoped=false;a.stance=0;a.pitch*=.88;
  let g=orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
- if(holding){
+ if(posted||holding){
  a.path=[];a.yaw+=clamp(wrap((side(a.team)>0?0:pi)-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
@@ -1653,6 +1696,7 @@ function tick(){
  updateRally();
  if(!me.dead&&!targetingActive()&&!captured())freeLook();else resetCursor();
  if(phase==='live'&&!finished){
+ if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){
  if(a.dead){if(opt.mode){if(now-a.dead>C.bleed)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
