@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Stop air support renewing itself after death, then improve aircraft silhouettes and feedback.
+1. Give transports, gunships and strike flights distinct silhouettes and align bombs with the map target.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -276,10 +276,16 @@ In [PR #41](https://github.com/jvanschaack/dustline/pull/41), friendly drops sig
 
 ## 36 · Grass distance
 
-On `codex/grass-distance`, distant tufts shrink into the field before leaving the instance buffers. Zoom restores detail and replays follow the recorded camera. At one default spawn, 3,154 of 6,650 tufts remained. The source transforms cost 416 KiB. [Road before](docs/grass/grassoldlane.jpg) · [After](docs/grass/grassnewlane.jpg) · [Scope](docs/grass/grassnewscope.jpg).
+In [PR #42](https://github.com/jvanschaack/dustline/pull/42), distant tufts shrink into the field before leaving the instance buffers. Zoom restores detail and replays follow the recorded camera. At one default spawn, 3,154 of 6,650 tufts remained. The source transforms cost 416 KiB. [Road before](docs/grass/grassoldlane.jpg) · [After](docs/grass/grassnewlane.jpg) · [Scope](docs/grass/grassnewscope.jpg).
 
 At 960×540 in 20-player Chromium SwiftShader, median render plus readback over seven warmed samples fell from 132.9 to 120.8 ms at spawn, 109.6 to 98.6 on the road, 139.6 to 123.2 north and 136.5 to 119.4 west. Scope was effectively unchanged. Native GPU results are unknown. At maximum FOV, scoped movement can still recopy the full field (~0.073 ms CPU per refresh). Independent five-view comparisons against uncropped buffers with the same fade matched exactly. The integrated 1080×608 scope capture matched main. All 25 Node and 24 browser suites passed.
 
 ### Design review after cycle 36
 
 Low-ammo decisions, supply retrieval and readable EMP stations support the same fight for ground without extra controls. The biggest threat to that loop is a gunship renewing itself while its owner is idle. Fix reward attribution before expanding support. Keep the improved visibility and avoid adding more markers until testing shows a specific need. Human balance questions remain open.
+
+## 37 · Air support and kill credit
+
+On `codex/support-rewards`, gunships and strikes still give points, assists and team kills without earning more support. Grenades cannot advance a later life’s streak. Attacking with a knife or throwing equipment ends protection. Duplicate UAVs wait until coverage ends, and bots can use other awards in the meantime. [Armory before](docs/support/armold.jpg) · [Rule in the armory](docs/support/armnew.jpg).
+
+A ship follows exposed targets, skips protected opponents and rotates away from recent targets. A destroyed ship cannot fire again. In five 61 s scripted runs with one forced hostile gunship and an idle human slot, shortening patrols from 60 to 20 s and waiting 1.65 s after a kill reduced ship kills from 31/41/50/34/77 to 7/5/10/7/11, respectively (TDM 6v6, TDM 10v10, HC TDM 6v6, Relay 6v6, HC Relay 10v10). Deaths to that ship in the idle slot fell from 40 to 8 total. This is a provisional balance choice pending human play. A separate ten-match bot sample had no wasted UAV overlap after the guard. 25 Node and 25 Chromium suites passed. Independent probes included real strike flights and simultaneous self-kills in both roster orders.
