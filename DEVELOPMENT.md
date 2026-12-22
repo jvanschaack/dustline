@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve blast readability and road approaches. Give players a way to move classes and records between offline copies.
+1. Check crowded re-entry, movement audio and grenade counterplay, including bot throws in tight spaces.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -624,6 +624,12 @@ Six matched blasts kept the same random sequence. Four draws hold up to 56 insta
 
 ## 82 · Portable profiles
 
-On `codex/offline-profile`, players can move their kits, streak choices, match setup, preferences and five records between standalone files. The lobby previews the incoming class and counts improvements. Cancel has focus. Applying retains the better score in each category. The version 1 JSON file is limited to 16 KiB. Older slider values round to the nearest visible step. Preset weapons stay fixed. Both copies need an export or import button.
+In [#89](https://github.com/jvanschaack/dustline/pull/89), players can move their kits, streak choices, match setup, preferences and five records between standalone files. The lobby previews the incoming class and counts improvements. Cancel has focus. Applying retains the better score in each category. The version 1 JSON file is limited to 16 KiB. Older slider values round to the nearest visible step. Preset weapons stay fixed. Both copies need an export or import button.
 
 Two isolated Chromium contexts exchanged a real download without network requests. Cancel, stale reads, malformed files, blocked storage, menu focus and small windows passed along with 27 Node checks and eight browser tests. [Settings](docs/profile/settings.jpg) · [640×360 confirmation](docs/profile/preview.jpg) · [Result](docs/profile/success.jpg)
+
+## 83 · Crossing the creek
+
+On `codex/creek-roads`, worn lines run onto the two concrete decks. The west road bends a metre toward the bridge. Diagonal bars warn of the drop near the station. A 512×2048 canvas adds one texture, reusing the asphalt grain and original concrete. Six views kept their original draw counts (70–86), map seed and all 902 colliders. Review from below caught lane paint on the underside. The shader now applies paint to top faces only.
+
+27 Node checks and all 56 browser tests passed before the underside correction. Rechecked 27 Node and ten browser tests including both undersides, all six approaches, scope and lighting. The README opens with a new scripted Chrome capture. [Before](docs/roads/before.jpg) · [West](docs/roads/west.jpg) · [Center](docs/roads/center.jpg) · [East](docs/roads/east.jpg) · [Dusk](docs/roads/dusk.jpg) · [Underneath](docs/roads/under.jpg)
