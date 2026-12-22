@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Make thrown equipment and selected classes identifiable during play. Try a new weather condition that favors the low crossing.
+1. Explore how a fallen soldier’s equipment can offer a one-time field choice. Preserve existing ammo collection and life-local inventory.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1119,6 +1119,20 @@ An idle guard can react to a nearby frag or glass, and a player can see a throw 
 
 ## 152 · Recognize a class before spawning
 
-On `codex/kit-recall`, two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
+In [#160](https://github.com/jvanschaack/dustline/pull/160), two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
 
 Passed 27 Node checks and 16 Chromium suites. Tested real bracket inputs, identical primaries with different gear, the built-in scope, long names, a replay and ten sizes from 320 × 300 through 1920 × 1080. No text overlaps in 13 measured scenes. [Suppressed](docs/kit-recall/quiet.jpg) · [Supply](docs/kit-recall/supply.jpg) · [Countdown](docs/kit-recall/respawn.jpg) · [Narrow before](docs/kit-recall/before.jpg) · [Narrow after](docs/kit-recall/replay.jpg)
+
+## 153 · Tell a smoke canister from a frag
+
+In [#161](https://github.com/jvanschaack/dustline/pull/161), the flashbang and smoke canister keep their blue and orange bands after release. The frag keeps a rounded body and collar. Three original shared meshes tumble in flight and tip onto the ground. The striped charge keeps its own model.
+
+Flight, bounce, fuse and final positions matched the earlier shapes. One draw per projectile, 144–160 triangles each instead of 36. For 18 mixed throws that meant 2,784 triangles instead of 648, no additional textures. Startup geometry IDs used 12 extra random values. Per-launch random counts matched. Passed 27 Node checks and 18 Chromium suites. [Before](docs/field-equipment/before.jpg) · [After](docs/field-equipment/after.jpg) · [Dusk](docs/field-equipment/dusk.jpg) · [Staged comparison](docs/field-equipment/compare.webm)
+
+## 154 · Take the creek at dawn
+
+On `codex/creek-fog`, a sixth condition puts a cold fog layer below warm morning light. Drop from the bank and the fog thickens along the line of sight. At creek level the fog cuts bot sight to 17.8 m between standing soldiers or 10.8 m when both are prone. It can also stop the flash from a low grenade. Bridge-level shots keep longer sight lines. Weather selection persists. Only exporting Creek fog requires profile version 6. Older formats remain readable.
+
+A staged descent ended with three visible opponents by day and one within bot sight in fog. Five rendered depth samples matched expected brightness within one gray level. Underpasses, diagonal sight in both directions, a 13 m floor flash, close contact, the bridge, weather cycling, invalid profiles and older conditions passed. Updated Rain and Dust storm navigation for the new step. Passed 27 Node checks and 108 Chromium suites.
+
+On Chrome with a Radeon RX 7900 XTX, Dusk and Creek fog each took a median 2.2 ms for a frozen 1024 × 576 scene with 20 players. Four blocks of 18 timed frames per condition, each with pixel readback. Both used 125 draws, 103,434 triangles, 28 textures and 53 geometries. Compiled programs grew from 28 to 44 on the first switch, then stayed at 44. This excludes gameplay and shader warmup. [Bank](docs/creek-fog/bank.jpg) · [Day](docs/creek-fog/day.jpg) · [Creek](docs/creek-fog/creek.jpg) · [Staged descent](docs/creek-fog/compare.webm)

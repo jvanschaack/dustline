@@ -12,6 +12,7 @@ async function run(){
     await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     await page.getByRole('button',{name:'Previous conditions, current Day'}).click();
+    await page.getByRole('button',{name:'Previous conditions, current Creek fog'}).click();
     await page.getByRole('button',{name:'Previous conditions, current Rain'}).click();
     await page.reload();
     assert.equal(await page.getByRole('button',{name:'Next conditions, current Dust storm'}).count(),1);
@@ -69,7 +70,7 @@ async function run(){
       loop(last+100);loop(last+200);
       check(uniforms.travel.value===t,'paused gust moved');
       quit();
-      for(let i of [4,0,1,2,3]){
+      for(let i of [4,5,0,1,2,3]){
         step('weather',1);loop(last);
         if(i===3)check(field===dustField&&field.visible,'reallocated dust');
         else check(!field.visible&&!atmosphere.dust.value&&scene.fog.density===skies[i].fog,'weather state leaked')
