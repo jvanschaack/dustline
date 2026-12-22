@@ -4,7 +4,7 @@
 
 [**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#steel-drill) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
-![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/mill-creek-guide/dusk.jpg)
+![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/lamp-shadows/bridge.jpg)
 
 *Relay at dusk, staged in-game with the HUD hidden. Red means the enemy is scoring. Get inside the ring to stop their clock.*
 
@@ -27,7 +27,7 @@ On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/mill-creek-guide/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for [truck headlights](docs/lamp-shadows/dusk.jpg), the lit [depot entrance](docs/dusk/depot.jpg) and the [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
 
@@ -58,9 +58,11 @@ In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) 
 
 ![Flint and Echo covering a yellow and black EMP case five metres ahead on the bridge with Hardcore off](docs/mill-creek-guide/cyber.jpg)
 
+**Choose where to meet.** In Cyber Attack, switch [EMP](docs/wash-case/lobby.jpg) from **Bridge** to **Dry Wash**. Follow the [gold square](docs/wash-case/brief.jpg) west of the center bridge, down between the [farmhouse](docs/wash-case/farm.jpg) and [flour mill](docs/wash-case/mill.jpg). The case sits beside the striped barrier on the creek floor. Hold **M** during setup to [check its position](docs/wash-case/setup.jpg). The choice lasts through side switches and rematches. A new browser session starts on Bridge.
+
 When you hold **F** at a site, the [handheld remote](docs/controller/compare.webm) fills with [amber bars while planting](docs/controller/plant.jpg) or [blue bars while defusing](docs/controller/defuse.jpg). Aiming and firing put it away. Keep holding **F** and stay within reach to finish.
 
-- **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
+- **Secure the case.** Follow the gold marker. Hold **F** as you approach the EMP. You can [sprint through the pickup](docs/running-pickup/compare.webm) if you stay within two metres and in reach for 0.18 seconds. Look for [PLANT](docs/running-pickup/after.jpg) and take the case to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
@@ -319,6 +321,8 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 ![Lodestar at the firing line with the active swinging plate highlighted in gold at 23 metres](docs/mill-creek-guide/swing.jpg)
 
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
+
+Press **Esc**, then **H** for [controls for the current drill](docs/drill-controls/steel.jpg). In all three drills, holding **T** restarts a timed attempt. In [Creek run](docs/drill-controls/retry.jpg), the guide adds movement keys and shows the optional sidestep on eligible retries.
 
 Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
 

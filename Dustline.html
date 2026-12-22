@@ -445,6 +445,10 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-height:340px){
  .briefing{padding-block:6px}
+ .briefing .grid{grid-template-columns:1fr 1fr}
+ .briefing .help{min-height:20px}
+ .briefing .rules{padding-block:3px;margin-bottom:4px}
+ .briefing p{margin-bottom:4px}
  .briefing h2{margin:5px 0;font-size:26px}
  .briefButtons{margin-top:6px}
 }
@@ -2119,8 +2123,12 @@ function weatherMaterial(mat,effect=false){
  fog=creekFog(mat.blending===T.AdditiveBlending);
  shader.fragmentShader=mistShader+'\n'+shader.fragmentShader
  }
- if(!effect&&(opt.weather===1||opt.weather===4||opt.weather===5)&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
+ if(!effect&&mat.isMeshStandardMaterial&&!mat.transparent){
+ // Three reuses a material's uniform table across cached programs.
+ // Keep the sampler available even for daytime and non-instanced
+ // variants or switching back can bind the shadow map as lamp light.
  shader.uniforms.lampPlan={value:duskLight};
+ if(shader.instancing&&(opt.weather===1||opt.weather===4||opt.weather===5))
  shader.fragmentShader='uniform sampler2D lampPlan;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightSpill)
  }
  shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
@@ -5633,7 +5641,9 @@ function interact(a,assigned){
  if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
  }
  let f=a.action;
- if(name!=='Handoff'&&dist(a.p,f.from)>1.5){a.action=null;return false}
+ // A sprint can cover more than 1.5 m during the short pickup. Both case
+ // transfers still require a clear reach to the target on every tick.
+ if(name!=='Handoff'&&name!=='Take EMP'&&dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
@@ -5678,7 +5688,13 @@ function interact(a,assigned){
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
 const classicSites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
-const creekSites=[classicSites[0],['Mill Floor',-19,-24],['Dry Wash',-22,0],['Farm Floor',-20,22]];
+const dryWash=['Dry Wash',-22,0];
+const creekSites=[classicSites[0],['Mill Floor',-19,-24],dryWash,['Farm Floor',-20,22]];
+let washCase=false;
+function caseStart(){
+ let [,x,z]=washCase?dryWash:classicSites[0];
+ return V(x,ground(x,z),z)
+}
 let creekRoute=false,relaySites=classicSites;
 const relayRadius=5.5,relayCycle=40;
 let relay=null;
@@ -5842,7 +5858,7 @@ function newRound(){
  let station=terminals[i];station.position.copy(p);station.rotation.y=p.z>0?pi:0;dynamic.add(station)
  }
  let o=empCase.clone(),beacon=mesh(o,'lamp',-.267,.711,0,.066,.066,.066,ball);
- emp={carrier:null,p:V(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
+ emp={carrier:null,p:caseStart(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
  emp.opening=roundStats.map(k=>me[k]);
  dynamic.add(o,emp.light);updateCase()
  }
@@ -7207,6 +7223,13 @@ function settings(){
  toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+
  toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+'</div>'+primary('Done','menu(0)')+'</section>'
 }
+function cyberMenu(){
+ let spot=washCase?dryWash[0]:'Bridge',other=washCase?'Bridge':dryWash[0];
+ let choice=playing?'<b>Start · '+spot+'</b>':
+ '<button type="button" aria-label="EMP location, current '+spot+'. Switch to '+other+'" onclick="washCase=!washCase;menu(0)">'+
+ 'EMP <b>'+spot+'</b>'+icon('right')+'</button>';
+ return '<span class="relayChoice">'+choice+'<span>Detonate or eliminate.<br>Win '+C.wins+' rounds.</span></span>'
+}
 function relayMenu(){
  let route=creekRoute?'Creek':'Classic',other=creekRoute?'Classic':'Creek';
  let choice=playing?'<b>'+route+' route</b>':
@@ -7243,7 +7266,7 @@ function menu(p=0,edit){
  $('foot').textContent=changed?'PRIMARY  /  '+W[me.kit.w].name.toUpperCase()+'    •    NEXT  /  '+classes[shown].toUpperCase():
  (testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?cyberMenu():'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
  if(p===1)inspectWeapon($('preview'));
  else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
@@ -7313,9 +7336,16 @@ function briefingMap(canvas){
  }else{
  let [,x,z]=classicSites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
  }
- }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
+ }
+ let markerX=cyber?caseStart().x:0;
+ if(cyber){rect(markerX,0,6,6,'#1a2226');rect(markerX,0,4,4,gold)}
+ if(cyber&&washCase){
+ tag(markerX,-10,'EMP',gold);
+ rect(markerX,-4.5,.6,2.5,gold)
+ }else{
  tag(26,0,['BRIDGE','EMP',creekRoute?'BRIDGE':'FIRST ZONE','BRIDGE'][opt.mode],gold);
- rect(8,0,7,.6,gold);
+ rect(8,0,7,.6,gold)
+ }
  if(!opt.mode)tag(-40,0,'WEST',gold);
  if(opt.mode===3){
  for(let s of [-1,1]){
@@ -7328,6 +7358,7 @@ function briefing(){
  let title=['Team Deathmatch','Cyber Attack','Relay','Salvage'][opt.mode];
  let objective=[
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
+ washCase?'Hold F to take the EMP in the dry wash west of center, plant at the red site or revive an ally. Win '+C.wins+' rounds.':
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
  creekRoute?'Start on the bridge. The ring moves every '+relayCycle+' seconds. Hold it without enemies for '+relayLimit+' seconds to win. Only ground floors count inside.':
  'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
@@ -7339,7 +7370,7 @@ function briefing(){
  overlay.setAttribute('aria-label',title+' briefing');
  overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
  '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
- '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.',washCase?'The EMP starts in the dry wash west of the center bridge. Defend south and attack north.':'The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
  '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
  briefingMap(overlay.querySelector('canvas'));
  overlay.querySelector('.primary').focus()
@@ -7355,11 +7386,29 @@ function help(deploying){
  $('overlay').hidden=false;
  if(deploying)briefing();else showControls(false)
 }
+function drillControls(){
+ let list=[['Mouse','Look'],['Right click',opt.toggleAim?'Toggle aim':'Hold to aim'],['Left click','Fire'],['R','Reload'],['1 / 2 / Wheel','Swap weapons']];
+ if(scoped(me))list.push(['Hold Shift','Steady scope']);
+ if(drill.run){
+ list.push(['W A S D','Move'],['W + Shift','Sprint'],['W + Shift ×2','Tactical sprint'],['Space','Jump / mantle'],['C / Left Ctrl','Crouch or sprint slide'],['Z','Prone']);
+ if(drill.pace)list.push(['A / D','Strafe on plate two (optional)'])
+ }else if(!drill.shots)list.push(['M',drill.moving?'Switch to fixed plates':'Switch to swinging plates']);
+ list.push(['Hold T',drill.shots?'Restart this drill':'Retry after the first shot'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse'],['Esc','Pause']);
+ return list
+}
 function showControls(deploying){
- $('overlay').setAttribute('aria-label','Controls');
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ let title='Mill Creek',intro='',list;
+ if(drill){
+ title=drill.run?'Creek run':drill.moving?'Swing drill':'Steel drill';
+ intro='<p>'+(drill.run?'Hit two gold plates from inside each ring. Sprint to the next ring.':
+ 'Fire from a fixed position. Hit the gold plate for 100 points or its center for 150.')+'</p>';
+ list=drillControls()
+ }else{
+ list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
  list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
- $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ }
+ $('overlay').setAttribute('aria-label',drill?title+' controls':'Controls');
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; '+title+'</div><h2>Controls</h2>'+intro+'<div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
@@ -7406,7 +7455,7 @@ function enterMatch(practice=false,opening=1,testSlot){
 }
 function releaseCase(){
  if(emp)emp.takeFrom=null;
- if(me?.action?.name==='Handoff')me.action=null
+ if(me?.action?.name==='Handoff'||me?.action?.name==='Take EMP')me.action=null
 }
 function resetKeys(){
  releaseCase();
@@ -7856,6 +7905,7 @@ function fieldLandmarks(scale){
  name('SILOS',39,-28);name('STATION',44,27);name('WINDMILL',-36,38);
  name('DRY CREEK',20,0,'#ead1a3')
  }
+ if(emp&&phase==='warm')name('EMP',emp.p.x,-Math.max(8,12/scale),gold);
  if(emp)for(let i of [0,1]){
  let p=sites[i],color=i?red:blue;
  circle(0,p.z*scale,2.9*scale,color,2);
