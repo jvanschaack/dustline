@@ -2304,14 +2304,25 @@ function moveRelay(){
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
  r.next=V(nx,0,nz);r.scouts=[];
- // Spread arrivals across clear ground inside the perimeter.
+ // Reserve a separate spot for each of the 19 possible bots, skipping blocked or repeated cells.
  r.spots=[];
- for(let i=0;i<20;i++){
+ for(let i=0;i<60&&r.spots.length<19;i++){
  let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
- if(grid[node(u,v)]&&ground(u,v)===0&&!r.spots.some(p=>p.x===u&&p.z===v))r.spots.push(V(u,0,v))
+ let p=V(u,0,v);
+ if(grid[node(u,v)]&&ground(u,v)===0&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
  }
  for(let a of units){a.path=[];a.nextPath=0}
  if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
+}
+// Near the point, plan around teammates who have settled on the approach.
+// Only mask their cells on a local copy of the ground grid.
+function relayRoute(a,g){
+ if(a.p.y>0||a.p.distanceTo(relay.p)>12)return route(a.p,g);
+ let free;
+ for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&inZone(u)){
+ free??=grid.slice();free[node(u.p.x,u.p.z)]=0
+ }
+ return free?floorRoute(a.p,g,free):route(a.p,g)
 }
 function relayLogic(){
  let r=relay,end=Math.min(now,ends);
@@ -2743,18 +2754,22 @@ function bot(a){
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
- if(posted||holding||guard||covering||protecting||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
+ let toZone=relay?.spots.includes(g);
+ a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
+ if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
- if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
+ if(pathBudget&&now>a.nextPath){a.path=toZone?relayRoute(a,g):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
  let dest=a.path.at(-1)||g;v=dest.clone().sub(a.p);v.y=0;
  if(v.length()>.2){v.normalize();speed=botSpeed(a);
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
- v.addScaledVector(dir(a.yaw+pi/2),headingToPost?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
- if(headingToPost)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
+ let crowded=headingToPost||toZone;
+ v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
+ if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
  }
