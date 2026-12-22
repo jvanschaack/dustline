@@ -236,6 +236,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 **Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
 
+**Help a teammate.** Get within 1.65 m, aim at the [charge on their gear](docs/charge-rescue/after.jpg) and tap **E**. You shove it straight ahead. Look for open space beyond them. A wall or bridge rail can keep the blast close. [Watch a scripted rescue at half speed](docs/charge-rescue/shove.webm).
+
 ### Squad tactics and resupply
 
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
