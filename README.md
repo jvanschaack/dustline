@@ -138,7 +138,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
-| E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
+| E | Tap to remove a charge on you or aim at a teammate’s charge and tap to shove it away. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
@@ -239,6 +239,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 **Dislodge defenders.** A stationary bot can hear a frag settle and [step away from the blast](docs/frag-escape/compare.webm). On Relay they try to keep a foot in the zone. An opponent in a firefight or defusing the EMP stays focused on that task. A cooked frag gives defenders less time to react.
 
 **Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
+
+**Help a teammate.** Get within 1.65 m, aim at the [charge on their gear](docs/charge-rescue/after.jpg) and tap **E**. You shove it straight ahead. Look for open space beyond them. A wall or bridge rail can keep the blast close. [Watch a scripted rescue at half speed](docs/charge-rescue/shove.webm).
 
 ### Squad tactics and resupply
 

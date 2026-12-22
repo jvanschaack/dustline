@@ -4564,7 +4564,7 @@ function offeredPrimary(){
  let dot=p.clone().sub(o).normalize().dot(ray);
  if(dot>alignment&&visible(o,p)){best=f;alignment=dot}
  }
- if(best&&!interaction(me)&&!attachedCharge()&&!grenadeThreat(!!opt.hc))return best
+ if(best&&!interaction(me)&&!attachedCharge()&&!grenadeThreat(!!opt.hc)&&!allyCharge())return best
 }
 function takePrimary(){
  // Recheck on the key press. An ally can collect the ammo between frames.
@@ -4612,7 +4612,7 @@ function canReturn(g){
  g.p.y>=me.p.y-.45&&g.p.y<=me.p.y+me.h&&dist(me.p,g.p)<=1.65
 }
 function canStrip(g){
- return g.host===me&&g.end>now&&!throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now
+ return g.host?.team===me.team&&g.end>now&&!throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now
 }
 // Free a hand instantly before trying to pick up a second explosive.
 function attachedCharge(){
@@ -4620,22 +4620,48 @@ function attachedCharge(){
  for(let g of grenades)if(g.host===me&&g.end>now&&(!first||first.end>g.end))first=g;
  return first
 }
+// A helper needs to see and reach the charge itself. The arm hit volume
+// can overlap the model slightly, but never reach through the carrier.
+function allyCharge(){
+ if(!grenades.length||me.blind>now||me.ready>now||mouse[0]||tap||me.runTap||me.shellTap)return;
+ // Don't advertise a charge outside a narrowing field of view during ADS.
+ let best,alignment=scopeVisible()?.999:Math.max(.94,Math.cos(camera.fov*pi/360*Math.min(1,camera.aspect)*.9));
+ for(let g of grenades){
+ let b=g.host;
+ if(!b||b===me||b.dead||b.deaths!==g.hostLife||b.mantle||
+ !canStrip(g)||me.p.distanceToSquared(b.p)>1.65**2)continue;
+ let o=eye(me),d=g.p.clone().sub(o),l=d.length(),dot=look(me).dot(d.normalize());
+ if(l>2.1||dot<=alignment||!visible(o,g.p)||paneBetween(o,d,l))continue;
+ if(units.some(u=>u!==me&&!u.dead&&soldierHit(o,d,u)?.t<l-(u===b?.18:0)))continue;
+ best=g;alignment=dot
+ }
+ return best
+}
+function explosiveAction(){
+ if(!grenades.length||paused||tab||me.dead||phase!=='live'||targetingActive())return;
+ return attachedCharge()||grenadeThreat(true)||allyCharge()
+}
 function handleExplosive(){
- let g=attachedCharge()||grenadeThreat(true);
- if(g?.host===me&&!canStrip(g))return;
- if(!g)return;
- if(g.host===me){
+ let g=explosiveAction();
+ if(!g||g.host&&!canStrip(g))return;
+ if(g.host){
  // A short shove, not a second full throw. Preserve the original fuse
  // and ownership, and never transfer the charge to another soldier.
  me.aiming=false;cancelReload(me);
+ let carrier=g.host;
  g.host=null;g.stuck=false;g.shed=true;g.last=now;
- g.p.copy(me.p);g.p.y+=me.h*.64;
+ if(carrier===me){g.p.copy(me.p);g.p.y+=me.h*.64}
+ else{
+ // Push from the point of contact. Nearby cover and the original clock
+ // still matter, even when both soldiers are in arm's reach.
+ me.safe=0;popup('CHARGE LOOSE')
+ }
  // Carry forward speed, but a quick turn must not cancel the shove.
  let forward=dir(me.yaw);
  g.v.copy(forward).multiplyScalar(13+Math.max(0,me.travel.dot(forward)));
  // Lift a low release enough to keep the half-second arc on level ground.
- g.v.y=1.8+(C.height[0]-me.h)*1.25;
- g.o.visible=false;g.warned=false;
+ g.v.y=1.8+(carrier===me?(C.height[0]-me.h)*1.25:2*Math.max(0,1.15-(g.p.y-carrier.p.y)));
+ g.o.visible=carrier!==me;g.warned=false;
  me.ready=Math.max(me.ready,now+.22);gun.userData.thrown=now;
  sound(432,.14,.25,me.p,.8);return
  }
@@ -5440,7 +5466,10 @@ function canTakeCase(b){
  let o=eye(me),d=b.p.clone().add(V(0,b.h*.72,0)).sub(o),l=d.length();
  d.normalize();
  if(look(me).dot(d)<=.8||trace(o,d,l).obj)return false;
- return !panes.some(p=>{
+ return !paneBetween(o,d,l)
+}
+function paneBetween(o,d,l){
+ return panes.some(p=>{
  let {min,max}=p.box;
  return !p.broken&&slab(o,d,min.x,min.y,min.z,max.x,max.y,max.z)<l
  })
@@ -7218,7 +7247,7 @@ function help(deploying){
 function showControls(deploying){
  $('overlay').setAttribute('aria-label','Controls');
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Return frag / rip off charge'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -8468,9 +8497,10 @@ function hudDraw(){
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  let danger=threat&&!hc&&!targetingActive()&&!tab;
  // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
- let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
- let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
- let flash=!hc&&!threat&&!stuck&&!a.dead&&phase==='live'&&!tab&&!targetingActive()&&a.blind<=now&&flashInView(x,y,scoping);
+ let use=explosiveAction();
+ let stuck=use?.host===a&&use;
+ let nearby=hc&&!use?.host?null:use;
+ let flash=!hc&&!threat&&!nearby&&!a.dead&&phase==='live'&&!tab&&!targetingActive()&&a.blind<=now&&flashInView(x,y,scoping);
  let rise=strip&&(danger||flash||relay?.warned||relay?.winIn)?14:0;
  if(rise)recent=[];
  let offer=!nearby&&offeredPrimary(),tightOffer=offer&&w<640&&h<560;
@@ -8544,10 +8574,11 @@ function hudDraw(){
  }
  if(nearby){
  paint(x-88,y+33,176,28,ink);
- let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):'[E]  THROW BACK';
- if(hc&&hint!=='STUCK')hint='STUCK   '+hint;
+ let helping=nearby.host&&!stuck;
+ let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):helping?'[E]  REMOVE CHARGE':'[E]  THROW BACK';
+ if(hc&&stuck&&hint!=='STUCK')hint='STUCK   '+hint;
  if(!hc)hint+='   '+(nearby.end-now).toFixed(1)+'s';
- label(hint,x,y+47,15,nearby.end-now<=1?red:gold);
+ label(hint,x,y+47,15,hc&&helping?blue:nearby.end-now<=1?red:gold,'center','Arial Narrow',164);
  if(throwing?.i===0)weaponHint(a,x,y+80)
  }else if(offer){
  let k=offer.primary,{names,id}=attachmentView(k);
