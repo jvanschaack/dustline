@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. The semi-automatic trigger can retain a click just before the next shot is ready. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Test Medic revives and Technician supply captures in Hardcore and regular matches. Retest physical mouse feel.
+1. Check depot landmarks, first-person rescues and smoke in killcams. Retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1325,8 +1325,38 @@ The next priority is class choice. Medic only accelerates regeneration, which Ha
 
 ## 176 · Rescue a squadmate a second sooner
 
-On `codex/medic-revive`, Medic cuts a Cyber revive from four seconds to three. The helper's current kit sets the time. Squad assignments, smoke decisions, the incoming helper indicator and debrief use the new timing. The class editor explains which benefit applies. Hardcore still disables regeneration. The editor and respawn preview mark Medic inactive in the other three Hardcore modes.
+In [#185](https://github.com/jvanschaack/dustline/pull/185), Medic cuts a Cyber revive from four seconds to three. The helper's current kit sets the time. Squad assignments, smoke decisions, the incoming helper indicator and debrief use the new timing. The class editor explains which benefit applies. Hardcore still disables regeneration. The editor and respawn preview mark Medic inactive in the other three Hardcore modes.
 
 One second into the hold, [Flint's timer](docs/medic-revive/after.jpg) shows two seconds left, down from [three](docs/medic-revive/before.jpg). [Echo helping the player](docs/medic-revive/spectator.jpg) uses the same clock. Passed 27 Node checks and 25 Chromium suites. Checked a finish exactly at bleed-out, an impossible late start, switching helpers, class edits during a hold, [640 × 360 class selection](docs/medic-revive/class.jpg), health, rewards and squad cover. The shots use staged rescues. The effect on match balance remains unmeasured.
 
 A separate review found that releasing and pressing F between simulation ticks can preserve progress at a crate. Test that input sequence across all holds with the upcoming Technician update.
+
+## 177 · Open a supply crate under fire
+
+In [#186](https://github.com/jvanschaack/dustline/pull/186), Technician opens a crate in 1.92 seconds instead of three. Its existing plant and defuse modifier also drives the countdown, Salvage hints and bot choices between supplies and a radio. Crates still give one bonus streak, full reserves to the opener and up to a magazine per weapon to nearby teammates. The class menu names the benefits for the selected mode.
+
+An independent review found that F up and down between ticks let a player keep progress. Reproduced at a crate. Key release now ends any hold immediately. Dispatching both events between ticks resets capture, revive, plant, defuse and pickup with either perk. The isolated round suite initially missed the new timing helper. Keeping it alongside the defuse function lets the harness exercise the same code. A two-second window works for Technician. A tie with the fuse loses.
+
+Passed 28 Node checks and 45 Chromium suites, including 16 combinations of mode, kit and human or bot opener. Reviewed [the class menu](docs/technician-drops/class.jpg) and staged [before](docs/technician-drops/before.jpg) and [after](docs/technician-drops/after.jpg) holds 1.02 seconds in. [Replay both holds](docs/technician-drops/compare.webm) with the new timing on the right.
+
+### Medic follow-up
+
+Compared the builds from #184 and #185 in 128 complete 6v6 bot matches, 32 pairs per ruleset at 45 Hz on Regular with alternating starting ends. All 1,181 rounds finished. In normal Cyber the average successful revives per round rose from 1.64 to 1.92 and average active round length rose from 24.27 to 24.54 seconds. In Hardcore the corresponding changes were 2.19 to 2.20 and 19.42 to 19.46 seconds. No player was revived more than three times in a round. Removing the player from a six-allies setup for the simulation left blue with one Medic and red with two. This differs from the default five allies and six opponents, which have one Medic bot each. Avoid drawing conclusions about side balance.
+
+## 178 · Identify the depot from either road
+
+In [#187](https://github.com/jvanschaack/dustline/pull/187), a faded yellow freight stripe sits between the entrance lamps and upper windows. All four faces share a 1024 × 64 canvas texture. Hand-built glyphs, a packing crate stencil and a separate deterministic wear pattern leave the simulation seed unchanged. The paint has no collision, sight or shadow geometry.
+
+[Doorway before](docs/depot-sign/before.jpg) · [After](docs/depot-sign/after.jpg) · [From the creek](docs/depot-sign/creek.jpg) · [At dusk](docs/depot-sign/dusk.jpg). Matched scripted views including a 6v6 firefight used a positioned, invulnerable player. The band adds one draw and up to eight triangles when visible, zero when culled. Passed 28 Node checks and 17 Chromium suites, including rays across all four facades, clear doorways and windows, scenery budgets, weather and offline play. This leaves the depot pressure question in [#19](https://github.com/jvanschaack/dustline/issues/19) open for human players.
+
+## 179 · See the dressing pouch during a rescue
+
+On `codex/rescue-hand`, an idle support hand lifts a dressing pouch as you hold F. The motion follows the active revive. Aiming, firing, reloading and switching to EMP work take over immediately. Reduced motion keeps the pouch still. The cue reuses the throwing arm, adds one rigid pouch mesh and leaves health, combat and hold rules alone.
+
+[Before](docs/rescue-hand/before.jpg) · [After](docs/rescue-hand/after.jpg) · [480 × 320](docs/rescue-hand/short.jpg) · [Three-second Medic revive](docs/rescue-hand/medic.webm). Inspected a [Medic at work](docs/rescue-hand/medic.jpg) in the integrated game in Chrome. The staged rescue uses a stationary player and a downed teammate. Passed 28 Node checks and 25 Chromium suites including hold timing at both lengths, scope, combat, interruption, fresh holds, changing to the EMP, narrow screens and round reset.
+
+### Design review
+
+The perks now affect decisions under fire. Choosing a quicker revive can save a teammate near bleed-out and a shorter supply hold leaves more time to reach a radio. Both reuse F. The class menu needs to make it clear when a perk has no benefit. In Hardcore outside Cyber, Medic still has none. Avoid adding passive bonuses until players report how often they run into that choice.
+
+The four large buildings are easier to tell apart. The depot stripe helps when the compass is crowded, though it does not answer the sight-line question in #19. Shift attention to what players see after they go down. Smoke currently vanishes from the killcam, making it harder to judge when a lane opened. Try a chance to use a remaining smoke grenade while waiting for a rescue. It must cost a real charge and preserve the risk of obstructing your own team.
