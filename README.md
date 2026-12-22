@@ -172,6 +172,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement.
 
+[Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
+
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
 
 [Listen to footsteps in stereo](docs/steps/after.mp3). The clip starts with a sprint, repeats it with Soft step, then moves from behind a wall into a doorway before a jump and landing. Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.

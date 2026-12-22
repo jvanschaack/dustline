@@ -1851,21 +1851,25 @@ const uniforms=[0,1].map(team=>{
  b(dye,0,-.197,0,.244,.391,.309,bevel);
  b(vest,0,-.208,0,.262,.052,.332,bevel)
  });
- let rifle=rigidPart(b=>{
+ function weapon(b,loading){
  // Two bent sleeves reach the grip and the handguard. Both follow barrel elevation.
  b(dye,.301,-.124,-.126,.166,.148,.345,cube,-.56);
  b(dye,.206,-.179,-.331,.155,.135,.265,cube,.47,.89);
+ if(!loading){
  b(dye,-.293,-.132,-.145,.153,.144,.343,cube,-.53);
  b(dye,-.114,-.178,-.421,.144,.131,.462,cube,.37,-.74);
- b(vest,.169,-.151,-.359,.157,.146,.064,cube,.47,.89);
  b(vest,.014,-.132,-.56,.147,.144,.078,cube,.37,-.74);
- for(let z of [-.43,-.613])b(belt,.101,-.101,z,.144,.124,.142,bevel);
+ b(belt,.101,-.101,-.613,.144,.124,.142,bevel);
+ b(black,.133,-.109,-.496,.092,.174,.124,cube,.16)
+ }
+ b(vest,.169,-.151,-.359,.157,.146,.064,cube,.47,.89);
+ b(belt,.101,-.101,-.43,.144,.124,.142,bevel);
  b(belt,.133,0,-.371,.118,.134,.56);
  b(vest,.133,.004,-.675,.094,.109,.26);
- b(black,.133,-.109,-.496,.092,.174,.124,cube,.16);
  b(black,.133,0,-.874,.047,.214,.047,bevel,pi/2);
  b(black,.133,.092,-.375,.065,.072,.128)
- });
+ }
+ let rifle=rigidPart(weapon),open=rigidPart(b=>weapon(b,true));
  let upper=rigidPart(b=>{
  b(dye,0,0,-.15,.17,.17,.35,bevel,pi/2);
  b(vest,0,0,-.3,.17,.16,.105,bevel,pi/2)
@@ -1875,7 +1879,12 @@ const uniforms=[0,1].map(team=>{
  b(vest,0,0,-.25,.15,.15,.065,bevel,pi/2);
  b(belt,0,0,-.327,.14,.16,.16,bevel,pi/2)
  });
- return {body,leg,rifle,upper,forearm}
+ return {body,leg,rifle,open,upper,forearm}
+});
+const fieldMag=rigidPart(b=>{
+ b(0x161c21,0,0,0,.092,.174,.124,cube,.16);
+ b(0x7a888e,0,-.084,-.014,.099,.02,.13,cube,.16);
+ b(0x44535e,0,.057,.009,.094,.023,.126,cube,.16)
 });
 const fieldKnife=rigidPart(b=>{
  b(0x17212a,0,0,-.33,.073,.074,.25,bevel,pi/2);
@@ -1899,6 +1908,7 @@ function soldier(a){
  a.hips.add(leg);leg.add(knee);knee.add(foot);return leg
  });
  let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
+ a.fieldMag=fieldMag.children[0].clone();gun.add(a.fieldMag);
  a.fists=[-1,1].map(side=>{
  let arm=kit.upper.clone(),elbow=kit.forearm.clone();
  arm.position.set(.31*side,1.31,0);elbow.position.z=-.3;
@@ -1973,18 +1983,53 @@ function animateLegs(a,p,fall){
  leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll)
  }
 }
+// Use the knife rig's free arm while the magazine is out. Solve in torso
+// space so the glove travels with the receiver even in a low stance.
+function fieldReload(a,p,time,pitch){
+ let gun=a.rifle,part=gun.children[0],kit=uniforms[a.team],magazine=a.fieldMag;
+ let loading=!p.dead&&p.reload>time&&p.reloadTime>0&&gun.visible;
+ part.geometry=(loading?kit.open:kit.rifle).children[0].geometry;
+ magazine.visible=loading&&p.weapon!==4;
+ a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
+ gun.position.set(0,1.36,0);
+ if(!loading){gun.rotation.set(pitch,0,0);return}
+ let smooth=T.MathUtils.smoothstep,t=clamp(1-(p.reload-time)/p.reloadTime,0,1),shell=p.weapon===4;
+ let finish=shell&&(p===a?lastShell(a):p.lastShell);
+ let hold=shell?smooth(time-p.loadStart,0,.16)*(finish?1-smooth(t,.8,1):1):smooth(t,0,.22)-smooth(t,.8,1);
+ // Pivot around the firing shoulder so the stock stays against the sleeve.
+ gun.rotation.set(mix(pitch,.24,hold),.43*hold,-.42*hold);
+ gun.position.x=.30;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion));
+ let reach=shell?Math.sin(pi*t):smooth(t,0,.18)-smooth(t,.78,1);
+ let pull=smooth(t,.18,.39)-smooth(t,.595,.78);
+ magazine.position.set(.133,-.109-.29*pull,-.496+.18*smooth(pull,.5,1));
+ let grip=shell?V(.105,-.17,-.39):magazine.position.clone().add(V(-.047,-.04,0));
+ let hand=V(.075,-.095,-.582).lerp(grip,reach).applyQuaternion(gun.quaternion).add(gun.position);
+ let {arm,elbow}=a.fists[0],axis=hand.clone().sub(arm.position),length=axis.length();
+ // Let the shoulder reach forward inside its pad. Keep both bones rigid.
+ axis.normalize();
+ let slide=Math.max(0,length-.626);
+ length-=slide;arm.position.addScaledVector(axis,slide);
+ let bend=V(-.5,-1,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+ let along=(length*length+.3*.3-.327*.327)/(2*length);
+ let joint=axis.multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,.09-along*along)));
+ arm.visible=true;
+ arm.quaternion.setFromUnitVectors(sightForward,joint.normalize());
+ let fore=hand.sub(arm.position).applyQuaternion(arm.quaternion.clone().invert()).sub(elbow.position);
+ elbow.quaternion.setFromUnitVectors(sightForward,fore.normalize())
+}
 function animateUnit(a,p=a,time=now){
  let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);g.scale.y=p.h/1.8;
  if(a.pack)a.pack.visible=p===a?emp?.carrier===a:!!p.carrying;
  a.shadow.visible=g.visible&&p.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
  let f=p.dead?clamp((time-p.dead)*3,0,1):0;g.rotation.x=f*1.52*p.fall;g.position.y+=f*.19;
  animateLegs(a,p,f);
- a.rifle.rotation.x=clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,-.95,.95);
+ let pitch=clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,-.95,.95);
  let strike=clamp((p.knife-time)/.4,0,1);
  let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
  a.rifle.visible=!unarmed;
  for(let {arm,elbow,side} of a.fists){
  arm.visible=!!unarmed;
+ if(side<0)arm.position.set(-.31,1.31,0);
  if(!unarmed)continue;
  let reach=side>0?T.MathUtils.smoothstep(strike,0,.88):0;
  let swing=Math.sin(p.walk)*Math.min(.24,p.speed*.04)*side;
@@ -1992,7 +2037,7 @@ function animateUnit(a,p=a,time=now){
  arm.rotation.set(mix(-1.13+swing,clamp(p.pitch,-.85,.85)-.08,reach),side*(.08+reach*.18),0);
  elbow.rotation.set(mix(side>0?1.55:1.98,.18,reach),side*(.34-.25*reach),0)
  }
- a.glint.visible=!unarmed&&p.weapon===3&&p.scoped&&!p.dead
+ fieldReload(a,p,time,pitch)
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
@@ -2732,8 +2777,7 @@ function viewModel(){
  let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,strike=a.knife?now-a.knife+.4:1;
  let load=a.reload?clamp(1-(a.reload-now)/a.reloadTime,0,1):0,shell=i===4&&a.reload;
  if(shell){
- let lastShell=a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1;
- reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
+ reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell(a)?1-T.MathUtils.smoothstep(load,.8,1):1)
  }
  weaponBob=mix(weaponBob,Math.min(1,a.speed*.19)*(run?1.6:1),dt*9);
  let bob=opt.reduceMotion?0:weaponBob*hip,lag=opt.reduceMotion?0:aim;
@@ -6493,11 +6537,13 @@ function hudDraw(){
 // Simulation and rolling three-second killcam
 const replayTrace=new T.Mesh(cube,new T.MeshBasicMaterial({color:fxColors.trace}));
 replayTrace.visible=false;scene.add(replayTrace);
+function lastShell(a){return a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1}
 function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
  gait:a.gait,dx:a.dx,dz:a.dz,
+ reload:a.reload,reloadTime:a.reloadTime,loadStart:a.loadStart,lastShell:a.weapon===4&&lastShell(a),
  knife:a.knife,dry:a!==me&&outOfAmmo(a),carrying:emp?.carrier===a
  }))}
 }
@@ -6528,6 +6574,9 @@ function sampleReplay(){
  s=s.map((p,i)=>{
  let q=h.s[i];
  if((p.dead&&p.dead!==q.dead)||p.p.distanceToSquared(q.p)>4)return p;
+ // A continuing shotgun reload can cross a shell boundary between samples.
+ if(p.weapon===4&&q.weapon===4&&p.reload&&p.reload<=time&&q.reload>time&&q.loadStart===p.loadStart)
+ p={...p,reload:q.reload,reloadTime:q.reloadTime,lastShell:q.lastShell};
  return {...p,p:p.p.clone().lerp(q.p,f),yaw:p.yaw+wrap(q.yaw-p.yaw)*f,
  gait:mix(p.gait,q.gait,f),dx:mix(p.dx,q.dx,f),dz:mix(p.dz,q.dz,f),
  pitch:mix(p.pitch,q.pitch,f),h:mix(p.h,q.h,f),walk:mix(p.walk,q.walk,f),speed:mix(p.speed,q.speed,f)}
