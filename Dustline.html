@@ -1757,6 +1757,18 @@ function moving(a,v,h){
 // Reserve the taller of the current and requested stances. A rising player
 // already has standing speed while the camera and hitbox are still low.
 function playerClearance(){return Math.max(me.h,C.height[me.stance])}
+function verticalStep(a,height){
+ let p=a.p,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let land=!a.grounded&&next<=y&&a.vy< -4.5;
+ if(next<=y){
+ if(!a.dead&&a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');
+ a.vy=0;a.grounded=true;p.y=y
+ }else{
+ a.grounded=false;
+ if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next
+ }
+ return land
+}
 function movement(a,v,speed){
  let p=a.p;
  if(a.mantle){
@@ -1776,10 +1788,7 @@ function movement(a,v,speed){
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
  a.dx=(p.x-old.x)/dt;a.dz=(p.z-old.z)/dt;
  a.gait+=a.speed*dt/strideLength(a.speed);
- let lift=a.vy===C.jump,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
- let land=!a.grounded&&next<=y&&a.vy< -4.5;
- if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
- else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next}
+ let lift=a.vy===C.jump,land=verticalStep(a,height);
  let stride=a.grounded&&a.speed>1&&now>a.foot;
  if(stride){
  a.foot=now+clamp(2.1/a.speed,.25,.58);
@@ -2029,6 +2038,9 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
+ // Discard queued jumps and prevent a revive from resuming an old climb.
+ if(b.grounded)b.vy=0;
+ if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
@@ -5731,6 +5743,9 @@ function tick(){
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
+ // Keep gravity active through a knockdown, including the round recap.
+ // Never run walking, combat or pickups for a falling casualty.
+ for(let a of units)if(a.dead&&!a.grounded)verticalStep(a,a.h);
  if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
