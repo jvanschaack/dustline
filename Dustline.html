@@ -2756,7 +2756,7 @@ function refill(a){
 }
 function cancelReload(a){stopWeaponCues(a);a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
-function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
+function swap(i,replace=false){if(me.weapon===i&&!replace||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
 function coneSize(a,raise=ads){let i=a.weapon;return W[i].spread*(i===4?1-raise*.26:1-raise*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
 const coreZones=[[.785,1,.218,'head'],[.48,.785,.275,'torso'],[.02,.48,.28,'limb']];
 function soldierHit(o,ray,b){
@@ -4200,6 +4200,13 @@ function dropAmmo(b,team){
  if(opt.mode===3)for(let a of units)if(a.radio===f){
  a.radio=null;a.path=[];a.nextPath=0
  }
+ // A pouch pays out once. Only the rounds actually in the fallen
+ // soldier's primary travel with it. Never retain a mutable kit reference.
+ f.primary=null;
+ if(team===me.team&&(opt.mode===0||opt.mode===2)&&b.kit&&b.ammo){
+ let {w,a}=b.kit,rounds=Math.min(b.ammo[w],mag(b,w));
+ if(rounds>0)f.primary={w,a,rounds}
+ }
  f.approach=null;f.team=team;f.until=now+pouchLife;f.o.visible=opt.mode===3||team===me.team;f.o.rotation.y=b.yaw;
  // Place beside the body, or at the feet if against a wall or ledge.
  let p=f.p.copy(b.p);
@@ -4237,6 +4244,35 @@ function recoverRadio(f){
  popup(take?'+100  RADIO TAKEN':'+25  RADIO SAVED');
  sound(take?930:610,.17,.24)
  }
+}
+function offeredPrimary(){
+ if(!pouches.length||drill||opt.mode!==0&&opt.mode!==2||me.dead||paused||tab||phase!=='live'||
+ fieldMapOpen()||targetingActive()||throwing||me.action||keys.KeyF||me.mantle||me.knife>now||
+ me.blind>now||mouse[0]||tap||me.runTap||me.shellTap)return;
+ // Tighten the cone to the central 2.6 degrees through a scope.
+ let best,o,ray,alignment=scopeVisible()?.999:.985;
+ for(let f of pouches){
+ let k=f.primary;
+ if(!k||f.until<=now||f.team!==me.team||!f.o.visible||me.p.distanceToSquared(f.p)>9||
+ (k.w===me.kit.w&&attachmentView(k).id===attachmentView(me.kit).id))continue;
+ o??=eye(me);ray??=look(me);
+ let p=f.p.clone();p.y+=.3;
+ let dot=p.clone().sub(o).normalize().dot(ray);
+ if(dot>alignment&&visible(o,p)){best=f;alignment=dot}
+ }
+ if(best&&!interaction(me)&&!attachedCharge()&&!grenadeThreat(!!opt.hc))return best
+}
+function takePrimary(){
+ // Recheck on the key press. An ally can collect the ammo between frames.
+ let f=offeredPrimary();
+ if(!f)return;
+ let {w,a,rounds}=f.primary,old=me.kit.w;
+ f.until=0;f.o.visible=false;
+ delete me.ammo[old];delete me.reserve[old];
+ me.kit.w=w;me.kit.a=a;
+ me.ammo[w]=rounds;me.reserve[w]=0;
+ swap(w,true);
+ popup(W[w].name.toUpperCase()+'   '+rounds+' RDS')
 }
 function collectAmmo(){
  for(let f of pouches){
@@ -6676,7 +6712,9 @@ function menu(p=0,edit){
  $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
  $('nav').children[1].hidden=testing;
  let shown=testing?drill.testSlot:opt.slot;
- $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
+ let changed=playing&&!drill&&!p&&!me.dead&&(me.kit.w!==opt.kits[shown].w||me.kit.a!==opt.kits[shown].a);
+ $('foot').textContent=changed?'PRIMARY  /  '+W[me.kit.w].name.toUpperCase()+'    •    NEXT  /  '+classes[shown].toUpperCase():
+ (testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
  $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
  if(p===1)inspectWeapon($('preview'));
@@ -6780,8 +6818,8 @@ function help(deploying){
 }
 function showControls(deploying){
  $('overlay').setAttribute('aria-label','Controls');
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Return frag / rip off charge'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Return frag / rip off charge'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -7027,6 +7065,7 @@ onkeydown=e=>{
  return
  }
  if(k==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){reportContact();return}
+ if(k==='KeyY'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){takePrimary();return}
  if(!drill&&k==='KeyM'){
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
  (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
@@ -7925,6 +7964,7 @@ function hudDraw(){
  // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
  let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
  let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
+ let offer=!nearby&&offeredPrimary(),tightOffer=offer&&w<640&&h<560;
  markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
  ctx.clearRect(0,0,w,h);
  if(phase==='warm'||emp&&phase==='result'&&!killcamActive()){
@@ -7940,7 +7980,7 @@ function hudDraw(){
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
  if(pain&&hurtAngle!=null){
  let room=nearby?33:a.action?.name==='Revive'?42:
- actionHint||a.action||throwing?.i===0||a.reload||a.reloadQueued||!a.ammo[a.weapon]?48:0;
+ actionHint||offer||a.action||throwing?.i===0||a.reload||a.reloadQueued||!a.ammo[a.weapon]?48:0;
  for(let h of earlierHits)hitBearing(x,y,h.angle,.9*(1-(now-h.time)/crossfireTime),false,room);
  hitBearing(x,y,hurtAngle,Math.min(1,pain*4),true,room)
  }
@@ -7983,7 +8023,7 @@ function hudDraw(){
  if(best)marker(best.p.clone().add(V(0,1.05,0)),objectiveLevel(best.p,take?'TAKE':'SAVE'),take?red:blue,true,null,distance)
  }
  }else if(!drill&&opt.mode!==3&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
- if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
+ if(f===offer||!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
@@ -7997,6 +8037,14 @@ function hudDraw(){
  if(!hc)hint+='   '+(nearby.end-now).toFixed(1)+'s';
  label(hint,x,y+47,15,nearby.end-now<=1?red:gold);
  if(throwing?.i===0)weaponHint(a,x,y+80)
+ }else if(offer){
+ let k=offer.primary,{names,id}=attachmentView(k);
+ let width=Math.min(w-(tightOffer||h>=560?16:360),330),cy=Math.min(y+64,h-112);
+ if(a.reload||a.reloadQueued)weaponHint(a,x,h>=424?cy+34:h>=340?cy-34:y-36);
+ paint(x-width/2,cy-14,width,28,ink);
+ paint(x-width/2+4,cy-10,20,20,gold);
+ label('Y',x-width/2+14,cy,15,'#111a1d');
+ label('SWAP TO '+W[k.w].name.toUpperCase()+'  /  '+names[id]+'  /  '+k.rounds+' RDS',x+13,cy,15,white,'center','Arial Narrow',width-38)
  }else weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
@@ -8014,22 +8062,25 @@ function hudDraw(){
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
  if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
- else if(!nearby&&j<2)label(p.s,x,y+43-j*19,14,gold)
+ else if(!nearby&&!tightOffer&&!(offer&&(a.reload||a.reloadQueued))&&j<2)label(p.s,x,y+43-j*19,14,gold)
  });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
  if(!hc&&!drill){
  map(pad+m/2,pad+m/2,m);if(!small)label('MILL CREEK',pad,m+47,13,white,'left','Consolas');
  let stance=a.slide>now?(a.proneExit?'SLIDE › PRONE':'SLIDE'):a.lower===1&&a.speed>C.speed?(a.tac>now?'TAC SPRINT':'SPRINT'):['STAND','CROUCH','PRONE'][a.stance];
- paint(pad,h-43,148,7,ink);paint(pad,h-43,a.hp*1.48,7,white);label('+ '+Math.ceil(a.hp),pad,h-62,23,white,'left');label(stance,pad+148,h-61,12,white,'right');
- for(let j=0;j<3;j++){
+ let bar=Math.min(148,w-2*pad-184);
+ paint(pad,h-43,bar,7,ink);paint(pad,h-43,a.hp*bar/100,7,white);label('+ '+Math.ceil(a.hp),pad,h-62,23,white,'left');
+ label(stance,pad+bar,h-61,12,white,'right','Arial Narrow',Math.max(36,bar-60));
+ // Keep the center lane clear while inspecting a pouch on a short screen.
+ if(!tightOffer)for(let j=0;j<3;j++){
  let n=a.kit.s[j],ok=a.awards.includes(n),width=small?150:176,height=small?22:30;
  let X=w-pad-width,Y=h-(small?176:222)+j*(height+4);
  paint(X,Y,width,height,ink);paint(X,Y+height-2,width*(ok?1:Math.min(1,a.streak/cost[n])),2,ok?gold:white);
  label('['+(j+3)+']  '+(small?'':['⌁','▣','✈','✜'][n]+'  ')+streak[n].toUpperCase(),X+8,Y+height/2,small?12:13,ok?gold:white,'left');label(cost[n],w-pad-8,Y+height/2,13,gold,'right')
  }
  }
- if(a.bonus!=null)label('[6]  '+streak[a.bonus].toUpperCase(),w-pad,h-(small?191:237),small?13:15,gold,'right');
- if(rally){
+ if(!tightOffer&&a.bonus!=null)label('[6]  '+streak[a.bonus].toUpperCase(),w-pad,h-(small?191:237),small?13:15,gold,'right');
+ if(rally&&!tightOffer){
  let here=0;
  for(let [ally,p] of rally.goals)if(atRally(ally,p))here++;
  let y=h-(hc?52:102);
