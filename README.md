@@ -31,6 +31,8 @@ Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
 
+In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) when a teammate crosses their sights. Give them a clear lane. Stray shots and explosives can still hurt allies.
+
 ### Cyber Attack
 
 ![The yellow and black EMP case on the bridge, with the pickup marker five metres away](docs/readme/cyber.jpg)
@@ -108,6 +110,14 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
+### Grenades
+
+Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
+
+![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
+
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm).
+
 ### Squad tactics and resupply
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
@@ -117,7 +127,6 @@ Listen for the change from soft ground to wood in the farmhouse and [barn](docs/
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
 - **At close range**, aim at the nearest opponent and press **V** for a [knife strike](docs/melee/after.jpg). A teammate in the way can block the swing. In Hardcore that teammate can also take damage. You need 0.55 seconds to recover.
-- **Check the throw.** Hold **G** or **Q** to preview the first impact. The guide shortens as a [frag fuse runs down](docs/throws/cooked.jpg). A thrown grenade can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
 - **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
@@ -129,6 +138,10 @@ Listen for the change from soft ground to wood in the farmhouse and [barn](docs/
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
 Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
+
+After the first shot, the clock panel shows the [active plate’s distance](docs/practice/range.jpg). The report groups shots by the distance to the gold plate. Hitting a different plate counts as a miss. Check **Next run** for a practice tip based on your shots.
+
+![Swing drill report showing five misses from 20–24 metres and a tip to track the gold plate through its swing](docs/practice/swing.jpg)
 
 To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 

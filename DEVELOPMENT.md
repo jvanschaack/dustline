@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Test first-person grenade handling, steel practice feedback and retreats under fire. Investigate a black bridge surface in software rendering.
+1. Verify occupied cover and field map orders. Revisit the look and readability of combat around dusk.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -532,6 +532,40 @@ The map and late Relay cue help players decide when to leave cover. The next gap
 
 ## 69 · Recovering from vertical mouse overshoot
 
-On `codex/pitch-return`, a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
+In [#76](https://github.com/jvanschaack/dustline/pull/76), a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
 
 Chrome 159 offline, from the middle to two pixels below the top and back at fixed zoom. At 1080p and sensitivity 2 the return changed from −36.78° to 0°. At 2160p and sensitivity 2 or 3 it changed from −86.52° to 0°. 27 Node tests, 11 focused Chromium suites, the Chrome mouse suite and 36 independently scripted top-edge returns passed. No physical mouse retest yet. [Comparison, old left](docs/pitch/compare.webm) · [Before](docs/pitch/before.jpg) · [After](docs/pitch/after.jpg)
+
+## 70 · Equipment in hand
+
+In [#77](https://github.com/jvanschaack/dustline/pull/77), check the frag, sticky, flash or smoke model in your gloved hand as you line up a throw. The fingers open and the wrist follows through for 230 ms. A new combat action takes priority. Reduced motion shows the item immediately and omits the follow-through. The geometry is procedural. Launch, fuse, collision and damage rules are unchanged.
+
+[Before](docs/equipment/before.jpg) · [Held](docs/equipment/frag.jpg) · [Release](docs/equipment/release.jpg) · [Comparison clip](docs/equipment/compare.webm). 27 Node tests and 13 Chromium suites passed. Compared all four models, dusk, portrait, 640×360, interrupted actions and reduced motion. Ready and recovered captures matched the earlier build.
+
+## 71 · Steel practice by range
+
+In [#78](https://github.com/jvanschaack/dustline/pull/78), Steel and Swing show the active plate’s distance during a run and break down hits, centers, misses and accuracy by range afterward. A single tip responds to inactive plates, hip-fire misses or the range with the most misses. Each trigger counts once, even with the Bracken. Only personal bests persist.
+
+[Before](docs/practice/before.jpg) · [After at 640×360](docs/practice/after.jpg) · [Swing](docs/practice/swing.jpg). Matched 29-shot comparisons kept the original scores. 27 Node tests and ten Chromium suites passed, including storage, early retry, inactive plates, compact layout and shotgun pellets.
+
+## 72 · Hardcore fire discipline
+
+In [#79](https://github.com/jvanschaack/dustline/pull/79), bots check their barrel direction before firing through a teammate. The clearance accounts for stance, elevation and shotgun spread. They keep moving and resume fire as soon as the lane clears. The player still controls every shot. Friendly damage remains enabled.
+
+In a controlled [crossing](docs/fire-lanes/compare.webm) the ally previously [shot the player](docs/fire-lanes/before.jpg). Now he waits for the sidestep, then [engages the opponent](docs/fire-lanes/after.jpg). Friendly kills fell from 47 to 1 across six 90-second seeded simulations. On 12 more seeds (734–745, all three modes alternating 6v6 and 10v10), friendly kills fell from 140 to 22 and enemy kills changed from 556 to 626. Regular, Hardcore, 60 Hz, idle player. Trajectories diverge and balance still needs human play. 27 Node and 15 browser suites passed.
+
+## 73 · Black terrain at level aim
+
+In [#80](https://github.com/jvanschaack/dustline/pull/80), instanced scenery vertices on the eye plane receive a 1 mm rendering offset. This fixes a software rasterization artifact when a level camera lines up with the edge of a terrain triangle. In Chrome 159 at sensitivity 1.25, enter Steel drill, turn 58 mouse units left and press Home. [Before](docs/bridge/before.png) · [After](docs/bridge/after.png)
+
+The software-rendered Chrome reproduction dropped from 41,099 black pixels to zero. The artifact also appeared in Chromium 161 with SwiftShader. AMD hardware captures differed by at most one color level. The regression reads four actual framebuffers. 27 Node tests and 12 browser suites passed.
+
+### Design review
+
+The free-cursor and terrain fixes make looking down a lane more reliable. The grenade silhouettes and drill report show players what they have equipped and where to practice. Fewer friendly kills give Hardcore teams a better chance to reach their objectives. Verify bots can share cover and follow map orders without obstructing combat. Keep watching how often the depot controls approaches in human matches. The new behavior changes pressure without changing weapon damage.
+
+## 74 · Reload behind cover
+
+On `codex/cover-routing`, wounded and reloading Deathmatch bots can crouch behind low cover or take a short clear route away from a visible shooter. They avoid teammates’ reserved spots and reconsider blocked approaches. An independent review caught two bots jumping into the same gap at the depot. The regression now checks both arrival orders and an ally moving into a planned route. This preserves objective behavior in Relay and Cyber.
+
+[Depot setup](docs/cover/start.jpg) · [Before](docs/cover/before.jpg) · [After](docs/cover/after.jpg) · [Comparison](docs/cover/compare.webm). In five seeded 95-second simulations at 60 Hz, 293 of 319 retreats broke eye contact with the original shooting position for at least 12 ticks total, up from 98 of 216. Reloading time exposed to a living enemy within 54 m fell from 70.7% to 64.7%. A shoulder can still be visible. Idle player, three difficulties and two team sizes. 27 Node tests and 14 browser suites passed after integration.
