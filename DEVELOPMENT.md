@@ -532,6 +532,12 @@ The map and late Relay cue help players decide when to leave cover. The next gap
 
 ## 69 · Recovering from vertical mouse overshoot
 
-On `codex/pitch-return`, a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
+In [#76](https://github.com/jvanschaack/dustline/pull/76), a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
 
 Chrome 159 offline, from the middle to two pixels below the top and back at fixed zoom. At 1080p and sensitivity 2 the return changed from −36.78° to 0°. At 2160p and sensitivity 2 or 3 it changed from −86.52° to 0°. 27 Node tests, 11 focused Chromium suites, the Chrome mouse suite and 36 independently scripted top-edge returns passed. No physical mouse retest yet. [Comparison, old left](docs/pitch/compare.webm) · [Before](docs/pitch/before.jpg) · [After](docs/pitch/after.jpg)
+
+## 70 · Equipment in hand
+
+On `codex/throw-model`, check the frag, sticky, flash or smoke model in your gloved hand as you line up a throw. The fingers open and the wrist follows through for 230 ms. A new combat action takes priority. Reduced motion shows the item immediately and omits the follow-through. The geometry is procedural. Launch, fuse, collision and damage rules are unchanged.
+
+[Before](docs/equipment/before.jpg) · [Held](docs/equipment/frag.jpg) · [Release](docs/equipment/release.jpg) · [Comparison clip](docs/equipment/compare.webm). 27 Node tests and 13 Chromium suites passed. Compared all four models, dusk, portrait, 640×360, interrupted actions and reduced motion. Ready and recovered captures matched the earlier build.
