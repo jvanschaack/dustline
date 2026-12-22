@@ -242,6 +242,16 @@ In [PR #36](https://github.com/jvanschaack/dustline/pull/36), stacked magazine a
 
 ### HUD follow-up
 
-On `codex/score-labels`, a full-suite rerun caught a name tag underneath headshot feedback at 960×540. The test now places the ally on that sightline and requires both labels to remain visible. Score notices move to clear names. All 25 Node checks and 22 browser suites passed. [Before](docs/hud/scoreold.jpg) · [After](docs/hud/scorenew.jpg).
+In [PR #37](https://github.com/jvanschaack/dustline/pull/37), a full-suite rerun caught a name tag underneath headshot feedback at 960×540. The test now places the ally on that sightline and requires both labels to remain visible. Score notices move to clear names. All 25 Node checks and 22 browser suites passed. [Before](docs/hud/scoreold.jpg) · [After](docs/hud/scorenew.jpg).
 
-Local follow-ups pending integration include the moving plate drill on `codex/swing-steel` and the empty-bot behavior on `codex/last-round`.
+The separate `codex/last-round` worktree has a tested bot fallback with a supply capture fix at `451ccc2` pending integration.
+
+## 32 · Swinging steel
+
+On `codex/swing-steel`, press M before shooting to switch between fixed and swinging targets. Seven hinged stands have independent periods and travel limits. The first shot locks the selection. The result screen offers a retry or the other drill. Each drill saves a separate personal best.
+
+25 Node checks and 22 Chromium suites passed. The moving-target test probes 22,680 rays at center and near the rim, checks alignment, pause, retries and both records. Independent review verified 1,064 controlled taps across frame intervals of 16.67–90 ms with spread isolated. An opening prompt obscured the target arrow at narrow FOV. It now clears when aiming. [Fixed before](docs/swing/oldplatesfixed.jpg) · [Swing](docs/swing/steel022.jpg) · [Sight](docs/swing/steel065.jpg) · [Staged results](docs/swing/smallplatesend.jpg) · [Scripted tracking and shooting](docs/swing/tracking.webm).
+
+### Design review after cycle 32
+
+The drill adds a precision challenge with a personal record while keeping the original one-click practice route. Extra HUD labels already competed for space in matches. Favor animations showing combat intent over additional markers. Finish the ammunition rules for both teams, then revisit objective play and test long-session cost before adding more systems. Human feedback on comfort and pressure remains outstanding.
