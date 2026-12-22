@@ -779,6 +779,10 @@ const fieldKnife=rigidPart(b=>{
 });
 function soldier(a){
  contact(a);let kit=uniforms[a.team],g=a.body=kit.body.clone();
+ if(emp){
+ a.pack=empCase.clone();a.pack.position.set(0,.91,.415);
+ a.pack.scale.set(.68,.66,.52);a.pack.visible=false;g.add(a.pack)
+ }
  a.legs=[-1,1].map(s=>{let leg=kit.leg.clone();leg.position.set(.137*s,.81,0);g.add(leg);return leg});
  let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
  a.fists=[-1,1].map(side=>{
@@ -818,6 +822,7 @@ function drawSoldiers(){
 }
 function animateUnit(a,p=a,time=now){
  let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);g.scale.y=p.h/1.8;
+ if(a.pack)a.pack.visible=p===a?emp?.carrier===a:!!p.carrying;
  a.shadow.visible=g.visible&&p.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
  let f=p.dead?clamp((time-p.dead)*3,0,1):0;g.rotation.x=f*1.52*p.fall;g.position.y+=f*.19;
  a.legs.forEach((l,i)=>{
@@ -1070,7 +1075,10 @@ function damage(b,a,n,weapon,head=false){
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
- if(emp?.carrier===b){emp.carrier=null;emp.p=b.p.clone();announce('EMP dropped')}
+ if(emp?.carrier===b){
+ emp.carrier=null;emp.p=caseLanding(b.p);
+ announce('EMP dropped')
+ }
  if(a&&a.team!==b.team){
  if(!drill&&!b.droppedAmmo)dropAmmo(b,a.team);
  a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
@@ -1589,6 +1597,90 @@ function finishDrill(){
  '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+primary('Try again','rematch()')+'</div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
+// Cyber equipment shares rigid geometry across carriers, rounds and side changes.
+const empCase=rigidPart(b=>{
+ const frame=0x21292f,alloy=0x838e95,paint=0xffa21a;
+ b(frame,0,.213,0,.665,.39,.327);
+ b(paint,0,.212,0,.687,.288,.352);
+ for(let s of [-1,1]){
+ b(frame,s*.297,.211,0,.095,.42,.375);
+ b(alloy,s*.205,.367,0,.085,.105,.365);
+ b(frame,s*.129,.442,0,.043,.09,.068);
+ for(let j of [-1,1]){
+ b(paint,s*.298,.207,j*.192,.053,.19,.02);
+ b(alloy,s*.294,.057,j*.19,.082,.042,.016)
+ }
+ b(frame,0,.213,s*.183,.4,.202,.03);
+ for(let j=-1;j<2;j++)b('lamp',j*.076,.212,s*.201,.045,.096,.012,cube,0,0,-.37);
+ b(0xe3e4df,s*.161,.213,0,.021,.133,.404)
+ }
+ b(frame,0,.496,0,.296,.053,.068);
+ b(alloy,-.267,.509,0,.035,.179,.035,tube);
+ b(0x171e24,-.267,.632,0,.02,.129,.02,tube)
+});
+const plantRadius=2.65;
+const terminals=['azure','scarlet'].map(accent=>rigidPart(b=>{
+ const frame=0x222f38,panel=0x47525a,metal=0x9ca7a9;
+ // Face the approach from the existing solid wall, keeping the lane open.
+ b(frame,0,1.374,-5.46,3.45,2.71,.12);
+ b(accent,0,2.59,-5.39,3.33,.13,.055);
+ for(let side of [-1,1]){
+ b(metal,side*1.68,1.32,-5.38,.064,2.61,.089);
+ b(accent,side*1.54,1.27,-5.38,.113,2.27,.08);
+ b(panel,side*.995,1.26,-5.36,.82,2.18,.114);
+ for(let j=0;j<6;j++){
+ let y=.39+j*.34;
+ b(0x141c25,side*.995,y,-5.291,.73,.265,.034);
+ b(metal,side*.995,y+.066,-5.268,.56,.017,.015);
+ b(j%3?accent:'lamp',side*1.221,y-.046,-5.264,.057,.05,.022)
+ }
+ b(accent,side*.171,1.62,-5.343,.133,.62,.04,cube,0,0,-.38)
+ }
+ for(let j=0;j<4;j++)b(panel,0,.38+j*.115,-5.34,.7,.048,.02);
+ // Paint the perimeter at the interaction distance and a socket at the plant point.
+ for(let j=0;j<36;j++){
+ let r=TAU*j/36,d=plantRadius-.052;
+ b(accent,Math.sin(r)*d,.019,Math.cos(r)*d,.36,.018,.104,cube,0,r);
+ if(j%3===0)b(0xe2e6df,Math.sin(r)*.79,.022,Math.cos(r)*.79,.31,.021,.074,cube,0,r)
+ }
+ b(panel,0,.017,0,1.23,.034,1.23,tube);
+ b(frame,0,.035,0,1.07,.023,1.07,tube)
+}));
+function caseLanding(origin){
+ let p=origin.clone();
+ p.y=floorAt(p.x,p.z,p.y);
+ // A deck edge can round into a creek node one level below the case.
+ if(Math.abs(p.z)<10&&p.y>=0)for(let x of bridges){
+ if(Math.abs(p.x-x)>3.6+C.radius)continue;
+ let edge=Math.abs(p.z)>4.1?2.7:3.2;
+ return p.set(clamp(p.x,x-edge,x+edge),0,p.z)
+ }
+ // Preserve ordinary drops on landings, stairs and the road. A cab or stacked
+ // crate can be climbed by a player but can strand the objective above bot reach.
+ if(Math.abs(p.x)<60&&Math.abs(p.z)<60&&(p.y<=ground(p.x,p.z)+C.step||
+    p.y<=3.31&&(onSteps(p)||upperFloor(p))))return p;
+ let best=null,range=Infinity;
+ for(let x=Math.max(-59,Math.round(p.x)-6);x<=Math.min(59,Math.round(p.x)+6);x++)
+ for(let z=Math.max(-59,Math.round(p.z)-6);z<=Math.min(59,Math.round(p.z)+6);z++){
+ let d=(x-p.x)**2+(z-p.z)**2;
+ if(d>=range||!grid[node(x,z)])continue;
+ let q=V(x,ground(x,z),z);
+ if(!clear(x,q.y,z,1.83,.43))continue;
+ best=q;range=d
+ }
+ return best||V()
+}
+function updateCase(){
+ if(emp.carrier)emp.p.copy(emp.carrier.p);
+ emp.o.visible=!emp.carrier;
+ emp.o.position.copy(emp.p);emp.o.position.y+=emp.planted?.052:.018;
+ emp.light.position.copy(emp.p);emp.light.position.y+=.71;
+ // Match the beacon to the accelerating fuse tone.
+ let pulse=emp.planted?clamp(1-(now-emp.ping)/.16,0,1):0;
+ emp.beacon.material=emp.planted?M.dot:M.lamp;
+ emp.beacon.scale.setScalar(.066+.065*pulse);
+ emp.light.intensity=emp.planted?1.25+7*pulse:0
+}
 // Physical reach ignores smoke but never passes through solid cover.
 function inReach(a,p,height=a.h){
  let o=a.p.clone().add(V(0,height*.9,0)),d=p.clone().add(V(0,.3,0)).sub(o),l=d.length();
@@ -1610,7 +1702,7 @@ function rescuer(b){
 }
 function interaction(a,assigned){
  if(a.dead)return null;
- let nearPoint=(p,r=2.65)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
+ let nearPoint=(p,r=plantRadius)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
  if(emp){
  if(emp.planted&&emp.team!==a.team&&nearPoint(emp.p))return ['Defuse',emp,C.defuse*expert];
  if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,C.plant*expert];
@@ -1771,8 +1863,11 @@ function newRound(){
  if(opt.mode===1){
  sites=[0,1].map(t=>V(0,0,side(t)*42));
  for(let [i,p] of sites.entries()){
- mesh(dynamic,'gun',p.x+1.6,1,p.z,1.1,2,.8);for(let j=0;j<7;j++)mesh(dynamic,i?'scarlet':'azure',p.x+1.6,.4+j*.21,p.z,.84,.08,.83)}
- emp={carrier:null,p:V(),planted:false,o:mesh(dynamic,'ochre',0,0,0,.61,.39,.4),light:new T.PointLight(0xff1300,0,12)};dynamic.add(emp.light)
+ let station=terminals[i];station.position.copy(p);station.rotation.y=p.z>0?pi:0;dynamic.add(station)
+ }
+ let o=empCase.clone(),beacon=mesh(o,'lamp',-.267,.711,0,.066,.066,.066,ball);
+ emp={carrier:null,p:V(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
+ dynamic.add(o,emp.light);updateCase()
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
@@ -1799,7 +1894,7 @@ function roundLogic(){
  if(opt.mode===2){relayLogic();return}
  if(!opt.mode){if(Math.max(...score)>=C.limit||now>=ends)finish();return}
  if(emp.planted){
- let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.beep=now+clamp(left/22,.17,.92)}
+ let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.ping=now;emp.beep=now+clamp(left/22,.17,.92)}
  if(left<=0){explosion(emp.p,12);result(emp.team,'EMP detonated');return}
  // The device stays dangerous even if the last attacker falls.
  if(!standing(1-emp.team))result(emp.team,'Site secured');
@@ -2744,7 +2839,7 @@ function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
- knife:a.knife,dry:a!==me&&outOfAmmo(a)
+ knife:a.knife,dry:a!==me&&outOfAmmo(a),carrying:emp?.carrier===a
  }))}
 }
 function beginReplay(killer,weapon,head){
@@ -2809,7 +2904,7 @@ function tick(){
  // Score the first trigger against the pose the player saw before moving the steel.
  if(drill){if(drill.moving)posePlates();effects();return}
  equipment();air();collectAmmo();
- if(emp){if(emp.carrier)emp.p.copy(emp.carrier.p);emp.o.visible=!emp.carrier;emp.o.position.copy(emp.p);emp.o.position.y+=.28;emp.light.position.copy(emp.p);emp.light.position.y+=1.7;emp.light.intensity=emp.planted?8+7*Math.sin(now*12):0}
+ if(emp)updateCase();
  if(now-clock>.045){clock=now;historyFrames.push(recordFrame());while(historyFrames[0].t<now-3.1)historyFrames.shift()}
  }
  effects()

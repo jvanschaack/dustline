@@ -18,7 +18,8 @@ function game() {
     keys: {KeyF: true}, packages: [], document: {}, scoreboard() {}
   };
   g.me = g.units[0];
-  vm.runInNewContext(html.slice(html.indexOf('function interaction('), html.indexOf('// A* orders')), g);
+  const radius = html.slice(html.indexOf('const plantRadius='), html.indexOf('const terminals='));
+  vm.runInNewContext(radius + html.slice(html.indexOf('function interaction('), html.indexOf('// A* orders')), g);
   return g;
 }
 function down(a) {
