@@ -17,7 +17,7 @@ async function run(){
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const levels=await page.evaluate(async()=>{
       function check(ok,why){if(!ok)throw Error(why)}
-      if(typeof rainSheltered==='undefined')window.rainSheltered=sheltered;
+      check(rainSheltered(V(0,-1,0))&&!rainSheltered(V(0,1,0)),'bridge shelter');
       const rate=44100;
       window.AudioContext=class extends OfflineAudioContext{
         constructor(){super(2,17*rate,rate)}

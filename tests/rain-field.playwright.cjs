@@ -27,10 +27,9 @@ async function run(){
       check(inside(44,4,18)&&!inside(44,5,18)&&!inside(44,1,25),'fuel canopy');
       for(const x of bridges)check(inside(x,-.5,0)&&!inside(x,0,0)&&!inside(x+4,-.5,0),'bridge deck');
 
-      skies[4]??=skies[2];
       opt.weather=4;lighting();
       const previous=seed;
-      fieldWind();windStrength.value??=1.42;
+      fieldWind();check(Number.isFinite(windStrength.value),'rain wind missing');
       check(seed===previous&&rainField.visible,'weather changed map RNG');
       const field=rainField,gl=renderer.getContext();
       prepareInstances();sky.position.copy(camera.position);
@@ -57,7 +56,7 @@ async function run(){
       check(aimed>0&&aimed<rain,'aiming should soften streaks');
       ads=0;opt.reduceMotion=1;updateRain();const reduced=frame();
       check(reduced.triangles-dry.triangles===triangles/2&&diff(dry,reduced)<rain,'reduced motion');
-      opt.reduceMotion=0;now+=.05;fieldWind();windStrength.value??=1.42;
+      opt.reduceMotion=0;now+=.05;fieldWind();
       check(diff(wet,frame())>rain/2&&seed===previous,'rain animation');
 
       // Render only the droplets to a black background. With the actual

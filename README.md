@@ -19,7 +19,11 @@ You need a keyboard, mouse and a browser with WebGL. There is no install, build 
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+
+![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
+
+In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/puddles.jpg). [Step outside the farmhouse](docs/rain/door.webm) or [listen to the rain change under cover](docs/rain/cover.mp3). The audio moves indoors, returns outside and ends with a landing and gunfire. Visibility works as it does in Overcast. **Reduce camera motion** thins the rain and stops the ripples.
 
 ## Match modes
 
@@ -73,7 +77,9 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 ![Profile confirmation showing Custom 04 with the Lodestar and three improved records](docs/profile/preview.jpg)
 
-You keep the higher score for each match mode and each drill. A copy with **Creek run** can read older profiles. Once you set a Creek run score, import your file into another copy that also has Creek run. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to an earlier copy, switch to another condition first.
 
 ## Controls
 
