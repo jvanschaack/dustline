@@ -940,6 +940,12 @@ Passed 27 Node checks and 15 Chromium suites including keyboard navigation, stor
 
 ## 127 · Take over the EMP run
 
-On `codex/emp-handoff`, face the allied carrier within 2.65 m and hold F for 0.35 seconds. Keep pace until the backpack changes hands. The former runner switches to escort. Rescues, crates, a busy carrier and the plant area take priority. Solid cover and glass block the handoff. A teammate passing during another hold cannot transfer the case. Review caught that risk, so the player must press F while eligible and start over after interruption.
+In [#134](https://github.com/jvanschaack/dustline/pull/134), face the allied carrier within 2.65 m and hold F for 0.35 seconds. Keep pace until the backpack changes hands. The former runner switches to escort. Rescues, crates, a busy carrier and the plant area take priority. Solid cover and glass block the handoff. A teammate passing during another hold cannot transfer the case. Review caught that risk, so the player must press F while eligible and start over after interruption.
 
 Passed 27 Node checks and 18 Chromium suites. Tested moving handoffs at 30, 60 and 144 Hz, a pickup race, a revive, cover, fresh key presses, death and replay state. [Before](docs/handoff/before.jpg) · [Take from Flint](docs/handoff/hold.jpg) · [Carrying](docs/handoff/after.jpg) · [Slow motion](docs/handoff/compare.webm)
+
+## 128 · Spent cases
+
+On `codex/spent-brass`, the Rift ejects brass on the shot. The Bracken throws a red hull when the pump slides back. The six weapons now use camera-relative launch points and action timing. Up to four spinning cases share one draw. The effect has no collision or persistence and may pass behind the HUD. A swap, replay, 4× view or reduced motion clears the effect.
+
+Passed 27 Node checks and 19 Chromium suites. Render comparisons measured 371–1,213 changed pixels per gun. Verified gravity, action timing, pending pump ejection under pool pressure and cleanup. [Before](docs/brass/before.jpg) · [Pump](docs/brass/after.jpg) · [Rift](docs/brass/rift.jpg) · [Half speed, new on right](docs/brass/compare.webm)

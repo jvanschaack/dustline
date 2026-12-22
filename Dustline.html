@@ -2520,7 +2520,10 @@ function fire(a){
  }
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
- fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
+ // Keep the original pool and random draws before computing spread. Only the
+ // local case waits for the pump or bolt and renders in the hand camera.
+ let cycle=i===3||i===4?now+.36:0;
+ fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04,'',player?cycle||now:null);
  let points=0,contact=null,confirmed=false,unlit=false,hitEnemy=false;
  for(let j=0;j<(i===4?8:1);j++){
  let r=Math.sqrt(rand())*(player?coneSize(a):C.error[opt.diff]*(.68+a.speed*.125)*(1+dist(a.p,a.target.p)*.013)*(i===3?.59:1)+(i===4?.064:0)),t=TAU*rand();
@@ -2578,7 +2581,7 @@ function fire(a){
  }
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(1-.2*ads);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
- if(i===3||i===4)a.cycle=now+.36;
+ if(cycle)a.cycle=cycle;
 }
 function melee(a=me){
  if(weaponReadyAt(a)>now||a.dead||a.mantle||a===me&&throwing)return;
@@ -2676,6 +2679,8 @@ const flashMaterial=(()=>{
 })();
 function makeGun(){
  if(gun)hands.remove(gun);
+ if(pools.brass)for(let f of pools.brass.list)if(f.eject!=null)f.o.visible=false;
+ spent.visible=false;
  ({gun,magazine,bolt,arms,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
 }
 // Bake the glove and magazine details once. Swapping weapons only clones the joints.
@@ -3064,6 +3069,7 @@ function viewModel(){
  muzzle.scale.setScalar((i===5?.16:i===4?.42:.32)*(.6+.4*flash));
  flashMaterial.rotation=a.count*2.4;flashMaterial.opacity=flash*(1-ads*.5)*(opt.darkFlash?.38:1)
  }
+ ejectCases(i,hip)
 }
 // Web Audio and transient effects
 let audio,master,noise;
@@ -3546,7 +3552,47 @@ const shardMat=new T.MeshStandardMaterial({color:0xaee5fa,emissive:0x30545e,side
 const pools={},fxColors={fire:0xffcc3a,smog:0x5e6061,brass:0xf3b54b,dust:0xc3aa8a,spark:0xffe289,blood:0xb1241b,hole:0x27211f,trace:0xffe5a4,wood:0x885735,ember:0xf87716};
 const casing=new T.LatheGeometry([[0,-.5],[.54,-.5],[.54,-.43],[.43,-.42],[.43,-.36],[.5,-.35],[.46,.5],[.35,.5],[.35,.28],[0,.28]].map(([r,y])=>new T.Vector2(r,y)),8);
 const brassMaterial=new T.MeshStandardMaterial({color:fxColors.brass,roughness:.36,metalness:.38,flatShading:true});
-function fx(type,p,v,life,size,layer=''){
+// One hand-camera draw for up to four overlapping ejections. Lathe the recessed
+// primer, rim, extractor groove, shoulder and hollow mouth in a single piece.
+function spentCase(shell){
+ let gold=0xd59336,lip=0xffd27b,wall=shell?0xc13221:gold,neck=shell?.49:.36;
+ let rings=[[0,-.5,0x493626],[.11,-.5,0x967958],[.15,-.5,lip],[.54,-.5,gold],
+ [.54,-.44,lip],[.42,-.43,0x975e2e],[.42,-.39,0x86512a],[.5,-.37,gold],
+ [.5,-.26,lip],[.49,-.255,wall],[.48,.26,wall],[neck,.33,wall],[neck,.5,shell?0xe85c32:lip],
+ [neck-.09,.5,wall],[neck-.09,.28,0x25170f],[0,.28,0x25170f]];
+ let geo=new T.LatheGeometry(rings.map(([x,y])=>new T.Vector2(x,y)),8),tint=new T.Color(),colors=[];
+ for(let i=0;i<geo.attributes.position.count;i++){
+ tint.setHex(rings[i%rings.length][2]);colors.push(tint.r,tint.g,tint.b)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));return geo
+}
+const caseLimit=4,spentRifle=spentCase(false),spentShell=spentCase(true),spent=new T.InstancedMesh(spentRifle,fieldGear,caseLimit);
+spent.instanceMatrix.setUsage(T.DynamicDrawUsage);spent.frustumCulled=spent.visible=false;hands.add(spent);
+function ejectCases(i,hip){
+ let n=0;
+ if(pools.brass&&!opt.reduceMotion&&!me.dead)for(let f of pools.brass.list){
+ if(f.eject==null||!f.o.visible||now<f.eject)continue;
+ let t=now-f.eject,spin=f.o.rotation;
+ // Reuse the world velocity vector for the release point. Later recoil
+ // and movement of the gun must not drag a case already in flight.
+ if(!f.launched){
+ f.v.set(.087,.043,i===5?-.137:-.19).applyQuaternion(gun.quaternion).add(gun.position);
+ f.lift=1.08+(.77+(i===3?.56:0))*hip+.22*spin.y;
+ f.launched=true
+ }
+ let p=dummy.position;
+ p.copy(f.v);p.x+=t*(1.68+.37*spin.x);p.y+=t*(f.lift-6*t);p.z+=.16*t;
+ if(t>.28||p.x>-p.z/handCam.projectionMatrix.elements[0]+.04){f.o.visible=false;continue}
+ dummy.rotation.set(-1.43+(19+8*spin.z)*t,.15+spin.x-t*9,-.1-t*(17+4*spin.y));
+ let width=i===4?.021:i===5||i===1?.011:.0125;
+ dummy.scale.set(width,i===4?.065:i===5||i===1?.029:i===3?.058:.044,width);
+ dummy.updateMatrix();spent.setMatrixAt(n++,dummy.matrix);
+ if(n===caseLimit)break
+ }
+ spent.count=n;spent.visible=n>0;
+ if(n){spent.geometry=i===4?spentShell:spentRifle;spent.instanceMatrix.needsUpdate=true}
+}
+function fx(type,p,v,life,size,layer='',eject=null){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
  let tinted=type==='fire'||type==='smog'||type==='ember';
  let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
@@ -3559,9 +3605,16 @@ function fx(type,p,v,life,size,layer=''){
  if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
  pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
  f={o:new T.Mesh(geo,pool.mat)};pool.list.push(f)
- }else f=pool.list[pool.i++%cap];
+ }else{
+ f=pool.list[pool.i++%cap];
+ // Nearby automatic fire can wrap this pool before a pump opens.
+ if(brass)for(let i=0;i<caseLimit&&f.eject!=null&&f.o.visible;i++)f=pool.list[pool.i++%cap]
+ }
  Object.assign(f,{v,life,end:now+life,size,layer});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
- if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
+ if(brass){
+ o.scale.x=o.scale.z=size>.05?.019:.011;
+ f.eject=eject;f.launched=false
+ }
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
  if(type==='flash'){f.spin=o.rotation.x*TAU;o.userData.shooter=-1}
@@ -3652,6 +3705,7 @@ function burstPose(f,t){
 // Share a draw call for all visible effects of each type
 function flushEffects(){
  let playback=killcamActive();
+ spent.visible=false;
  if(aircraft.length||exhaust.visible)drawExhaust(playback);
  replayTrace.visible=playback&&now<replay.traceUntil;
  for(let pool of Object.values(pools)){
@@ -3659,6 +3713,10 @@ function flushEffects(){
  if(pool===pools.flash)pool.mat.opacity=opt.darkFlash?.38:1;
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ if(f.eject!=null){
+ if(me.dead||opt.reduceMotion||now>=f.eject&&scoped(me)&&ads>.88)o.visible=false;
+ continue
+ }
  // Face the current camera even if a render occurs without a simulation tick.
  if(pool===pools.flash){
  // A strafe can carry the muzzle past the glow before it expires.
@@ -3679,6 +3737,7 @@ function flushEffects(){
 }
 function effects(){
  for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}
+ if(f.eject!=null)continue;
  if(f.layer){burstPose(f,clamp(1-(f.end-now)/f.life,0,1));continue}
  f.o.position.addScaledVector(f.v,dt);
  if(['brass','wood','blood','spark','shard'].includes(type))f.v.y-=dt*12;
