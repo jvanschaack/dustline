@@ -470,6 +470,12 @@ Fast retries improve practice, and the shared rescue timer makes a two-person re
 
 ## 60 · Break contact after a shot
 
-On `codex/sound-reports`, shots and footsteps retain their own positions. Bots and radar used to follow the shooter's hidden movement for up to 1.6 seconds. Bots now remember newer sightings or audible steps. Only UAV coverage can track a concealed enemy on radar, and Ghost still evades it.
+In [#67](https://github.com/jvanschaack/dustline/pull/67), shots and footsteps retain their own positions. Bots and radar used to follow the shooter's hidden movement for up to 1.6 seconds. Bots now remember newer sightings or audible steps. Only UAV coverage can track a concealed enemy on radar, and Ghost still evades it.
 
 In 64 silent movements behind smoke, tracking fell from 64/64 to zero. In these rendered strike maps the shooter fired from the bridge, then moved seven metres east in 1.21 seconds. [Before](docs/reports/before.jpg) the red dot moved with them. [After](docs/reports/after.jpg) it stays at the muzzle report. 26 Node tests and 14 Chromium suites passed.
+
+## 61 · Mill Creek field map
+
+On `codex/field-map`, hold M in live matches or Cyber setup to check routes, sites, score and rotation timing. The clock and movement continue. Clicking closes the map without firing and mouse movements on the map cannot turn the camera. Hardcore hides player contacts. Corrected the phantom east bridge on all maps. The drill keeps its existing M binding.
+
+26 Node tests and 15 browser suites passed across integration and reruns. A browser reload timeout cleared on rerun. Fixed an 854×480 guide overflow and added a check for objective rings hidden behind the player marker at 320×300. The maps use controlled match states. [Approach](docs/field-map/approach.jpg) · [Relay](docs/field-map/bridge.jpg) · [Hardcore](docs/field-map/cyber.jpg) · [Small display](docs/field-map/small.jpg).

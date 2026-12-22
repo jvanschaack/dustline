@@ -16,7 +16,7 @@ async function run(){
       relay.warned=true;me.p.set(1,0,15);me.yaw=me.pitch=0;
       units[2].kit.p=0;uav[0]=now+12;
       window.readMap=()=>{
-        const text=[],dots=[],decks=[],print=ctx.fillText,arc=ctx.arc,box=ctx.fillRect;
+        const text=[],dots=[],decks=[],rings=[],print=ctx.fillText,arc=ctx.arc,box=ctx.fillRect;
         try{
           ctx.fillText=function(s,x,y,...args){
             if(![x,y].every(Number.isFinite))throw Error('invalid map text');
@@ -24,13 +24,14 @@ async function run(){
           };
           ctx.arc=function(x,y,r,...args){
             if(r===1.3)dots.push([x,y]);
+            if(x===0&&y===0)rings.push(r*Math.hypot(ctx.getTransform().a,ctx.getTransform().b));
             return arc.call(this,x,y,r,...args)
           };
           ctx.fillRect=function(x,y,w,h){
             if(y===-10&&w===7.2&&h===20)decks.push(x+w/2);
             return box.call(this,x,y,w,h)
           };
-          hudDraw();return {text,dots,decks}
+          hudDraw();return {text,dots,decks,rings}
         }finally{ctx.fillText=print;ctx.arc=arc;ctx.fillRect=box}
       }
     });
@@ -44,6 +45,10 @@ async function run(){
     assert.deepEqual(first.decks,[0,-39]);
     assert.equal(first.dots.length,2);
     assert.ok(first.text.includes('BRIDGE')&&first.text.includes('NEXT   MILL YARD'));
+    assert.deepEqual(await p.evaluate(()=>{
+      uav[0]=0;units[2].loud={at:now,p:V(-8,0,4),until:now+1};
+      return readMap().dots.at(-1)
+    }),[-8,4]);
     await p.mouse.move(2,590);await p.mouse.wheel(0,120);
     await p.keyboard.down('w');
     assert.ok(await p.evaluate(()=>{
@@ -72,8 +77,17 @@ async function run(){
       assert.deepEqual(dots,[]);
       assert.ok(text.includes('DEFEND')&&text.includes('ATTACK')&&text.includes('RELEASE M'))
     }
-    await p.evaluate(()=>{phase='live';emp.team=1;emp.planted=true;emp.end=now+14});
-    assert.ok((await p.evaluate(()=>readMap().text)).some(s=>String(s).includes('DEFUSE')));
+    const planted=await p.evaluate(()=>{
+      phase='live';emp.team=1;emp.planted=true;emp.end=now+14;
+      emp.p.copy(sites[0]);me.p.copy(emp.p);return readMap()
+    });
+    assert.ok(planted.text.some(s=>String(s).includes('DEFUSE')));
+    assert.equal(planted.rings.filter(r=>r>planted.rings.at(-1)+1).length,2);
+    assert.ok(await p.evaluate(()=>{
+      opt.mode=2;start();me.p.copy(relay.p);keys.KeyM=true;
+      const rings=readMap().rings;
+      return rings[0]>rings.at(-1)+1
+    }));
     await close();await p.evaluate(()=>{me.awards=[2];activate(me,2)});
     await open();assert.equal(await status(),false);await close();
     await p.evaluate(()=>{targeting=-1;start(true)});
