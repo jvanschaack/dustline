@@ -12,7 +12,7 @@
 
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Select **Deploy**. On your first deployment, read the field guide and select **Start match**. Use **WASD** to move, the mouse to look, and the left button to fire.
+3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
@@ -22,6 +22,10 @@ You need a keyboard, mouse and a browser with WebGL. There is no install, build 
 Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ## Match modes
+
+![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
+
+Blue starts in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
 
 | Mode | Win condition | What to watch |
 | --- | --- | --- |

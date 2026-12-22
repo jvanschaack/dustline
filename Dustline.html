@@ -312,6 +312,40 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  #profile h2{margin-block:6px}#profile p{font-size:14px;margin-bottom:8px}
  #profile .boardActions{margin-top:12px}#profile .primary{font-size:14px;height:36px}
 }
+.briefing{width:min(94vw,876px);border-top:3px solid var(--gold);background:#101b22;box-shadow:0 16px 70px #0006;padding:clamp(15px,3vh,32px)}
+.briefBody{display:grid;grid-template-columns:1fr min(35vw,42vh,328px);gap:clamp(16px,3vw,36px);align-items:center}
+.briefing h2{font-size:clamp(30px,5.4vh,52px);margin:.28em 0}
+.briefing p{font:16px/1.42 Arial,sans-serif;margin:0 0 15px;max-width:44ch}
+.briefing .rules{margin-bottom:14px;padding:7px 0;border-block:1px solid #ffffff26;font:700 13px/1.35 'Arial Narrow',Arial;color:var(--gold);letter-spacing:.5px;text-transform:uppercase}
+.briefing canvas{position:static;width:100%;height:auto;display:block;border:1px solid #ffffff40}
+.briefing .grid{gap:4px 18px}
+.briefing .help{font-size:14px}
+.briefButtons{display:flex;align-items:center;gap:24px;margin-top:20px}
+.briefButtons .primary{margin:0;flex:1}
+.briefButtons .allKeys{font:700 14px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;min-height:36px}
+@media (max-height:540px),(max-width:760px){
+ .briefing{padding:12px 16px}
+ .briefBody{grid-template-columns:1fr min(36vw,62vh,258px)}
+ .briefing .kicker{font-size:11px}
+ .briefing p{font-size:14px;line-height:1.3;margin-bottom:8px}
+ .briefing .rules{font-size:12px;margin-bottom:7px;padding:5px 0}
+ .briefing .help{min-height:23px;font-size:12px}
+ .briefing .grid{gap:2px 8px}
+ .briefing .help kbd{padding:2px 3px;font-size:11px;margin:0}
+ .briefButtons{margin-top:10px;gap:15px}
+ .briefButtons .primary{height:38px;font-size:17px}
+}
+@media (max-width:600px){
+ .briefBody{grid-template-columns:1fr}
+ .briefing canvas{display:none}
+ .briefButtons .allKeys{font-size:12px;letter-spacing:0}
+ .briefButtons .primary{font-size:14px;letter-spacing:1px;padding-inline:8px}
+}
+@media(max-height:340px){
+ .briefing{padding-block:6px}
+ .briefing h2{margin:5px 0;font-size:26px}
+ .briefButtons{margin-top:6px}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -5094,14 +5128,88 @@ addEventListener('resize',()=>{
  let control=document.activeElement;
  if(control.closest('#main,#overlay'))control.scrollIntoView({block:'nearest'})
 });
+// Use Mill Creek's actual roads, crossings, tree crowns and buildings.
+// Only fixed landmarks belong on the briefing. No match has been started.
+function briefingMap(canvas){
+ let g=canvas.getContext('2d');
+ g.translate(360,360);g.scale(6,6);
+ const rect=(x,z,w,h,color)=>{g.fillStyle=color;g.fillRect(x-w/2,z-h/2,w,h)};
+ const disc=(x,z,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,z,r,0,TAU);g.fill()};
+ rect(0,0,120,120,'#39473f');
+ for(let b of treeCrowns){
+ disc(b.x,b.z,b.r,'#243831');disc(b.x-.4,b.z-.4,b.r*.78,'#526350')
+ }
+ rect(0,0,120,20,'#927850');rect(0,0,120,13,'#715c41');
+ for(let x of [-40,0,40])for(let s of [-1,1]){
+ rect(x,s*35,9,50,'#697268');
+ for(let i=13;i<60;i+=5)rect(x,s*i,.42,2.8,'#c0b892')
+ }
+ for(let x of bridges){
+ rect(x,0,7.4,20,'#a2a9a0');
+ for(let s of [-1,1])rect(x+s*3.4,0,.7,20,'#e8dec2')
+ }
+ for(let b of buildings){
+ rect(b.x,b.z,b.w,b.d,'#202d2f');rect(b.x,b.z,b.w-1,b.d-1,'#797e6f')
+ }
+ for(let i=-50;i<=50;i+=10){
+ rect(i,0,.2,120,'#f7ffed29');rect(0,i,120,.2,'#f7ffed29')
+ }
+ g.textBaseline='middle';g.textAlign='center';
+ function tag(x,z,name,color,size=5.5){
+ g.font='bold '+size+'px Arial Narrow,Arial';
+ let w=g.measureText(name).width+4;
+ rect(x,z,w,size+3,'#0a141af0');g.fillStyle=color;g.fillText(name,x,z+.3)
+ }
+ tag(51,-52,'N ↑',white);
+ for(let [name,x,z] of layout)if(name!=='shed')tag(x,z,name.toUpperCase(),white,5.2);
+ const cyber=opt.mode===1;
+ for(let s of [-1,1]){
+ let c=s<0?red:blue;
+ rect(0,s*56,24,1,c);
+ tag(0,s*49,cyber?(s<0?'ATTACK':'DEFEND'):(s<0?'RED':'BLUE'),c);
+ if(cyber){disc(0,s*42,3,'#142128');disc(0,s*42,2,c)}
+ }
+ if(opt.mode===2){
+ let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
+ tag(26,0,['BRIDGE','EMP','FIRST ZONE'][opt.mode],gold);
+ rect(8,0,7,.6,gold);
+ if(!opt.mode)tag(-40,0,'WEST',gold)
+}
+function briefing(){
+ let title=['Team Deathmatch','Cyber Attack','Relay'][opt.mode];
+ let objective=[
+ 'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
+ 'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
+ 'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.'
+ ][opt.mode];
+ let keys=[['W A S D','Move'],['Mouse','Look'],['Left click','Fire'],['Right click','Aim'],['R','Reload'],['Hold M','Field map'],['P','Lock mouse'],['Home','Level view']];
+ let rules=(opt.allies+1)+' vs '+opt.enemies+' &nbsp; / &nbsp; '+(opt.hc?'Hardcore · '+C.hc+' HP · Friendly fire':opt.mode===1?'Revives · No respawns':C.respawn+' second respawn');
+ let overlay=$('overlay');
+ overlay.setAttribute('aria-label',title+' briefing');
+ overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
+ '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.'][opt.mode]+'"></canvas></div>'+
+ '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
+ briefingMap(overlay.querySelector('canvas'));
+ overlay.querySelector('.primary').focus()
+}
+function guideKeys(list){
+ return list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')
+}
 let guideOpener;
 function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
+ $('overlay').hidden=false;
+ if(deploying)briefing();else showControls(false)
+}
+function showControls(deploying){
+ $('overlay').setAttribute('aria-label','Controls');
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
  list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
- $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
@@ -5298,10 +5406,15 @@ onkeydown=e=>{
  return
  }
  if(paused){
- if(k==='KeyH'&&!finished)help(false);
+ if(k==='KeyH'&&!finished&&!e.repeat){
+ if(!$('overlay').hidden&&$('overlay').querySelector('.briefing'))showControls(true);
+ else help(false)
+ }
  if(k==='Escape')hideHelp();
  if(k==='Tab'&&!$('overlay').hidden){
- e.preventDefault();$('overlay').querySelector('.primary').focus()
+ e.preventDefault();
+ let buttons=[...$('overlay').querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+ buttons[(i+buttons.length+(e.shiftKey?-1:1))%buttons.length].focus()
  }
  return
  }
