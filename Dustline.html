@@ -1205,9 +1205,12 @@ function melee(a=me){
  }
  breakAlong(o,d,trace(o,d,C.melee).t)
 }
-function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead){
+function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
- b.hp-=n;b.lastHit=now;if(a&&b!==a){b.taggers[a.id]=now;b.memory=a.p.clone();b.forget=now+3}
+ b.hp-=n;b.lastHit=now;
+ if(a&&b!==a)b.taggers[a.id]=now;
+ // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
+ if(origin&&a.team!==b.team){b.memory=origin.clone();b.forget=now+3}
  if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
@@ -1645,7 +1648,7 @@ function blast(p,a,r,name,life){
  if(!trace(p,d.normalize(),len).obj)breakPane(pane,d)
  }
  explosion(p,r);for(let b of units)if(!b.dead){
- let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak)
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null)
  }
 }
 function grenadeThreat(){
@@ -2366,6 +2369,26 @@ function planDefuse(){
  if(best&&best!==emp.defuser){best.path=[];best.nextPath=0}
  emp.defuser=best
 }
+// Cross the creek, check the far approaches, then sweep the back road.
+// Without a recent contact, choose routes using the map and our own position.
+function patrol(a){
+ let s=side(a.team),depth=-s*a.p.z,x,z;
+ if(depth>=40){
+ x=pick([-40,-20,0,20,40]);z=-10
+ }else if(depth>=5&&Math.cos(a.yaw)*s<-.5){
+ // Already heading back after a fight. Continue up this lane.
+ x=clamp(Math.round(a.p.x/20)*20,-40,40);z=-10
+ }else if(depth<5){
+ x=pick([a.flank,a.flank,0,-20,20]);z=10
+ }else if(depth<30){
+ x=pick([a.flank,-20,0,0,20]);z=37
+ }else{
+ x=(a.p.x>0?-1:1)*pick([17,36]);z=44
+ }
+ a.goal=pos(closest(V(x+rand()*6-3,0,-s*z)));
+ a.change=now+3+dist(a.p,a.goal)/4;
+ a.path=[];a.nextPath=0
+}
 function orders(a){
  let s=side(a.team),p=a.p;
  if(emp?.planted&&emp.defuser===a)return emp.p;
@@ -2393,7 +2416,7 @@ function orders(a){
  if(a.supplyGoal)return a.supplyGoal.p;
  if(a.memory&&now<a.forget)return a.memory;
  if(!a.checkpoint){let g=V(a.flank,0,s*13);if(dist(p,g)>6&&Math.abs(p.z)>18)return g;a.checkpoint=true}
- if(!a.goal||dist(p,a.goal)<5||now>a.change){let f=pick(foes(a));a.goal=f?f.p.clone().add(V(rand()*10-5,0,rand()*8-4)):V();a.change=now+5}
+ if(!a.goal||dist(p,a.goal)<5||now>a.change)patrol(a);
  return a.goal
 }
 function perceive(a){
@@ -2447,8 +2470,10 @@ function bot(a){
  movement(a,V(),0);return
  }
  if(a.awards.length&&rand()<dt*.52){
- let j=a.awards.find(j=>j!==0||uav[a.team]<=now);
- if(j!=null)activate(a,j,b?.p||a.memory||pick(foes(a))?.p||V())
+ // Strike only a recent report. A target may already have moved out of sight.
+ let contact=now<a.forget&&a.memory;
+ let j=a.awards.find(j=>j===2?contact:j!==0||uav[a.team]<=now);
+ if(j!=null)activate(a,j,j===2?contact:undefined)
  }
  if(!b&&a.weapon===5&&a.reserve[a.kit.w])equipWeapon(a,a.kit.w);
  let dry=outOfAmmo(a);
@@ -2775,7 +2800,7 @@ function air(){
  let b=gunshipTarget(f);
  if(b){
  let q=eye(b);breakAlong(p,q.clone().sub(p).normalize(),q.distanceTo(p));
- tracer(p,q);damage(b,f.owner,23,'Gunship',false,false);gunshot(2,p,false)
+ tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null);gunshot(2,p,false)
  if(b.dead)f.focus=null;
  }
  f.next=now+(b?.dead?1.65:.24)
