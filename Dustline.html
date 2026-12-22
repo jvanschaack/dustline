@@ -1954,7 +1954,12 @@ function roundLogic(){
  if(!opt.mode){if(Math.max(...score)>=C.limit||now>=ends)finish();return}
  if(emp.planted){
  let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.ping=now;emp.beep=now+clamp(left/22,.17,.92)}
- if(left<=0){explosion(emp.p,12);result(emp.team,'EMP detonated');return}
+ if(left<=0){
+ // A single tick may cross both deadlines. Only an earlier, still valid hold wins.
+ if(holdingDefuse(emp.defuser))interact(emp.defuser);
+ if(emp.planted){explosion(emp.p,12);result(emp.team,'EMP detonated')}
+ return
+ }
  // The device stays dangerous even if the last attacker falls.
  if(!standing(1-emp.team))result(emp.team,'Site secured');
  return
@@ -2102,17 +2107,19 @@ function planDefuse(){
  if(emp.defuseAt===now&&!emp.defuser?.dead)return;
  emp.defuseAt=now;
  if(holdingDefuse(emp.defuser))return;
- let best=null,eta=Infinity;
+ let best=null,ready=false,eta=Infinity;
  for(let a of units){
  if(a===me||a.dead||a.team===emp.team)continue;
  let d=a.p.distanceTo(emp.p),hold=defuseTime(a);
  if(now+hold>=emp.end)continue;
  let close=d<plantRadius&&inReach(a,emp.p);
- // Allow a short start and turn when comparing a runner with a bot already in reach.
- let travel=close?0:.2+Math.max(0,d-plantRadius)/botSpeed(a);
- if(!close&&d<plantRadius)travel+=1;
+ // Prefer a sure finish over an estimated arrival that may require a detour.
+ if(ready&&!close)continue;
+ let travel=close?0:d<plantRadius?1:(d-plantRadius)/botSpeed(a);
  let time=travel+hold;
- if(time<eta||time===eta&&d<best.p.distanceTo(emp.p)){best=a;eta=time}
+ if(close&&!ready||time<eta||time===eta&&d<best.p.distanceTo(emp.p)){
+ best=a;ready=close;eta=time
+ }
  }
  if(best&&best!==emp.defuser){best.path=[];best.nextPath=0}
  emp.defuser=best

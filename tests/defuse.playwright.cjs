@@ -58,6 +58,11 @@ async function run(){
       a.p.set(-1,0,-42);b.p.set(4,0,-42);b.kit.r=1;emp.end=now+2.6;
       advance(155);
       check(b.defuses===1&&!a.defuses&&emp.carrier===b,'technician deadline');
+      // A Technician behind the spawn wall cannot beat a defender already in reach.
+      [a,b]=setup(2);
+      a.p.set(-1,0,-42);b.p.set(0,0,-49);b.kit.r=1;emp.end=now+3.35;
+      advance(1);check(holds()[0]===a,'relied on a route through the wall');
+      advance(201);check(a.defuses===1&&emp.carrier===a,'missed guaranteed finish');
       [a,b]=setup(2);
       a.p.set(1,0,-42);b.p.set(-15,0,-42);b.kit.r=1;
       advance(165);
@@ -88,6 +93,35 @@ async function run(){
       check(a.defuses===1,'impossible player hold blocked technician');
       newRound();
       check(!emp.defuser&&!holds().length&&!emp.planted,'stale assignment');
+
+      // At 30 and 60 Hz the hold and fuse can end between the same two ticks.
+      function beginHold(player,fps){
+        const [bot]=setup(1,player);
+        const actor=player?me:bot;
+        actor.kit.r=1;actor.p.copy(emp.p);actor.p.x=2;
+        dt=1/fps;emp.end=now+1.93;keys.KeyF=true;
+        interact(actor);
+        check(holds()[0]===actor&&actor.action.time===1.92,'missing Technician hold');
+        return actor
+      }
+      for(const fps of [30,60,144])for(const player of [true,false]){
+        const actor=beginHold(player,fps);
+        advance(Math.ceil(1.93*fps)+1);
+        check(actor.defuses===1&&actor.score===150&&emp.carrier===actor&&phase==='live',
+              'valid hold lost or scored twice at '+fps+' Hz');
+      }
+      for(const reason of ['release','movement','range','death','tie']){
+        beginHold(true,60);
+        advance(115);
+        check(holds()[0]===me&&now<emp.end&&now+dt>=emp.end,'expected final tick');
+        if(reason==='release')keys.KeyF=false;
+        if(reason==='movement')me.p.x=0;
+        if(reason==='range')me.p.x=3;
+        if(reason==='death')damage(me,units.at(-1),200,'Test');
+        if(reason==='tie')emp.end=me.action.start+me.action.time;
+        advance(1);
+        check(!me.defuses&&phase==='result'&&score[1]===1,'invalid hold counted after '+reason);
+      }
       return totals
     });
     assert.deepEqual(errors,[]);
