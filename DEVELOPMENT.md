@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Correct one-way sightlines on creek banks, test kits from the armory and let a player take the EMP from an ally.
+1. Resolve blocked runners, check firing posture at bridge cover and make incoming fire from multiple directions easier to read.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -946,6 +946,22 @@ Passed 27 Node checks and 18 Chromium suites. Tested moving handoffs at 30, 60 a
 
 ## 128 · Spent cases
 
-On `codex/spent-brass`, the Rift ejects brass on the shot. The Bracken throws a red hull when the pump slides back. The six weapons now use camera-relative launch points and action timing. Up to four spinning cases share one draw. The effect has no collision or persistence and may pass behind the HUD. A swap, replay, 4× view or reduced motion clears the effect.
+In [#135](https://github.com/jvanschaack/dustline/pull/135), the Rift ejects brass on the shot. The Bracken throws a red hull when the pump slides back. The six weapons now use camera-relative launch points and action timing. Up to four spinning cases share one draw. The effect has no collision or persistence and may pass behind the HUD. A swap, replay, 4× view or reduced motion clears the effect.
 
 Passed 27 Node checks and 19 Chromium suites. Render comparisons measured 371–1,213 changed pixels per gun. Verified gravity, action timing, pending pump ejection under pool pressure and cleanup. [Before](docs/brass/before.jpg) · [Pump](docs/brass/after.jpg) · [Rift](docs/brass/rift.jpg) · [Half speed, new on right](docs/brass/compare.webm)
+
+## 129 · Salvage
+
+In [#136](https://github.com/jvanschaack/dustline/pull/136), step over red radios to score and blue radios to deny a point. A take can refill one primary magazine. Both sides can recover a drop even with full reserves. The nearest eligible player wins a race. Both squads switch ends when either reaches 14 or five minutes elapse. The field clears and survivors keep their streaks. First to 25 wins. The HUD distinguishes floors, M shows loose radios, Tab shows takes and saves, and profile v4 preserves a new personal record. Older profiles still import. Original radio models share two batches for up to 24 drops.
+
+Three previously stalled runners collected in 1.4–2.5 seconds after routing to a reachable cell. Independent checks covered 52,382 sampled placements, 164 routes and 80 profile combinations on the prototype. With halftime at 12, all 72 scripted matches reached 25 and team totals matched 3,027 takes. All 90 Chromium suites and eight offline Chrome suites passed at that threshold. After the change to 14, 27 Node checks, eight focused Chromium suites, three offline Chrome suites and a scripted deployment passed. [Briefing](docs/salvage/brief.jpg) · [Bridge](docs/salvage/bridge.jpg) · [Map](docs/salvage/map.jpg) · [Two pickups](docs/salvage/run.webm) · [Halftime](docs/salvage/halftime.jpg) · [Report](docs/salvage/report.jpg)
+
+### Design review
+
+Salvage makes open ground worth crossing after a kill. A static starting end gave South 27 of 32 bot matches. Across 128 paired games per rule, teams starting south won 44 with a change at 12, 50 after 20 combined takes and 60 at 14. Finishes within four points rose from 33 at 12 to 47 at 14. In 80 further games, teams starting south won 25/40 at 6v6 and 12/40 at 10v10. Keep checking squad size and human routes. Nine cover experiments displaced pressure without a consistent gain across modes. Leave terrain intact. Prioritize bots blocking each other, characters shooting over cover and reading crossfire.
+
+## 130 · Pass a blocked teammate
+
+On `codex/bot-vehicle`, bots steer around the teammate blocking their path. When the starting cell is blocked, a nearby clear approach keeps the route on the correct side of the barn wall. Salvage simulations exposed three stalls lasting 9–26 seconds. Replaying them with the fix freed both pairs at the truck and recovered the barn radio within a second.
+
+Passed 27 Node checks, 18 Chromium suites and 676/676 controlled encounters, up from 379. No jumps or overlapping pairs in that sample. Five measured batches of 500 ordinary routes showed no slowdown under variable load. In 128 Salvage games the south starters won 26/64 at 6v6 and 27/64 at 10v10. Keep checking both starts. [Reconstructed routes before](docs/passing/before.jpg) · [After](docs/passing/after.jpg)
