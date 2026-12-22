@@ -126,6 +126,8 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route.
 
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/west-door/walk.webm) to the upper windows.
+
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
 **Send allies ahead.** During live play, keep **M** held and point to ground within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
