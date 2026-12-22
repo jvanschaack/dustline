@@ -72,6 +72,35 @@ async function run(){
         check(spawn.calls<155,'outdoor draw count');
         samples.push([weather,shadows,scope.calls,scope.triangles,full.triangles]);
       }
+      // A black light map isolates the fixtures from the sky and the sun.
+      // Switch weather twice to exercise cached programs and texture reuse.
+      const plan=duskLight.image,blank=document.createElement('canvas');
+      blank.width=plan.width;blank.height=plan.height;
+      function field(image){
+        duskLight.image=image;duskLight.needsUpdate=true;
+        return draw()
+      }
+      Object.assign(opt,{slot:0,weather:1,shadows:1});
+      lighting();start(true);ads=0;
+      let canopy;
+      for(const [x,z,yaw,pitch] of [[20,42,.2,0],[-21,11.6,pi,-.13],[34.3,19,1.6,.08]]){
+        me.p.set(x,0,z);me.yaw=yaw;me.pitch=pitch;draw();
+        const dark=field(blank),lit=field(plan);
+        check(dark.calls===lit.calls,'extra light draws');
+        let bright=0,upper=0;
+        for(let i=0;i<lit.pixels.length;i+=4){
+          if(lit.pixels[i]-dark.pixels[i]<10)continue;
+          bright++;
+          if(i>.8*lit.pixels.length)upper++;
+        }
+        check(bright>900,'missing light at '+x);
+        if(x===20)check(upper===0,'depot light leaked upstairs');
+        if(x===34.3)canopy=lit;
+      }
+      opt.weather=0;lighting();draw();
+      compare(field(plan),field(blank),'daylight');
+      opt.weather=1;lighting();draw();
+      compare(field(plan),canopy,'dusk after switch');
       // Level views over a terrain seam used to draw the creek bed over the bridge
       // on SwiftShader. Read the actual framebuffer, including the foreground.
       Object.assign(opt,{slot:0,weather:0,shadows:1});
