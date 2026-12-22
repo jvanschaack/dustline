@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve vehicle silhouettes and material detail around the new Relay sites.
+1. Explore wind-driven environmental motion without redrawing paused views.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -198,8 +198,14 @@ Chromium rendered the same rifle through a doorway and a solid wall at 2 m. Ener
 
 ## 26 · Relay
 
-On `codex/relay-mode`, the third match mode rotates every 40 seconds through Bridge, Mill Yard, Windmill, Silos and Station. Only uncontested time scores. A ten-second preview gives direction and distance. Bots spread inside the boundary, fight on approach and can send an early runner. Each player gets a zone-time column. Existing mode numbers stay intact, with Relay added at index 2.
+In [PR #31](https://github.com/jvanschaack/dustline/pull/31), the third match mode rotates every 40 seconds through Bridge, Mill Yard, Windmill, Silos and Station. Only uncontested time scores. A ten-second preview gives direction and distance. Bots spread inside the boundary, fight on approach and can send an early runner. Each player gets a zone-time column. Existing mode numbers stay intact, with Relay added at index 2.
 
 All 25 Node checks and nineteen browser suites passed. An independent reviewer checked 3,096 isolated routes from 36 spawns to 86 destinations and caught a boundary rendering error and a one-second display error. Both are fixed. In 48 seeded Regular matches at 50 Hz, with equal bot counts of 2, 4, 6 or 9 per side plus an idle player at the edge, the first scorer won 29, 26 had lead changes and four were shutouts. See [#30](https://github.com/jvanschaack/dustline/issues/30) for human playtesting.
 
 [Lobby](docs/relay/relaylobby.jpg) · [Contest](docs/relay/zone013.jpg) · [Holding](docs/relay/zone025.jpg) · [Windmill](docs/relay/relay2.jpg) · [Bridge to Mill Yard](docs/relay/rotation.webm). Staged positions and a scripted input sequence with bots reacting after the opening second.
+
+## 27 · Farm pickups
+
+On `codex/farm-vehicles`, eight work trucks share two original procedural models with tapered cabs, grilles, hubs and contact shadows. Existing collision sizes remain intact. Two vehicles had intersected shed walls, so their centers moved from ±41 to ±37 on the x axis. [Before](docs/trucks/oldteal.jpg) · [After](docs/trucks/newteal.jpg) · [Dusk](docs/trucks/newdusk.jpg) · [Shed before](docs/trucks/preside.jpg) · [After](docs/trucks/postside.jpg).
+
+All 25 Node checks and nineteen Chromium suites passed. Browser checks cover all four approaches to every pickup and cab impacts. Independent review verified the new positions. At 1080×608 in SwiftShader, two isolated 12-draw runs per version with 20 players averaged 149.9→150.4 ms at spawn, 125.2→125.4 ms at the crossing and 124.8→126.2 ms near a truck. Draw calls stayed level or fell by two. Close-view triangles rose from 99,720 to 109,692.
