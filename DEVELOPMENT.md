@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, fight for rotating Relay sites or guide two squadmates to a crossing on the field map. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
-The creek, fuel station, bridge markings and evening lighting help players read the terrain. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Identify weapons across the lane, check their muzzle positions and make the blocked west doors usable.
+1. Test alternate Relay approaches, reward useful callouts and make nearby reloads audible.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -854,6 +854,16 @@ Review caught a random sequence change on suppressed shots and a flash trailing 
 
 ## 114 · Find the upper floor
 
-On `codex/stair-detail`, timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
+In [#121](https://github.com/jvanschaack/dustline/pull/121), timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
 
 At 32 fixed day and dusk viewpoints draw counts stayed flat and triangle counts rose 1.8% on average. A scripted walk through the west farmhouse entrance reached the 3.30 m floor without jumping. Passed 27 Node checks and 13 Chromium suites including route, glass, mantle and lighting coverage. [Before](docs/treads/before.jpg) · [Farmhouse](docs/treads/farm.jpg) · [Dusk](docs/treads/dusk.jpg) · [Climb comparison](docs/treads/compare.webm)
+
+## 115 · Play the other end
+
+On `codex/swap-ends`, Start north and Start south let Blue change its opening side on the report. Rematch repeats that side. Lobby starts and drills still open in the south. Cyber rotates every two rounds with the data centers in the right places. This choice stays out of saved profiles.
+
+Independent simulation caught north-start Deathmatch sentries heading to the far buildings. With window assignments keyed to the current end, all 31 assignments targeted home windows and 12 sentries reached them, up from zero. All 1,305 spawns faced the right way across nine scripted matches. Passed 27 Node checks and 83 Chromium suites, including five menu sizes, all 20 players and keyboard operation. In an offline Chrome run, switching ends opened Relay at z = −56. Closing the map after a two-ally order preserved yaw and pitch exactly. Firing, reloading and throwing produced no JavaScript or WebGL errors. [Before](docs/rematch/before.jpg) · [Compact report](docs/rematch/small.jpg) · [Scripted 6v6 result](docs/rematch/result.jpg) · [Northern defense](docs/rematch/map.jpg)
+
+### Design review
+
+West doors, recognizable weapons and a choice of opening end make it easier to try different approaches with the same kit. The next question is how often the opposing squad can meet you at a site. In 24 scripted Relay matches, both teams entered only 35 of 61 complete rotations after the opening Bridge. At Windmill, many runners died on the far bank. Test another route and a second chance to send a scout before changing scores or weapon damage. Look for ways to reward helping a teammate without adding more controls.
