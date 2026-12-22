@@ -20,6 +20,14 @@ main{flex:1;display:flex;align-items:center;padding:20px var(--edge);overflow:au
 .lobbyBest span{color:#f8f7ef;overflow:hidden;text-overflow:ellipsis}
 .lobbyBest:before{flex:none}
 @media(max-width:420px){.lobbyBest{letter-spacing:.4px;gap:7px}.lobbyBest:before{display:none}}
+.relayChoice{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.relayChoice button,.relayChoice>b{display:flex;align-items:center;gap:8px;white-space:nowrap;font:bold clamp(12px,1vw,16px) "Arial Narrow",Arial;text-transform:uppercase;letter-spacing:.6px}
+.relayChoice button{border:1px solid #ffffff57;background:#122029bb;padding:8px 9px}
+.relayChoice button:hover{border-color:var(--gold)}
+.relayChoice b{color:var(--gold)}.relayChoice svg{width:14px;height:14px}
+@media(max-height:480px),(max-width:420px){
+ .relayChoice{gap:7px}.relayChoice button{gap:4px;padding:5px;font-size:11px;letter-spacing:0}
+}
 .arrows{gap:6px}.arrows button{width:32px;height:30px;border:1px solid #ffffff57;background:#171e2266}.arrows button:hover{border-color:var(--gold)}
 h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label);margin:.15em 0;text-transform:uppercase;letter-spacing:.01em}h1{margin-left:-.04em}p{margin:0 0 3.4vh;color:#d4d7d5;font-size:clamp(14px,1.12vw,20px)}
 .row{border-top:1px solid #ffffff36;min-height:clamp(37px,6.05vh,74px);letter-spacing:1.15px;gap:13px;font-size:clamp(13px,1.05vw,19px)}.row:last-of-type{border-bottom:1px solid #ffffff36}.row>svg{color:#cad0d0;width:1.47em;height:1.47em}
@@ -1146,11 +1154,28 @@ function crate(x,z,a=1.5,y=ground(x,z)){
 const treeCrowns=[];
 function tree(x,z,k=1,pine=false,solid=true){
  if(solid)treeCrowns.push({x,z,r:(pine?1.8:3.5)*k});
- let y=bank(z);part('bark',x,y+2.3*k,z,.5*k,4.6*k,.5*k);if(solid)collider('wood',x,y+2*k,z,.5*k,4*k,.5*k);
+ // Clear the view down from the loft even on the shortest trees. Match
+ // the trunk's full visible height so a high shot hits the wood it crosses.
+ let y=bank(z),height=solid?Math.max(5.25,4.6*k):4.6*k;
+ part('bark',x,y+height/2,z,.5*k,height,.5*k);
+ if(solid)collider('wood',x,y+height/2,z,.5*k,height,.5*k);
+ y+=height-4.6*k;
+ // Only trunks block sight and shots. Limb up the playable trees and
+ // keep the dense perimeter stands behind the wall down to the ground.
  for(let i=0;i<5;i++){
- let t=i*2.4,r=k*(1.25-i*.22),a=3.6-i*.32;
- if(pine)part(i<3?'pine':'olive',x,y+(2.4+i*1.15)*k,z,a*k,4.2*k,a*k,0,t,0,cone);
- else part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+(3.7+i*.63)*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,r,t,.2,ball)}
+ let t=i*2.4;
+ if(pine){
+ // Overlap the tip of the trunk and keep five tiers.
+ let a=(3.6-i*.32)*k,h=(solid?2.8:4.2)*k;
+ let center=solid?5.4+i*.75:2.4+i*1.15;
+ part(i<3?'pine':'olive',x,y+center*k,z,a,h,a,0,t,0,cone)
+ }else{
+ // Lean the lower lobe inward so it meets the stem on short trees too.
+ if(solid)t-=pi/2;
+ let r=k*(1.25-i*.22),center=solid?6.2+i*.34:3.7+i*.63;
+ part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+center*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,solid?-.5*r:r,t,.2,ball)
+ }
+ }
 }
 // Bake the pickups once per paint color.
 const fieldGear=M.fleet=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
@@ -1896,7 +1921,13 @@ function makeMap(){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
  for(let k=-7;k<=7;k++)part('dirt',k*8,-1.36,s*8,8,.3,4.67,-s*Math.atan(.6));
  box('cement',0,2,s*60,122,6,1);box('cement',s*60,1,0,1,9,120);
- for(let j=-58;j<60;j+=4){tree(j,s*(61+rng()*5),1+rng(),rng()<.5,false);tree(s*(61+rng()*6),j,1+rng(),rng()<.5,false);part('rock',s*61,1,j,7,8+rng()*4,8,rng(),rng(),0,ball)}
+ // Keep the low boughs and boulders behind the wall. Neither stops shots.
+ for(let j=-58;j<60;j+=4){
+ tree(j,s*(64+rng()*5),1+rng(),rng()<.5,false);
+ tree(s*(64+rng()*6),j,1+rng(),rng()<.5,false);
+ let height=8+rng()*4;
+ part('rock',s*(59.6+height/2),1,j,7,height,8,rng(),rng(),0,ball)
+ }
  }
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
  for(let x of bridges){
@@ -3150,6 +3181,27 @@ function buildReceiver(b,i,len){
 // One shared hollow sleeve keeps the target visible during the last part
 // of a scope raise. The armory still uses the exterior model.
 const opticSleeve=new T.LatheGeometry([[.42,-.5],[.5,-.5],[.5,.5],[.42,.5],[.42,-.5]].map(([x,y])=>new T.Vector2(x,y)),16);
+// The reflex hood, fasteners and mounting shoe share one rigid mesh in the
+// armory and in play. A dark bezel behind the emitter separates it from
+// sunlit brick and red paint. The center stays on the firing axis.
+const reflexHood=rigidPart(b=>{
+ const black=0x171e23,edge=0x404c54,alloy=0x687780,face=-.157;
+ b(black,0,.09,-.18,.153,.025,.096);
+ b(edge,0,.084,-.157,.145,.012,.062);
+ b(black,0,.201,-.184,.1,.013,.046);
+ b(edge,0,.206,-.182,.098,.005,.046);
+ for(let side of [-1,1]){
+ b(black,.062*side,.138,-.184,.012,.09,.046);
+ b(edge,.066*side,.139,face-.006,.004,.081,.006);
+ b(black,.054*side,.19,-.184,.012,.031,.046,cube,0,0,side*pi/4);
+ b(edge,.058*side,.109,-.181,.024,.022,.062);
+ b(black,.058*side,.109,-.148,.016,.006,.016,bevel,pi/2);
+ b(alloy,.058*side,.109,-.144,.010,.003,.010,bevel,pi/2);
+ b(black,.058*side,.109,-.142,.008,.002,.002,cube,0,0,side*.68);
+ b(0xc58430,.041*side,.096,-.132,.006,.009,.002)
+ }
+});
+flat('reflexGlass',0x8fcdd9,{transparent:true,opacity:.14,depthWrite:false});
 function buildWeapon(parent,i,k,display=false){
  let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i];
  const b=(m,...v)=>mesh(gun,m,...v);
@@ -3213,7 +3265,12 @@ function buildWeapon(parent,i,k,display=false){
  if(!display)b('dark',0,.23,-.14,.055,.065,.055);
  b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
  }
- else if(k===0){for(let j of [-1,1])b('poly',j*.061,.141,-.184,.012,.12,.05);b('poly',0,.204,-.184,.133,.018,.05);b('glass',0,.145,-.184,.113,.097,.012);b('dot',0,.145,-.168,.006,.006,.007)}
+ else if(k===0){
+ gun.add(reflexHood.clone());
+ b('reflexGlass',0,.145,-.184,.113,.096,.006);
+ let dot=gun.emitter=b('dot',0,.145,-.168,.0046,.0015,.0046,tube,pi/2);
+ mesh(dot,'rubber',0,-1.3,0,1.52,.7,1.52,tube)
+ }
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
  if(display)return gun;
  let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
@@ -3477,6 +3534,8 @@ function viewModel(){
  // The pump can cycle without lowering a sight that is already seated.
  let dip=hip*T.MathUtils.smoothstep(age,.06,.18);
  let low=run*.14+reload*.099+Math.max(0,weaponReadyAt(a)-now-.09)*.08*dip;
+ // Keep a dark border around the red center even on a small render buffer.
+ if(gun.emitter)gun.emitter.scale.x=gun.emitter.scale.z=.0046*clamp(410/world.height,1,2.4);
  let sightHeight=scope?.16:i!==5&&a.kit.a===0?.145:.141;
  gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*hip,mix(-.218,-sightHeight,raised)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
  gun.rotation.set((.048+back*.079)*hip-run*.42+reload*.41,hip*(.122+lag)+run*.36,-reload*.64-.11*run);
@@ -3653,9 +3712,18 @@ function rotorClip(){
  }
  return rotorLoop
 }
-function stopRotor(f){
- let {source,gain}=rotorVoices.get(f),t=gain.context.currentTime;
- rotorVoices.delete(f);
+function startFlight(voices,f,clip,offset){
+ let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
+ source.buffer=clip;source.loop=true;tone.Q.value=-3;gain.gain.value=0;
+ source.connect(tone).connect(pan).connect(gain).connect(master);
+ source.start(audio.currentTime,offset%clip.duration);
+ let voice={source,tone,pan,gain,next:0};
+ voices.set(f,voice);
+ return voice
+}
+function stopFlight(voices,f){
+ let {source,gain}=voices.get(f),t=gain.context.currentTime;
+ voices.delete(f);
  gain.gain.setTargetAtTime(0,t,.006);
  source.stop(t+.04);source.onended=()=>gain.disconnect()
 }
@@ -3670,19 +3738,13 @@ function rotorAudio(){
  else if(d<next){next=d;second=f}
  }
  }
- for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopRotor(f);
+ for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopFlight(rotorVoices,f);
  if(first)trackRotor(first,listener,second?.72:1);
  if(second)trackRotor(second,listener,.72)
 }
 function trackRotor(f,listener,level){
  let voice=rotorVoices.get(f),t=audio.currentTime;
- if(!voice){
- let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
- source.buffer=rotorClip();source.loop=true;tone.Q.value=-3;gain.gain.value=0;
- source.connect(tone).connect(pan).connect(gain).connect(master);
- source.start(t,(now-f.start+rotorVoices.size*.37)%rotorLoop.duration);
- voice={source,tone,pan,gain,next:0};rotorVoices.set(f,voice)
- }
+ if(!voice)voice=startFlight(rotorVoices,f,rotorClip(),now-f.start+rotorVoices.size*.37);
  if(t<voice.next&&listener===voice.listener)return;
  let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length(),bearing=angle(listener.p,f.p)-listener.yaw;
  let blocked=trace(ear,ray.normalize(),range).obj;
@@ -3692,6 +3754,61 @@ function trackRotor(f,listener,level){
  voice.pan.pan.setTargetAtTime(.9*Math.sin(bearing)*dist(listener.p,f.p)/range,t,.03);
  voice.tone.frequency.setTargetAtTime(blocked?235:3200+1150*Math.cos(bearing),t,.09);
  voice.gain.gain.setTargetAtTime(level*(blocked?.085:.2)/(1+range*.057),t,.075)
+}
+// One turbine and exhaust bed per formation. Cycle the noise filters before
+// the seam and use whole fan revolutions so the loop stays continuous.
+let jetLoop;
+const jetVoices=new Map(),jetCaptions=new WeakSet();
+function jetClip(){
+ if(jetLoop)return jetLoop;
+ const rate=16000,n=1.5*rate,white=noise.getChannelData(0);
+ jetLoop=audio.createBuffer(1,n,rate);
+ let data=jetLoop.getChannelData(0),deep=0,low=0,mid=0,high=0;
+ for(let i=-1024;i<n;i++){
+ let x=white[(i<0?i+n:i)%white.length];
+ deep+=(x-deep)*.012;low+=(x-low)*.063;mid+=(x-mid)*.25;high+=(x-high)*.8;
+ if(i<0)continue;
+ let phase=TAU*i/n,fan=phase*1048+1.8*Math.sin(phase*3)+.24*Math.sin(phase*19);
+ let rush=(low-deep)*1.31+(mid-low)*.52+(high-mid)*.21;
+ let whine=.069*Math.sin(fan)+.029*Math.sin(fan*2+.7)+.023*Math.sin(fan*1.5);
+ data[i]=rush*(.94+.12*Math.sin(phase*5)+.08*Math.sin(phase*11))+whine
+ }
+ return jetLoop
+}
+function jetAudio(){
+ if(!aircraft.length&&!jetVoices.size)return;
+ let listener=watch||me,live=playing&&!paused&&phase==='live'&&!killcamActive();
+ let audible=live&&audio&&audio.state!=='closed'&&opt.volume;
+ // The middle aircraft is the moving source. Never use the aim point or
+ // identify the caller. Keep at most two overlapping passes audible.
+ let passes=live&&(audible||opt.captions)?aircraft.filter(f=>f.kind===2&&f.n===1&&f.o.visible):[];
+ if(passes.length>2){
+ passes.sort((a,b)=>a.p.distanceToSquared(listener.p)-b.p.distanceToSquared(listener.p));
+ passes.length=2
+ }
+ for(let f of jetVoices.keys())if(!audible||!passes.includes(f))stopFlight(jetVoices,f);
+ for(let f of passes){
+ let voice=jetVoices.get(f),age=now-f.start;
+ let caption=opt.captions&&listener===me&&!jetCaptions.has(f);
+ if(!audible&&!caption||voice&&voice.listener===listener&&now<voice.next)continue;
+ let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length();
+ let side=.94*Math.sin(angle(listener.p,f.p)-listener.yaw)*dist(listener.p,f.p)/range;
+ // Strike jets fly east or north at 37 m/s. Project that velocity onto
+ // the listener's ray for the pitch fall and a darker departing roar.
+ let approach=(f.vertical?-ray.x:ray.z)/range;
+ let envelope=T.MathUtils.smoothstep(age,0,.55)*T.MathUtils.smoothstep(6-age,0,.85);
+ let blocked=trace(ear,ray.normalize(),range).obj;
+ let level=envelope*(blocked?.34:1)/(1+(range/36)**2);
+ if(caption&&level>.25){captionSound('Jets',side,level*4);jetCaptions.add(f)}
+ if(!audible)continue;
+ let t=audio.currentTime;
+ if(!voice)voice=startFlight(jetVoices,f,jetClip(),age+jetVoices.size*.57);
+ voice.next=now+.04;voice.listener=listener;
+ voice.source.playbackRate.setTargetAtTime(343/(343-37*approach),t,.06);
+ voice.pan.pan.setTargetAtTime(side,t,.035);
+ voice.tone.frequency.setTargetAtTime(blocked?400:3550+2200*approach,t,.14);
+ voice.gain.gain.setTargetAtTime(level*(.33-.07*approach)*(passes.length>1?.72:1),t,.095)
+ }
 }
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
@@ -3992,7 +4109,8 @@ function captionHud(x,h,pad,mapSize){
 }
 function stopCombatAudio(){
  if(me)me.movementCue=me.shotCue=null;
- for(let f of rotorVoices.keys())stopRotor(f);
+ for(let f of rotorVoices.keys())stopFlight(rotorVoices,f);
+ for(let f of jetVoices.keys())stopFlight(jetVoices,f);
  stopWeaponCues();
  for(let s of stepVoices.keys())s.stop();
  stepVoices.clear();
@@ -5355,7 +5473,9 @@ function interact(a,assigned){
  return true
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
-const relaySites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
+const classicSites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
+const creekSites=[classicSites[0],['Mill Floor',-19,-24],['Dry Wash',-22,0],['Farm Floor',-20,22]];
+let creekRoute=false,relaySites=classicSites;
 const relayRadius=5.5,relayCycle=40;
 let relay=null;
 const zoneMeshes=[];
@@ -5391,17 +5511,17 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.rechecked=r.final=false;r.winIn=0;
+ r.name=name;r.p.set(x,ground(x,z),z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.rechecked=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
- r.next=V(nx,0,nz);r.scouts=[];
+ r.next=V(nx,ground(nx,nz),nz);r.scouts=[];
  // Reserve a separate spot for each of the 19 possible bots, skipping blocked or repeated cells.
  r.spots=[];
  for(let i=0;i<60&&r.spots.length<19;i++){
  let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
- let p=V(u,0,v);
- if(grid[node(u,v)]&&ground(u,v)===0&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
+ let p=V(u,ground(u,v),v);
+ if(grid[node(u,v)]&&p.y===r.p.y&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
  }
  for(let a of units){a.path=[];a.nextPath=0}
  if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
@@ -5508,6 +5628,7 @@ function newRound(){
  phase='live';soldier(me);spawn(me);setupDrill();return
  }
  if(opt.mode===2){
+ relaySites=creekRoute?creekSites:classicSites;
  relay={index:-1,p:V(),until:now,last:now,held:[0,0],log:[]};
  moveRelay()
  }
@@ -6872,6 +6993,13 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
+function relayMenu(){
+ let route=creekRoute?'Creek':'Classic',other=creekRoute?'Classic':'Creek';
+ let choice=playing?'<b>'+route+' route</b>':
+ '<button type="button" aria-label="Relay route, current '+route+'. Switch to '+other+'" onclick="creekRoute=!creekRoute;menu(0)">'+
+ 'Route <b>'+route+'</b>'+icon('right')+'</button>';
+ return '<span class="relayChoice">'+choice+'<span>'+(creekRoute?'4 zones, two indoors.':'5 outdoor zones.')+'<br>Hold for '+relayLimit+' seconds to win.</span></span>'
+}
 function modeKicker(){
  const mode=opt.mode,value=opt[matchBestKeys[mode]];
  if(playing||!value)return '<div class="kicker">'+(playing?'Paused':'Game mode')+'</div>';
@@ -6901,7 +7029,7 @@ function menu(p=0,edit){
  $('foot').textContent=changed?'PRIMARY  /  '+W[me.kit.w].name.toUpperCase()+'    •    NEXT  /  '+classes[shown].toUpperCase():
  (testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?relayMenu():opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
  if(p===1)inspectWeapon($('preview'));
  else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
@@ -6950,7 +7078,7 @@ function briefingMap(canvas){
  rect(x,z,w,size+3,'#0a141af0');g.fillStyle=color;g.fillText(name,x,z+.3)
  }
  tag(51,-52,'N ↑',white);
- for(let [name,x,z] of layout)if(name!=='shed')tag(x,z,name.toUpperCase(),white,5.2);
+ for(let [name,x,z] of layout)if(name!=='shed'&&!(opt.mode===2&&creekRoute&&x<0))tag(x,z,name.toUpperCase(),white,5.2);
  const cyber=opt.mode===1;
  for(let s of [-1,1]){
  let c=s<0?red:blue;
@@ -6959,9 +7087,20 @@ function briefingMap(canvas){
  if(cyber){disc(0,s*42,3,'#142128');disc(0,s*42,2,c)}
  }
  if(opt.mode===2){
- let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ if(creekRoute){
+ // Number the actual centers. Keep the building labels off the route.
+ for(let [i,[,u,v]] of creekSites.entries()){
+ disc(u,v,5,gold);disc(u,v,4.2,'#101a1e');
+ g.font='bold 6.5px Arial';g.fillStyle=gold;g.fillText(i+1,u,v+.3)
+ }
+ tag(-38,-24,'MILL',gold,5);
+ tag(-40,0,'WASH',gold,5);
+ tag(-39,22,'FARM',gold,5)
+ }else{
+ let [,x,z]=classicSites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ }
  }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
- tag(26,0,['BRIDGE','EMP','FIRST ZONE','BRIDGE'][opt.mode],gold);
+ tag(26,0,['BRIDGE','EMP',creekRoute?'BRIDGE':'FIRST ZONE','BRIDGE'][opt.mode],gold);
  rect(8,0,7,.6,gold);
  if(!opt.mode)tag(-40,0,'WEST',gold);
  if(opt.mode===3){
@@ -6976,6 +7115,7 @@ function briefing(){
  let objective=[
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
+ creekRoute?'Start on the bridge. The ring moves every '+relayCycle+' seconds. Hold it without enemies for '+relayLimit+' seconds to win. Only ground floors count inside.':
  'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
  'Run over red radios to score. Save blue to deny points. Switch ends at '+salvageSwitch+' or five minutes. First to '+salvageLimit+' wins.'
  ][opt.mode];
@@ -6985,7 +7125,7 @@ function briefing(){
  overlay.setAttribute('aria-label',title+' briefing');
  overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
  '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
- '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.',creekRoute?'Start on the center bridge. Go to the mill, the dry wash west of the bridge, then the farmhouse.':'The first ring is on the center bridge.','Radio drops can appear on either side of the creek.'][opt.mode]+'"></canvas></div>'+
  '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
  briefingMap(overlay.querySelector('canvas'));
  overlay.querySelector('.primary').focus()
@@ -7547,7 +7687,7 @@ function scoutMark(x,y,r,bearing=0){
 }
 function fieldMap(w,h){
  let {bar,s,panel,l,t,x,y}=fieldLayout(w,h);
- let mode=opt.mode===3?'SALVAGE':relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
+ let mode=opt.mode===3?'SALVAGE':relay?(creekRoute?'RELAY  /  CREEK':'RELAY'):emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':opt.mode===3?'FIRST TO '+salvageLimit:'FIRST TO 75';
  let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
  let time=timeStr(relay?.winIn||until-now);
@@ -8620,6 +8760,7 @@ function loop(ms){
  }
  fieldWind();
  rotorAudio();
+ jetAudio();
  rainAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
