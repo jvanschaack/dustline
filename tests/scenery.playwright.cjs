@@ -13,6 +13,25 @@ async function run(){
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const samples=await page.evaluate(()=>{
       const check=(ok,why)=>{if(!ok)throw Error(why)};
+      // Both ridges and the tree line share one unshadowed draw outside all four map corners.
+      const horizon=scenery.filter(b=>b.mesh.material===M.hill||b.mesh.material===M.cloud);
+      const ridge=horizon.find(b=>b.mesh.material===M.hill).mesh;
+      const clouds=horizon.find(b=>b.mesh.material===M.cloud);
+      check(horizon.length===2&&horizon.every(b=>!b.mesh.castShadow),'skyline draws or shadows');
+      check(clouds.bounds.every(b=>b.min.y>35),'low cloud over aircraft');
+      const pos=ridge.geometry.getAttribute('position'),tri=new T.Triangle(),origin=V(),closest=V();
+      check(pos.count/3<=1600&&ridge.instanceMatrix.count===1,'ridge geometry budget');
+      for(let i=0;i<pos.count;i+=3){
+        tri.setFromAttributeAndIndices(pos,i,i+1,i+2);
+        tri.a.y=tri.b.y=tri.c.y=0;
+        check(tri.closestPointToPoint(origin,closest).length()>86,'ridge inside playable square');
+      }
+      const ray=new T.Raycaster(V(0,2,0));
+      for(let i=0;i<128;i++){
+        const angle=pi*(i+.5)/64;
+        ray.ray.direction.set(Math.sin(angle),0,Math.cos(angle));
+        check(ray.intersectObject(ridge,false).length>=2,'open seam at '+angle);
+      }
       const gl=renderer.getContext(),samples=[];
       Object.assign(opt,{slot:3,allies:9,enemies:10,reduceMotion:1});
       start();paused=false;now=10;

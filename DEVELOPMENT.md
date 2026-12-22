@@ -448,6 +448,40 @@ All 26 Node tests and ten integrated browser suites passed. Six suites passed af
 
 ## 57 · Indoor surface cues
 
-On `codex/ground-floors`, the six buildings now have floors instead of grass and soil. The farmhouse runner, barn planks and marked loading lanes show the path between the crates. Baseboards, light fixtures and original canvas textures keep the existing doors, steps and cover. Ground-level footsteps, bullet sounds and fragments use the floor under the contact point.
+In [#64](https://github.com/jvanschaack/dustline/pull/64), the six buildings now have floors instead of grass and soil. The farmhouse runner, barn planks and marked loading lanes show the path between the crates. Baseboards, light fixtures and original canvas textures keep the existing doors, steps and cover. Ground-level footsteps, bullet sounds and fragments use the floor under the contact point.
 
 26 Node tests and 11 integrated browser suites passed. Checked entry and exit footstep changes and fired live rounds at all six floors. All 8,156 successful mantles in 178,044 seeded attempts cleared the obstacles. Reviewed twelve rendered views. [Before](docs/rooms/before.jpg) · [Farmhouse](docs/rooms/farm.jpg) · [Mill](docs/rooms/mill.jpg) · [Barn](docs/rooms/barn.jpg).
+
+## 58 · Share revives
+
+In [#65](https://github.com/jvanschaack/dustline/pull/65), F selects the nearest reachable ally without a helper. An active defuse still comes first. Named countdowns let the player and squad rescue different people at once. Blocked holds and successful revives now have explicit feedback.
+
+26 Node tests and 12 Chromium suites passed. Independent review caught a displaced caption under the player's revive bar at 800×450. Retesting 5,250 camera and viewport combinations reduced overlaps from 67 to zero. [Before](docs/rescue/duplicate.jpg) · [Selecting Echo](docs/rescue/choice.jpg) · [Two holds](docs/rescue/hold.jpg) · [Both revived](docs/rescue/revived.jpg).
+
+## 59 · Grenade contact and timing
+
+In [#66](https://github.com/jvanschaack/dustline/pull/66), live throws and previews sweep a grenade body along the same arc. The guide stops at contact or fuse expiry, up to 36 dots. Sticky charges sit on the surface and angled bounces retain sideways travel. Hide the departing grenade until it clears the camera. Standard allies and protected opponents resist flashes. Self-flashes and Hardcore friendly flashes remain.
+
+All 26 Node tests and 13 Chromium suites passed. At 45, 60, 144 and 240 Hz the farmhouse sticky reached z = 13.2795 m. Independent tests found a 5.29 m guide miss and a 5.97 m refresh-rate difference on the creek lip. Checking the height at the terrain breakpoints held preview error to 0.03 mm across 24 reruns. Also checked the bridge underside, ceiling, jamb, open door, windows, blast cover and two short fuses. [Release before](docs/throws/early.jpg) · [After](docs/throws/release.jpg) · [Cook before](docs/throws/before.jpg) · [After](docs/throws/cooked.jpg) · [Sticky](docs/throws/wall.jpg).
+
+### Design review
+
+Fast retries improve practice, and the shared rescue timer makes a two-person recovery possible under pressure. Distinct indoor surfaces and the roadside sign help players describe routes. The next gap is finding those routes without committing an airstrike. Add a readable field map, verify what gunfire really reveals behind cover and check the melee hit against the reticle. Preserve Hardcore limits and existing bindings. Do not adjust balance from scripted tests alone.
+
+## 60 · Break contact after a shot
+
+In [#67](https://github.com/jvanschaack/dustline/pull/67), shots and footsteps retain their own positions. Bots and radar used to follow the shooter's hidden movement for up to 1.6 seconds. Bots now remember newer sightings or audible steps. Only UAV coverage can track a concealed enemy on radar, and Ghost still evades it.
+
+In 64 silent movements behind smoke, tracking fell from 64/64 to zero. In these rendered strike maps the shooter fired from the bridge, then moved seven metres east in 1.21 seconds. [Before](docs/reports/before.jpg) the red dot moved with them. [After](docs/reports/after.jpg) it stays at the muzzle report. 26 Node tests and 14 Chromium suites passed.
+
+## 61 · Mill Creek field map
+
+In [#68](https://github.com/jvanschaack/dustline/pull/68), hold M in live matches or Cyber setup to check routes, sites, score and rotation timing. The clock and movement continue. Clicking closes the map without firing and mouse movements on the map cannot turn the camera. Hardcore hides player contacts. Corrected the phantom east bridge on all maps. The drill keeps its existing M binding.
+
+26 Node tests and 15 browser suites passed across integration and reruns. A browser reload timeout cleared on rerun. Fixed an 854×480 guide overflow and added a check for objective rings hidden behind the player marker at 320×300. The maps use controlled match states. [Approach](docs/field-map/approach.jpg) · [Relay](docs/field-map/bridge.jpg) · [Hardcore](docs/field-map/cyber.jpg) · [Small display](docs/field-map/small.jpg).
+
+## 62 · Foothills beyond Mill Creek
+
+On `codex/skyline`, two procedural ridges and pine stands share a single unshadowed mesh. The new clouds leave a gap over the setting sun. All terrain lies beyond the playable square. Compared [roof before](docs/skyline/before-south.png) and [after](docs/skyline/after-south.png), [dusk before](docs/skyline/before-sunset.png) and [after](docs/skyline/after-sunset.png).
+
+26 Node tests and eleven browser suites passed. Checked 128 directions for open seams and compared day, dusk, shadows and scope. Across twelve directions with seven bots at 640×360, mean outdoor draws changed from 81.6 to 80.7 and triangles from 50,237 to 49,409. Scoped triangles rose from 21,768 to 22,120 because both ridges share one draw. Software Chrome median frame samples changed from 51.25 to 49.85 ms outdoors and 29.2 to 28.4 ms scoped. Timing differences are too small to claim a speedup.
