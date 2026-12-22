@@ -201,6 +201,8 @@ For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around t
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
+Drag the [weapon preview](docs/inspect/turned.jpg) to [inspect it from any side](docs/inspect/rotate.webm). Change attachments to compare them from the same angle. You can also focus the preview with **Tab** and rotate with the **arrow keys**. Double-click or press **Home** to return to the starting angle. The preview panel fits windows at least 760 pixels wide.
+
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
 [Watch the ejection timing](docs/brass/compare.webm) in slow motion. The right side shows brass leaving the [Rift](docs/brass/rift.jpg) with each shot. The [red Bracken hull](docs/brass/after.jpg) comes out as the pump moves. **Reduce camera motion** hides these first-person effects.
