@@ -241,7 +241,13 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .weaponSheet h2{font-size:clamp(29px,4.8vh,54px);margin:4px 0 0}
 .weaponSheet small{color:var(--gold);letter-spacing:2px}
 .product{position:relative;flex:1;min-height:128px;margin-block:12px}
-.product canvas{inset:0}
+.product canvas{inset:0;cursor:grab;touch-action:none}
+.product canvas:active{cursor:grabbing}
+.product canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.weaponSheet h2:after{content:"↔  DRAG TO ROTATE";float:right;color:#c2cfd6;font:700 11px/2.5 Arial,sans-serif;letter-spacing:.55px}
+.weaponSheet:has(#preview:focus-visible) h2:after{content:"ARROWS  /  HOME"}
+.weaponSheet:has(#preview.turned:not(:focus-visible)) h2:after{content:"DOUBLE-CLICK TO RESET"}
+@media(max-width:1040px){.weaponSheet h2:after{font-size:10px;letter-spacing:0}}
 .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:0}
 .numbers div{border-top:1px solid #aec4cc4a;padding-top:9px}
 .numbers dt{font:bold 12px "Arial Narrow",Arial;text-transform:uppercase;letter-spacing:1px;color:#b4c9d3}
@@ -2411,15 +2417,22 @@ function animateLegs(a,p,fall){
  }
  }
 }
-// Use the knife rig's free arm while the magazine is out. Solve in torso
+const tossDuration=.46;
+function fieldThrowing(p,time){
+ let t=p.toss;
+ return !!t&&time>=t.at&&time<t.at+tossDuration&&!p.dead&&p.shot<t.at&&p.weapon===t.weapon&&
+ // A throw during a reload takes the free hand. A later reload takes it back.
+ !(p.loadStart>=t.at&&p.loadStart<=time)
+}
+// Use the knife rig's free arm for throws and reloads. Solve in torso
 // space so the glove travels with the receiver even in a low stance.
 function fieldReload(a,p,time,pitch,fall){
  let gun=a.rifle,part=gun.children[0],kit=uniforms[a.team].rifles[p.weapon],magazine=a.fieldMag;
  let loading=!p.dead&&p.reload>time&&p.reloadTime>0&&gun.visible;
- let free=loading||fall>0;
+ let tossing=gun.visible&&fieldThrowing(p,time),free=loading||fall>0||tossing;
  part.geometry=(free?kit.open:kit.ready).children[0].geometry;
  magazine.visible=free&&p.weapon!==4&&gun.visible;
- a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
+ a.glint.visible=gun.visible&&!free&&p.weapon===3&&p.scoped&&!p.dead;
  let stock=fieldStock(p.h,pitch);
  gun.position.set(0,1.36,0).addScaledVector(stock,1-fall);
  if(!free){gun.rotation.set(pitch,0,0);return}
@@ -2427,6 +2440,7 @@ function fieldReload(a,p,time,pitch,fall){
  magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
  magazine.scale.fromArray(fieldMags[p.weapon])
  }
+ if(fall||tossing)magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
  if(fall){
  // Use the open rig with its magazine seated. Roll around the right shoulder
  // and let the barrel trail toward the boots, clear of the vest on either side.
@@ -2436,7 +2450,20 @@ function fieldReload(a,p,time,pitch,fall){
  gun.position.x+=.25*fall;
  gun.position.y-=reach*Math.cos(tilt);
  gun.position.z-=reach*Math.sin(tilt)+(back?.037:0)*fall;
- magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
+ return
+ }
+ if(tossing){
+ // The live projectile is already leaving eye height. Follow it out with
+ // the support hand, then arc down and catch the rising handguard.
+ let {at,low,yaw}=p.toss,t=time-at,smooth=T.MathUtils.smoothstep;
+ let sweep=smooth(t,0,.22),back=smooth(t,.18,tossDuration),hold=1-back;
+ gun.rotation.set(mix(pitch,-.71,hold),-.36*hold,-.18*hold);
+ gun.position.x=.3;gun.position.sub(V(.3,0,0).applyQuaternion(gun.quaternion)).addScaledVector(stock,-hold);
+ let across=clamp(wrap(yaw-p.yaw),-.48,.48);
+ let hand=V((low?-.22:-.18)+sweep*.095+across*.22,mix(low?1.62:1.81,1.12,sweep),
+ -.29-.24*smooth(t,0,.095)-.06*Math.sin(pi*sweep));
+ let grip=V(.075,-.095,p.weapon===5?-.54:-.582).applyQuaternion(gun.quaternion).add(gun.position);
+ fieldReach(a,hand.lerp(grip,back),hold*(1-sweep));
  return
  }
  let smooth=T.MathUtils.smoothstep,t=clamp(1-(p.reload-time)/p.reloadTime,0,1),shell=p.weapon===4;
@@ -2450,12 +2477,15 @@ function fieldReload(a,p,time,pitch,fall){
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
  let grip=shell?V(.105,-.17,-.39):magazine.position.clone().add(V(-.047,-.04,0).multiply(magazine.scale));
  let hand=V(.075,-.095,-.582).lerp(grip,reach).applyQuaternion(gun.quaternion).add(gun.position);
+ fieldReach(a,hand)
+}
+function fieldReach(a,hand,flare=0){
  let {arm,elbow}=a.fists[0],axis=hand.clone().sub(arm.position),length=axis.length();
  // Let the shoulder reach forward inside its pad. Keep both bones rigid.
  axis.normalize();
  let slide=Math.max(0,length-.626);
  length-=slide;arm.position.addScaledVector(axis,slide);
- let bend=V(-.5,-1,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+ let bend=V(-.5-.5*flare,-1+.65*flare,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
  let along=(length*length+.3*.3-.327*.327)/(2*length);
  let joint=axis.multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,.09-along*along)));
  arm.visible=true;
@@ -2535,7 +2565,7 @@ function issueKit(a,loadout=kit(a)){
  a.lethal=1+(a.kit.p===2);a.tactical=1
 }
 function spawn(a,loadout){
- issueKit(a,loadout);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
+ issueKit(a,loadout);a.post=null;a.withdraw=null;a.shotLine=a.toss=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  // A pressured lane can outweigh any fixed spacing penalty. On redeploy,
  // prefer an empty, sheltered spot and try the other end of each wall if needed.
  let returning=a.deaths>0&&opt.mode!==1,bestRank=-1,exit=1;
@@ -2565,7 +2595,7 @@ function spawn(a,loadout){
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  a.gait=a.dx=a.dz=0;
- a.contact=a.reported=a.responded=null;
+ a.contact=a.reported=a.responded=a.shatter=null;
  if(a===me){me.movementCue=me.shotCue=null;a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -3004,6 +3034,13 @@ function buildWeapon(parent,i,k,display=false){
  }
  let diameter=k===2?.082:.072;
  b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
+ if(display){
+ // The front cap becomes visible when the preview turns past broadside.
+ let z=-len-(k===2?.235:.0435);
+ b('slate',0,.009,z-.003,diameter,.009,diameter,opticSleeve,pi/2);
+ b('rubber',0,.009,z-.001,diameter*.68,.004,diameter*.68,tube,pi/2);
+ if(k===2)for(let offset of [.022,.036,.194])b('gun',0,.009,z+offset,.087,.009,.087,tube,pi/2)
+ }
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
  let magazine=group(gun);
  if(shot){
@@ -3034,8 +3071,21 @@ function buildWeapon(parent,i,k,display=false){
  let width=display?.115:.13;
  b('poly',0,.16,-.19,width,.37,width,sleeve,pi/2);
  for(let z of [-.36,-.013])b('gun',0,.16,z,.152,.08,.152,sleeve,pi/2);
- b(display?'slate':'glass',0,.16,.029,.133,.01,.133,tube,pi/2);
- b('dark',0,.23,-.14,.055,.065,.055);b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
+ if(display){
+ // Recess the coated lenses behind the housing. The faceted highlights
+ // come from the two fixed armory lights as the rifle turns.
+ if(!M.lens)flat('lens',0x235057,{emissive:0x071821,metalness:.32,roughness:.2});
+ for(let side of [-1,1]){
+ let z=side<0?-.4:.027;
+ b('slate',0,.16,z+side*.008,.152,.02,.152,opticSleeve,pi/2);
+ b('lens',0,.16,z+side*.003,.14,.14,.023,ball);
+ b('rubber',0,.16,z-side*.016,.156,.014,.156,tube,pi/2)
+ }
+ b('slate',0,.232,-.14,.075,.062,.075,tube);
+ b('ochre',0,.252,-.14,.077,.009,.077,tube)
+ }else b('glass',0,.16,.029,.133,.01,.133,tube,pi/2);
+ if(!display)b('dark',0,.23,-.14,.055,.065,.055);
+ b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
  }
  else if(k===0){for(let j of [-1,1])b('poly',j*.061,.141,-.184,.012,.12,.05);b('poly',0,.204,-.184,.133,.018,.05);b('glass',0,.145,-.184,.113,.097,.012);b('dot',0,.145,-.168,.006,.006,.007)}
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
@@ -3856,10 +3906,33 @@ function breakAlong(o,d,range){
  if(slab(o,d,min.x,min.y,min.z,max.x,max.y,max.z)<range)breakPane(pane,d)
  }
 }
+// Only a guard already watching a lane glances at the sound. A broken
+// pane gives a direction, never a shooter, route, radar mark or aim point.
+function listenForGlass(p){
+ for(let a of units){
+ if(a.dead||a.blind>now||a.p.distanceToSquared(p)>14**2)continue;
+ if(a===me){if(!opt.captions)continue}
+ else{
+ if(a.target||a.contact?.until>now||a.shatter?.end>now)continue;
+ if(!a.post?.holding&&!(rally?.goals.has(a)&&atRally(a,rally.goals.get(a))))continue
+ }
+ let offset=p.clone().sub(eye(a)),range=offset.length();
+ if(range>13||range>.1&&trace(eye(a),offset.normalize(),range-.05).obj)continue;
+ let yaw=angle(a.p,p);
+ if(a===me){
+ let pan=p.distanceTo(a.p)>1&&dist(a.p,p)>.1?Math.sin(yaw-a.yaw)*.84:0;
+ captionSound('Glass',pan,3/(1+range*.12))
+ }else if(dist(a.p,p)>1){
+ let start=now+C.reaction[opt.diff];
+ a.shatter={yaw,start,end:start+1.1,order:a.post||rally}
+ }
+ }
+}
 function breakPane(pane,d){
  let {batch,index,p,size}=pane;
  pane.broken=true;batch.setMatrixAt(index,hiddenPane);batch.instanceMatrix.needsUpdate=true;
  sound(2170,.14,.32,p,.72);sound(3640,.34,.14,p,.28);
+ if(phase==='live'&&!drill)listenForGlass(p);
  for(let i=0;i<16;i++){
  let a=i*2.4+index,x=Math.sin(a),y=Math.cos(a),r=.43*Math.sqrt((i+1)/16);
  let q=V(p.x+x*size.x*r,p.y+y*size.y*r,p.z+x*size.z*r);
@@ -4045,7 +4118,7 @@ function flushEffects(){
  // Keep only the light attached. Smoke and tracer retain their origins.
  let source=o.userData,a=units[source.shooter];
  if(a){
- if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload){o.visible=false;continue}
+ if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload||fieldThrowing(a,now)){o.visible=false;continue}
  o.position.copy(fieldOrigin(a,eye(a)))
  }
  o.quaternion.copy(camera.quaternion);o.rotateZ(f.spin);
@@ -5754,7 +5827,7 @@ function perceive(a){
  }
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
- if(best)a.contact=null;
+ if(best)a.contact=a.shatter=null;
  // A teammate can move into a dash after it was chosen. Recheck only
  // against a current sighting, otherwise crouch instead of trying to jump.
  if(!opt.mode&&a.hide>now&&a.cover&&a.stuck>.2){
@@ -5802,6 +5875,10 @@ function friendlyInLine(a,b){
  }
  return false
 }
+function botLaunch(a,i,v,low=false){
+ launch(a,i,v);a.grenTime=now+15;a.ready=now+tossDuration;
+ a.toss={at:now,low,yaw:Math.atan2(v.x,-v.z),weapon:a.weapon}
+}
 function botGrenade(a,yaw,l){
  let i=a.lethal?a.kit.l:2+a.kit.t,v=dir(yaw).multiplyScalar(l/1.42);v.y=9.45;
  if(i<2){
@@ -5817,7 +5894,7 @@ function botGrenade(a,yaw,l){
  break
  }
  }
- launch(a,i,v);a.grenTime=now+15;a.ready=now+.46;
+ botLaunch(a,i,v);
  return true
 }
 // Screen a casualty on the approach, using only the medic's last report.
@@ -5839,7 +5916,7 @@ function screenRescue(a){
  if(q.distanceTo(p)>7)return false;
  break
  }
- launch(a,3,v);a.grenTime=now+15;a.ready=now+.46;
+ botLaunch(a,3,v,true);
  return true
 }
 // When teammates meet head-on, choosing a side by ID can steer both
@@ -6015,6 +6092,13 @@ function bot(a){
  }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&!forward&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  if(holding&&!report&&!guard&&!protecting)facing=rallyFacing(a,facing);
+ let glance=a.shatter;
+ if(glance&&now>=glance.start&&now<glance.end&&a.blind<=now&&!guard&&!protecting&&
+ (posted&&glance.order===a.post||holding&&glance.order===rally)){
+ // A fresh report is more useful than a noise at a window.
+ if(!a.memory||a.forget<=now)facing=glance.yaw;
+ else if(posted&&dist(a.p,a.memory)<13)facing=angle(a.p,a.memory)
+ }
  a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
@@ -6429,12 +6513,51 @@ function weaponSheet(k,{names,id}=attachmentView(k)){
  'Quieter shots · Falloff '+lostRange+' m earlier',
  'Adds '+(capacity-w.cap)+(i===4?' shells':' rounds'),'34% less vertical and horizontal recoil'][id];
  return '<aside class="weaponSheet" aria-label="Primary weapon details"><small>'+w.type+'</small><h2>'+w.name+
- '</h2><div class="product"><canvas id="preview" aria-hidden="true"></canvas></div><dl class="numbers">'+
+ '</h2><div class="product"><canvas id="preview" tabindex="0" role="group" aria-label="Weapon preview. Drag or use arrow keys to rotate. Double-click or press Home to reset." title="Drag or use arrows to rotate. Double-click or Home to reset."></canvas></div><dl class="numbers">'+
  stats.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+
  '</dl><p><strong>'+title+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
 }
-// Render the same weapon geometry into a still on menu refresh, using the existing WebGL context.
+// Inspect the same weapon in the existing WebGL context. Input only
+// invalidates a paused menu frame, with no inertia or idle redraws.
 let showcase;
+const inspection={yaw:0,pitch:0};
+function inspectWeapon(canvas){
+ let drag;
+ function rotate(yaw,pitch){
+ inspection.yaw=wrap(yaw);
+ inspection.pitch=clamp(pitch,-1.55,1.15);
+ canvas.classList.toggle('turned',!!(inspection.yaw||inspection.pitch));
+ menuDirty=true
+ }
+ canvas.classList.toggle('turned',!!(inspection.yaw||inspection.pitch));
+ canvas.onpointerdown=e=>{
+ if(e.button||!e.isPrimary)return;
+ canvas.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:canvas.clientWidth,h:canvas.clientHeight,...inspection}
+ };
+ canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId||!(e.buttons&1))return;
+ if(!drag.w||!drag.h||drag.w!==canvas.clientWidth||drag.h!==canvas.clientHeight){drag=null;return}
+ rotate(drag.yaw+(e.clientX-drag.x)*TAU/drag.w,
+ drag.pitch+(e.clientY-drag.y)*pi/Math.max(180,drag.h))
+ };
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=null};
+ canvas.ondblclick=()=>rotate(0,0);
+ canvas.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ let {yaw,pitch}=inspection,step=pi/12;
+ switch(e.code){
+ case 'ArrowLeft': yaw-=step;break;
+ case 'ArrowRight': yaw+=step;break;
+ case 'ArrowUp': pitch-=step;break;
+ case 'ArrowDown': pitch+=step;break;
+ case 'Home': yaw=pitch=0;break;
+ default:return
+ }
+ e.preventDefault();e.stopPropagation();drag=null;
+ rotate(yaw,pitch)
+ }
+}
 function drawPreview(canvas){
  if(!canvas.clientWidth||!canvas.clientHeight)return;
  if(!showcase){
@@ -6445,10 +6568,16 @@ function drawPreview(canvas){
  showcase={stage,cam:new T.OrthographicCamera(-1,1,1,-1,.01,6)}
  }
  let {stage,cam,model}=showcase,k=opt.kits[editorSlot];
+ if(!model||k.w!==showcase.weapon||k.a!==showcase.attachment){
  if(model)stage.remove(model);
  model=showcase.model=buildWeapon(stage,k.w,k.a,true);
+ showcase.weapon=k.w;showcase.attachment=k.a;
  model.rotation.set(.22,pi/2+.35,0);
- let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(V());
+ showcase.rest=new T.Box3().setFromObject(model).getSize(V())
+ }
+ model.position.set(0,0,0);
+ model.rotation.set(.22+inspection.pitch,pi/2+.35+inspection.yaw,0);
+ let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(V()).max(showcase.rest);
  model.position.sub(bounds.getCenter(V()));
  let aspect=canvas.clientWidth/canvas.clientHeight;
  let w=canvas.width=Math.min(world.width,Math.round(world.height*aspect),canvas.clientWidth*2);
@@ -6592,6 +6721,8 @@ function menu(p=0,edit){
  $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
  $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ if(p===1)inspectWeapon($('preview'));
+ else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(edit!=null)$('main').querySelector('select').focus();
@@ -7718,13 +7849,16 @@ function matchBreak(w,h){
  label(me.taken+' TAKEN     /     '+me.saved+' SAVED',x,y+37,20,white);
  label(timeStr(salvageRemaining)+' LEFT     •     TAKE RED     /     SAVE BLUE',x,y+75,14,gold)
  }else if(warm){
- label(classes[opt.slot].toUpperCase()+'    /    '+W[me.weapon].name.toUpperCase(),x,y+36,21,white);
+ let [name,gear,traits]=classPreview(),width=half*2-32;
+ label(name,x,y+28,20,white,'center','Arial Narrow',width);
+ label(gear,x,y+49,15,white,'center','Arial Narrow',width);
+ label(traits,x,y+66,14,'#bfd1dc','center','Arial Narrow',width);
  for(let i=0;i<2;i++){
  let u=x-124+i*26;
- paint(u-10,y+62,21,23,gold);
- label(i?']':'[',u,y+73,17,'#10191e','center','Consolas')
+ paint(u-10,y+78,21,21,gold);
+ label(i?']':'[',u,y+88,17,'#10191e','center','Consolas')
  }
- label('CHANGE CLASS      •      ESC   MENU',x-77,y+74,14,gold,'left')
+ label('CHANGE CLASS      •      ESC   MENU',x-77,y+89,14,gold,'left','Arial Narrow',half+61)
  }else{
  let cell=(half*2-18)/roundStats.length;
  roundStats.forEach((k,i)=>{
@@ -7739,18 +7873,28 @@ function matchBreak(w,h){
 function canChooseRespawn(){
  return me.dead&&!drill&&!emp&&phase==='live'
 }
+// A respawn selection previews the saved kit, not the one in the replay.
+function classPreview(){
+ let k=opt.kits[opt.slot],attachment=attachmentView(k);
+ let name=classes[opt.slot]+'   /   '+W[k.w].name;
+ let lethal=(k.p===2?'2× ':'')+(k.l?'Sticky':'Frag');
+ let gear=[attachment.names[attachment.id],lethal,k.t?'Smoke':'Flashbang'];
+ let traits=perks.map((choices,i)=>choices[k['pqr'[i]]].split(' · ')[0]);
+ return [name.toUpperCase(),gear.join('  ·  '),traits.join('  ·  ')]
+}
 function nextClass(w,h){
- let x=w/2,name=classes[opt.slot].toUpperCase(),gun=W[opt.kits[opt.slot].w].name.toUpperCase();
- let narrow=w<600,y=narrow?h-106:h-65;
- if(narrow)paint(0,h-120,w,29,ink);
+ let x=w/2,[name,gear,traits]=classPreview(),narrow=w<600;
+ let y=narrow?h-122:h-73,width=narrow?Math.min(w-16,340):Math.min(290,w*.34);
  let half=narrow?Math.min(w*.48,158):60,u=x-half;
  for(let i=0;i<2;i++){
  paint(u+i*23,y-10,19,20,gold);
  label(i?']':'[',u+9+i*23,y,15,'#10191e','center','Consolas')
  }
- label('NEXT CLASS',u+51,y,13,white,'left');
- if(narrow)label(name+'   /   '+gun,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
- else label(name+'   /   '+gun,x,h-32,w<800?15:18,gold,'center','Arial Narrow',Math.min(290,w*.34))
+ label('NEXT CLASS',u+51,y,13,white,'left','Arial Narrow',73);
+ if(narrow)label(name,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
+ else label(name,x,h-49,w<800?15:18,gold,'center','Arial Narrow',width);
+ label(gear,x,narrow?y+21:h-29,w<800?13:15,white,'center','Arial Narrow',width);
+ label(traits,x,narrow?y+37:h-12,w<800?13:14,'#bfd1dc','center','Arial Narrow',width)
 }
 function hullReadout(x,y){
  let ship=aircraft.find(f=>f.hullHit>now-.85&&f.hp>0);
@@ -7813,7 +7957,8 @@ function hudDraw(){
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
  let row=small?22:26,limit=small?clamp(Math.floor((h-300)/row),2,5):6;
- let recent=feed.slice(0,limit).filter(f=>now-f.time<5);
+ // If the score leaves no room at the right, put the latest elimination above it.
+ let compactFeed=w<560,recent=feed.slice(0,compactFeed?1:limit).filter(f=>now-f.time<5);
  markerSpace.left=top+spacing*notices.length+25;
  markerSpace.right=(small?60:66)+recent.length*row;
  markerSpace.bottom=hc&&a.bonus==null?h-125:h-(small?212:258);
@@ -7939,6 +8084,7 @@ function hudDraw(){
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
+ let stacked=choose&&w<600,strip=stacked?139:91,heading=h-(stacked?57:65),detail=h-(stacked?25:32);
  if(helper)rescueHud(x,h-128,helper);
  else if(!playingBack&&a.down){
  let runner=incomingRescue();
@@ -7947,20 +8093,25 @@ function hudDraw(){
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
- marker(u,'YOU',blue);
- paint(0,h-91,w,91,ink);paint(0,h-91,w*clamp(t/replay.duration,0,1),3,red);
- label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,h-65,14,red,'left');
- label(replay.who.name+'   /   '+replay.weapon,25,h-32,25,white,'left','Impact',sideSpace);
- label('[SPACE]  SKIP',w-25,h-65,15,white,'right');
- label(status,w-25,h-32,16,gold,'right','Arial Narrow',x-28)
+ // Allow a small shift above the body when the score or replay bar covers its label.
+ u.project(camera);
+ let px=x*(1+u.x),py=y*(1-u.y),scoreBottom=relay?(relay.warned||relay.winIn?118:95):emp?80:63;
+ let top=Math.abs(px-x)<130?scoreBottom+11:px>x?markerSpace.right:markerSpace.left;
+ let at=clamp(py,top,h-strip-11);
+ if(u.z>0&&u.z<1&&px>16&&px<w-16&&at>=top&&Math.abs(at-py)<28)label('YOU',px,at,14,blue);
+ paint(0,h-strip,w,strip,ink);paint(0,h-strip,w*clamp(t/replay.duration,0,1),3,red);
+ label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,heading,14,red,'left','Arial Narrow',sideSpace);
+ label(replay.who.name+'   /   '+replay.weapon,25,detail,25,white,'left','Impact',sideSpace);
+ label('[SPACE]  SKIP',w-25,heading,15,white,'right');
+ label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }else{
- paint(0,h-91,w,91,ink);
+ paint(0,h-strip,w,strip,ink);
  let cause=replay?.who&&replay.who!==me?replay.who.name+'   /   '+replay.weapon:replay?.weapon||'Downed';
- label(a.down?'DOWNED BY':'ELIMINATION',25,h-65,14,red,'left');
- label(cause,25,h-32,25,white,'left','Impact',sideSpace);
+ label(a.down?'DOWNED BY':'ELIMINATION',25,heading,14,red,'left');
+ label(cause,25,detail,25,white,'left','Impact',sideSpace);
  let cycle=phase==='live'&&units.filter(b=>b.team===a.team&&!b.dead).length>1;
- if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,h-65,15,white,'right','Arial Narrow',sideSpace);
- label(status,w-25,h-32,16,gold,'right','Arial Narrow',sideSpace)
+ if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,heading,15,white,'right','Arial Narrow',sideSpace);
+ label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }
  if(choose)nextClass(w,h)
  }
@@ -7983,15 +8134,17 @@ function hudDraw(){
  !(markerSpace.danger?.v<175)&&captionHud(x,h,pad,hc?0:m);
  if(!hideCompass&&!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
- let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
+ let feedWidth=compactFeed?Math.min(w-144,196):small?Math.min(196,x-128):269;
+ let edge=compactFeed?x+feedWidth/2:w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
- let Y=(small?34:42)+j*row,space=feedWidth*.3;
- paint(edge-feedWidth,Y-row/2+1,feedWidth,row-2,'#10191e99');
+ let Y=compactFeed?9:(small?34:42)+j*row,space=feedWidth*.325-10;
+ let height=compactFeed?18:row-2;
+ paint(edge-feedWidth,Y-height/2,feedWidth,height,'#10191e99');
  label(f.a?.name||'WORLD',edge-feedWidth+6,Y,size,teamColor(f.a),'left','Arial Narrow',space);
  label((small?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white,'center','Arial Narrow',feedWidth*.35);
  label(f.b.name,edge-6,Y,size,teamColor(f.b),'right','Arial Narrow',space)
  });
- if(fps)label(fps+' FPS',edge,small?12:15,12,white,'right','Consolas');
+ if(fps)label(fps+' FPS',w-pad,small?12:15,12,white,'right','Consolas');
  notices.forEach((p,j)=>{
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
@@ -8016,7 +8169,7 @@ function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
- gait:a.gait,dx:a.dx,dz:a.dz,
+ gait:a.gait,dx:a.dx,dz:a.dz,toss:a.toss,
  reload:a.reload,reloadTime:a.reloadTime,loadStart:a.loadStart,lastShell:a.weapon===4&&lastShell(a),
  knife:a.knife,dry:a!==me&&outOfAmmo(a),carrying:emp?.carrier===a
  }))}
@@ -8048,6 +8201,8 @@ function sampleReplay(){
  s=s.map((p,i)=>{
  let q=h.s[i];
  if((p.dead&&p.dead!==q.dead)||p.p.distanceToSquared(q.p)>4)return p;
+ // A throw can begin between history samples. Never anticipate the release.
+ if(q.toss&&q.toss!==p.toss&&q.toss.at<=time)p={...p,toss:q.toss};
  // A continuing shotgun reload can cross a shell boundary between samples.
  if(p.weapon===4&&q.weapon===4&&p.reload&&p.reload<=time&&q.reload>time&&q.loadStart===p.loadStart)
  p={...p,reload:q.reload,reloadTime:q.reloadTime,lastShell:q.lastShell};

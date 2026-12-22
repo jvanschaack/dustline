@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check bot reactions to loose frags and broken windows. Preserve short throws, cover and the element of surprise.
+1. Make thrown equipment and selected classes identifiable during play. Try a new weather condition that favors the low crossing.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1091,6 +1091,34 @@ A separate offline Chrome check at `ddda96c` ran 20 cycles with 80 match starts,
 
 ## 148 · Move away from a live frag
 
-On `codex/frag-escape`, a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
+In [#156](https://github.com/jvanschaack/dustline/pull/156), a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
 
 Ten staged flanking and smoke throws against six Relay defenders caused 21 deaths before and none after. Of 60 exposures, 28 prompted movement and all defenders stayed in the zone, averaging 38 HP afterward. Five short cooks still caused ten deaths. The bridge deck protected all 30 underpass cases. In eight matched pairs of full 6v6 games at 45 Hz, only three evasions started in 197 throws on the new side. Five pairs ended identically. The other three diverged, too few to infer balance. Passed 27 Node checks and 23 Chromium suites. [Before](docs/frag-escape/before.jpg) · [After](docs/frag-escape/after.jpg) · [Blast](docs/frag-escape/blast.jpg) · [Scripted comparison](docs/frag-escape/compare.webm)
+
+## 149 · Hear a window break
+
+In [#157](https://github.com/jvanschaack/dustline/pull/157), idle window guards and rallied teammates can look at a breaking pane within 13 m along a clear path. After their normal reaction delay they glance for up to 1.1 seconds. They keep their post and need sight to engage. The optional Glass caption uses the same proximity and cover checks even with the sound muted.
+
+In 20 staged upstairs Mill encounters, a posted guard initially facing away spotted an exposed player within 1.8 seconds in 0 before and 20 after. Suppressed shots into the wall stayed at 0. Review found that a separate shot could make a posted guard turn without any glass. Limited the change to the pane response and retested unseen gunfire, floors, short orders and a player leaving cover. Passed 27 Node checks and all 103 browser suites. [Before](docs/window-turn/before.jpg) · [After](docs/window-turn/after.jpg) · [Glass](docs/window-turn/glass.jpg) · [Scripted comparison](docs/window-turn/compare.webm)
+
+## 150 · Compare attachments from any angle
+
+In [#158](https://github.com/jvanschaack/dustline/pull/158), drag the Create-a-Class preview, or focus it and turn in 15° increments with the arrows. Double-click or Home restores the original angle. Switching attachments keeps the angle, leaving the armory resets it. Added preview-only muzzle caps and recessed lenses on the Lodestar. The existing WebGL renderer reuses the model for rotations and stays idle between inputs.
+
+Review reproduced a zero-width drag when shrinking the window below 760 pixels with the mouse held. A layout change now ends that drag. The first integrated run sampled pixels before the native resize handler updated WebGL. Waiting for the resize restored exact image equality in five consecutive runs. Tested shrink and restore, input outside the panel, both pitch limits on all five primaries, attachment changes, saved state, idle rendering, viewport restoration and a paused match. Passed 27 Node checks and 16 Chromium suites. [Old still](docs/try-kit/edit.jpg) · [Turned](docs/inspect/turned.jpg) · [Eyepiece](docs/inspect/rear.jpg) · [Chrome drag](docs/inspect/rotate.webm)
+
+## 151 · Read a throw across the lane
+
+In [#159](https://github.com/jvanschaack/dustline/pull/159), the supporting arm follows the grenade as the rifle dips, then returns to the handguard over the existing 460 ms recovery. Rescue smoke takes a lower path. Replay uses the original time and heading. Review found a release hidden by a reload already underway. The most recent action now controls the hand in either order.
+
+Matched releases preserved projectile positions, velocities, fuses and readiness times. A visible throw cost three draws and 92 triangles over the former pose in a staged view. First use of four existing batches consumed 16 random values for Three.js identifiers, so later seeded matches can diverge. Passed 27 Node checks and 20 Chromium suites including 9,936 poses, refilling during a throw, cancelling a later reload, death and replay. [Before](docs/field-throw/before.jpg) · [After](docs/field-throw/after.jpg) · [Smoke](docs/field-throw/low.jpg) · [Scripted comparison at one third speed](docs/field-throw/compare.webm)
+
+### Design review after 151 cycles
+
+An idle guard can react to a nearby frag or glass, and a player can see a throw from across the lane. Those cues make the same fight easier to read for both sides. The comparison also showed that a smoke canister and frag look identical in flight. Two classes with the same rifle are similarly hard to tell apart between lives. Fix both before adding more equipment. Then test whether dawn mist makes the creek a worthwhile flanking route without hiding threats on the deck. Preserve current rewards and timers pending human match feedback.
+
+## 152 · Recognize a class before spawning
+
+On `codex/kit-recall`, two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
+
+Passed 27 Node checks and 16 Chromium suites. Tested real bracket inputs, identical primaries with different gear, the built-in scope, long names, a replay and ten sizes from 320 × 300 through 1920 × 1080. No text overlaps in 13 measured scenes. [Suppressed](docs/kit-recall/quiet.jpg) · [Supply](docs/kit-recall/supply.jpg) · [Countdown](docs/kit-recall/respawn.jpg) · [Narrow before](docs/kit-recall/before.jpg) · [Narrow after](docs/kit-recall/replay.jpg)
