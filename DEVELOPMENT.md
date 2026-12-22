@@ -1241,8 +1241,16 @@ The Relay report and map now distinguish the next location from the current figh
 
 ## 167 · Get a charge off a teammate
 
-On `codex/charge-rescue`, aim at a live charge on a squadmate within 1.65 m and tap E. The shove starts at the charge. The original thrower keeps credit and the clock keeps running. Helping gives up spawn protection, interrupts a reload and delays the next shot by 0.22 s. A charge on your own gear or a returnable frag takes priority. Hardcore omits the timer and bearing.
+In [#175](https://github.com/jvanschaack/dustline/pull/175), aim at a live charge on a squadmate within 1.65 m and tap E. The shove starts at the charge. The original thrower keeps credit and the clock keeps running. Helping gives up spawn protection, interrupts a reload and delays the next shot by 0.22 s. A charge on your own gear or a returnable frag takes priority. Hardcore omits the timer and bearing.
 
 A scripted 14 m bot lob attached with 0.80 s left at 60 Hz. Both soldiers survived 18 open-lane cases with an approximately quarter-second reaction across three stances, three update rates and both rulesets. In Hardcore, shoving into the bridge rail or leaving it too late killed both. These captures isolate the interaction with a stationary teammate. Checked moving out of reach, walls, intact glass, smoke, blocked angles, completed lives and competing actions.
 
 Passed 27 Node checks and 25 Chromium suites. [Before](docs/charge-rescue/before.jpg) · [After](docs/charge-rescue/after.jpg) · [Relay](docs/charge-rescue/compact.jpg) · [Blast](docs/charge-rescue/blast.jpg) · [Half-speed sequence](docs/charge-rescue/shove.webm)
+
+## 168 · Take the second shot on the move
+
+On `codex/creek-strafe`, a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
+
+Steel and Swing hold the player still. At 60 Hz a staged aimed sidestep in Creek and Deathmatch traveled 1.20 m in 0.4 s with equal spread. Across 75 paired runs with five kits the same inputs gave the same shots, timing and scores before and after. In 25 aimed runs the driver earned 95 of 100 strafe hits. Stationary controls earned zero. The slower rifle missed a step during a reload. Human skill transfer remains untested.
+
+A compact ammo count keeps the scope and reload prompts clear on narrow drill screens. Passed 27 Node checks and 28 Chromium suites. [Prompt](docs/creek-strafe/prompt.jpg) · [Hit](docs/creek-strafe/hit.jpg) · [Report](docs/creek-strafe/report.jpg) · [Scripted run against preset times](docs/creek-strafe/run.webm) · [Scope before](docs/creek-strafe/before.jpg) · [After](docs/creek-strafe/after.jpg)
