@@ -4246,12 +4246,48 @@ function releaseGrenade(){
  }
  gun.userData.thrown=now;throwing=null
 }
+// Eight-sided shells with the held equipment's paint, without its pin or
+// lever. Each row gives height, radius (mm) and the band ending there.
+function grenadeShell(rows){
+ let vertices=[],colors=[],tint=new T.Color(),geo=new T.BufferGeometry();
+ function point(j,[y,r]){
+ let a=j*pi/4;
+ vertices.push(Math.sin(a)*r*.001,y*.001,Math.cos(a)*r*.001);
+ colors.push(tint.r,tint.g,tint.b)
+ }
+ for(let k=1;k<rows.length;k++){
+ let lo=rows[k-1],hi=rows[k];
+ for(let j=0;j<8;j++){
+ tint.setHex(j%2?(hi[3]??hi[2]):hi[2]);
+ if(lo[1]){point(j,lo);point(j+1,lo);point(j,hi)}
+ if(hi[1]){point(j+1,lo);point(j+1,hi);point(j,hi)}
+ }
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geo.computeVertexNormals();return geo
+}
+const grenadeShells=[0,1,2,3].map(i=>{
+ const iron=0x2a3338,olive=0x68733c,green=0x506744,steel=0xc1cbd1,orange=0xe77831;
+ if(i===1)return null; // The sticky charge already shares the held mesh.
+ if(!i)return grenadeShell([
+ [-79,0],[-79,44,olive],[-42,69,olive,0x87914b],
+ [-5,81,0x87914b,olive],[5,81,0x303622],[36,73,olive,0x87914b],
+ [42,69,0x303622],[68,46,0x87914b,olive],[80,43,0xd8ab45],[81,26,iron],[105,23,iron],[105,0,steel]]);
+ return grenadeShell([[-80,0],[-80,75,i===2?steel:green],[-60,75,iron],
+ ...(i===2?[[-26,69,steel],[10,69,0x233038,steel],[30,69,steel],[57,69,0x35659d]]:
+ [[-43,69,green],[-26,69,orange],[24,69,0xf0dfb8],[41,69,orange],[57,69,green]]),
+ [80,75,iron],[80,32,iron],[106,27,0x536064],[106,0,steel]])
+});
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
  let o;
  if(i===1){o=heldGear[1].clone();o.visible=true;dynamic.add(o)}
- else o=mesh(dynamic,i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
+ else{
+ o=mesh(dynamic,'fleet',0,0,0,1,1,1,grenadeShells[i]);
+ o.rotation.set(0,1.05-Math.atan2(v.x,-v.z),0,'YXZ')
+ }
  o.position.copy(eye(a));
  grenades.push({o,a,life:a.deaths,i,v,p:o.position,last:now,end:Number.isFinite(end)?end:now+grenadeFuses[i]});sound(252,.23,.2,a.p,.8)
 }
@@ -4443,6 +4479,12 @@ function moveGrenade(g){
  // Launch and equipment run in the same tick. Never travel before release
  // or past a cooked fuse, even at the lowest simulation rate.
  let left=Math.min(dt,Math.min(now,g.end)-g.last);g.last=now;
+ // Cosmetic tumble only. Keep the spherical sweep and the sticky normal.
+ if(g.i!==1&&left>0){
+ let r=g.o.rotation;
+ if(!g.stuck)r.x-=left*(g.bounced?5:8);
+ else r.x+=(pi/2+Math.round(r.x/pi-.5)*pi-r.x)*Math.min(1,left*20)
+ }
  for(let j=0;j<4&&left>0&&!g.stuck;j++){
  let hit=grenadeStep(g.p,g.v,left,true,g.i===1&&!g.shed?g:null);if(!hit)break;
  if(hit.host){
