@@ -1171,10 +1171,18 @@ Passed 27 Node checks and 22 Chromium suites. [Pine before](docs/low-branches/be
 
 ## 159 · Hold the ground floors
 
-On `codex/creek-relay`, choose Creek on the Relay screen for Bridge → Mill Floor → Dry Wash → Farm Floor. This session choice survives a rematch or side swap. Classic remains the default on a fresh load. The two routes share record, scoring and team settings. The briefing numbers the new sites. Bots, previews and rings follow the creek down 2.4 m. Upstairs players can overlook a fight without scoring from a different floor.
+In [#167](https://github.com/jvanschaack/dustline/pull/167), choose Creek on the Relay screen for Bridge → Mill Floor → Dry Wash → Farm Floor. This session choice survives a rematch or side swap. Classic remains the default on a fresh load. The two routes share record, scoring and team settings. The briefing numbers the new sites. Bots, previews and rings follow the creek down 2.4 m. Upstairs players can overlook a fight without scoring from a different floor.
 
 Surveyed routes before choosing the four-site loop. The longest center-to-center path measured 40.9 m against 86.8 m from Windmill to Silos. All 152 isolated bot approaches worked, with one northeast spawn taking 19.1 seconds to reach the farmhouse. Both full squads settled independently and all 19 bot posts are distinct at each site.
 
 Pilot comparison on the prototype, before the canopy update, used Regular in daylight, 45 Hz, both starts. In 24 paired 2v2s, empty time per complete rotation after the opener averaged 6.90 s on Classic and 5.69 s on Creek. Pilot wins fell from 10 to 5. In ten paired 6v6s a team missed the zone in 5/24 and 12/23 such rotations respectively. Shorter paths can still favor the home side indoors. Rejected a spawn preference in a separate 48-pair run. It reduced distance but widened the north advantage at the mill. Three control scores varied when replay order changed. These are directional results. [#30](https://github.com/jvanschaack/dustline/issues/30) still needs human play.
 
 Passed 27 Node checks and 29 Chromium suites. [Selector](docs/creek-relay/choice.jpg) · [Briefing](docs/creek-relay/brief.jpg) · [Scripted crossing](docs/creek-relay/rotation.webm) · [Upper floor](docs/creek-relay/above.jpg) · [Farm](docs/creek-relay/farm.jpg)
+
+## 160 · Separate the red dot from red paint
+
+On `codex/reflex`, a round emitter and dark rim stand out against the barn and sky. A lighter lens tint preserves detail in the lane. The chamfered hood, fasteners and amber marks share one mesh across weapons and the armory. No changes to aim, recoil, zoom, iron sights or scopes.
+
+The rim disappeared on a pale backdrop at 480 × 300 in an early version. The final dot scales up on small render buffers. It covers more of a distant target there. Checked red, cream and dark backgrounds at four sizes down to 192 × 180 rendered pixels across all four reflex primaries. In a staged 1152 × 648 Rift view the hands pass went from 23 draws and 936 triangles to 22 and 1,336 while aiming. Worst sight error was below 0.12 pixel in 1,741 poses at 960 × 540.
+
+Passed 27 Node checks and 27 Chromium suites. [Before](docs/reflex/before.jpg) · [After](docs/reflex/after.jpg) · [Barn paint](docs/reflex/red.jpg) · [Dusk](docs/reflex/dusk.jpg) · [Hip](docs/reflex/hip.jpg)
