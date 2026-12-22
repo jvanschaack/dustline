@@ -130,7 +130,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
-| E | Grab a nearby enemy frag after it bounces. Release to throw it back. |
+| E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
 | B or middle mouse while aiming | Call out the enemy in your sights to allies within 30 m |
@@ -213,7 +213,9 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 
 The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
 
-**Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Stickies and friendly grenades stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
+**Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Friendly frags and charges stuck to scenery stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
+
+**Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
 
 ### Squad tactics and resupply
 
