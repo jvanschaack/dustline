@@ -4648,7 +4648,7 @@ function interact(a,assigned){
  }
  shareAmmo(a,target.p)
  }
- else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
+ else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=emp.detours=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
  if(name==='Defuse'){
  a.defuses++;a.score+=150;emp.planted=false;emp.defuser=null;
@@ -5069,6 +5069,22 @@ function guardPost(a){
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }
+// In the final seconds a Technician behind the terminal wall can look
+// faster than a teammate one step outside the ring. Check only blocked,
+// still plausible ground runs. Bots in the same cell share the route.
+function defuseTravel(a,d,hold){
+ if(d<plantRadius)return 1;
+ let speed=botSpeed(a),direct=(d-plantRadius)/speed,left=emp.end-now;
+ if(left>2*C.defuse||direct+hold>=left||a.p.y!==0||inReach(a,emp.p))return direct;
+ let costs=emp.detours??=new Map(),cell=closest(a.p);
+ if(!costs.has(cell)){
+ let path=route(a.p,emp.p),length=0;
+ for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i]);
+ costs.set(cell,{first:path.at(-1),length})
+ }
+ let {first,length}=costs.get(cell);
+ return first?(Math.max(d,dist(a.p,first)+length)-plantRadius)/speed:direct
+}
 // Send one defender to the device. Preserve any hold that still beats the fuse.
 function planDefuse(){
  if(emp.defuseAt===now&&!emp.defuser?.dead)return;
@@ -5082,7 +5098,7 @@ function planDefuse(){
  let close=d<plantRadius&&inReach(a,emp.p);
  // Prefer a sure finish over an estimated arrival that may require a detour.
  if(ready&&!close)continue;
- let travel=close?0:d<plantRadius?1:(d-plantRadius)/botSpeed(a);
+ let travel=close?0:defuseTravel(a,d,hold);
  let time=travel+hold;
  if(close&&!ready||time<eta||time===eta&&d<best.p.distanceTo(emp.p)){
  best=a;ready=close;eta=time
