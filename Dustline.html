@@ -241,7 +241,13 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .weaponSheet h2{font-size:clamp(29px,4.8vh,54px);margin:4px 0 0}
 .weaponSheet small{color:var(--gold);letter-spacing:2px}
 .product{position:relative;flex:1;min-height:128px;margin-block:12px}
-.product canvas{inset:0}
+.product canvas{inset:0;cursor:grab;touch-action:none}
+.product canvas:active{cursor:grabbing}
+.product canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.weaponSheet h2:after{content:"↔  DRAG TO ROTATE";float:right;color:#c2cfd6;font:700 11px/2.5 Arial,sans-serif;letter-spacing:.55px}
+.weaponSheet:has(#preview:focus-visible) h2:after{content:"ARROWS  /  HOME"}
+.weaponSheet:has(#preview.turned:not(:focus-visible)) h2:after{content:"DOUBLE-CLICK TO RESET"}
+@media(max-width:1040px){.weaponSheet h2:after{font-size:10px;letter-spacing:0}}
 .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:0}
 .numbers div{border-top:1px solid #aec4cc4a;padding-top:9px}
 .numbers dt{font:bold 12px "Arial Narrow",Arial;text-transform:uppercase;letter-spacing:1px;color:#b4c9d3}
@@ -3004,6 +3010,13 @@ function buildWeapon(parent,i,k,display=false){
  }
  let diameter=k===2?.082:.072;
  b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
+ if(display){
+ // The front cap becomes visible when the preview turns past broadside.
+ let z=-len-(k===2?.235:.0435);
+ b('slate',0,.009,z-.003,diameter,.009,diameter,opticSleeve,pi/2);
+ b('rubber',0,.009,z-.001,diameter*.68,.004,diameter*.68,tube,pi/2);
+ if(k===2)for(let offset of [.022,.036,.194])b('gun',0,.009,z+offset,.087,.009,.087,tube,pi/2)
+ }
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
  let magazine=group(gun);
  if(shot){
@@ -3034,8 +3047,21 @@ function buildWeapon(parent,i,k,display=false){
  let width=display?.115:.13;
  b('poly',0,.16,-.19,width,.37,width,sleeve,pi/2);
  for(let z of [-.36,-.013])b('gun',0,.16,z,.152,.08,.152,sleeve,pi/2);
- b(display?'slate':'glass',0,.16,.029,.133,.01,.133,tube,pi/2);
- b('dark',0,.23,-.14,.055,.065,.055);b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
+ if(display){
+ // Recess the coated lenses behind the housing. The faceted highlights
+ // come from the two fixed armory lights as the rifle turns.
+ if(!M.lens)flat('lens',0x235057,{emissive:0x071821,metalness:.32,roughness:.2});
+ for(let side of [-1,1]){
+ let z=side<0?-.4:.027;
+ b('slate',0,.16,z+side*.008,.152,.02,.152,opticSleeve,pi/2);
+ b('lens',0,.16,z+side*.003,.14,.14,.023,ball);
+ b('rubber',0,.16,z-side*.016,.156,.014,.156,tube,pi/2)
+ }
+ b('slate',0,.232,-.14,.075,.062,.075,tube);
+ b('ochre',0,.252,-.14,.077,.009,.077,tube)
+ }else b('glass',0,.16,.029,.133,.01,.133,tube,pi/2);
+ if(!display)b('dark',0,.23,-.14,.055,.065,.055);
+ b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
  }
  else if(k===0){for(let j of [-1,1])b('poly',j*.061,.141,-.184,.012,.12,.05);b('poly',0,.204,-.184,.133,.018,.05);b('glass',0,.145,-.184,.113,.097,.012);b('dot',0,.145,-.168,.006,.006,.007)}
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
@@ -6334,12 +6360,51 @@ function weaponSheet(k,{names,id}=attachmentView(k)){
  'Quieter shots · Falloff '+lostRange+' m earlier',
  'Adds '+(capacity-w.cap)+(i===4?' shells':' rounds'),'34% less vertical and horizontal recoil'][id];
  return '<aside class="weaponSheet" aria-label="Primary weapon details"><small>'+w.type+'</small><h2>'+w.name+
- '</h2><div class="product"><canvas id="preview" aria-hidden="true"></canvas></div><dl class="numbers">'+
+ '</h2><div class="product"><canvas id="preview" tabindex="0" role="group" aria-label="Weapon preview. Drag or use arrow keys to rotate. Double-click or press Home to reset." title="Drag or use arrows to rotate. Double-click or Home to reset."></canvas></div><dl class="numbers">'+
  stats.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+
  '</dl><p><strong>'+title+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
 }
-// Render the same weapon geometry into a still on menu refresh, using the existing WebGL context.
+// Inspect the same weapon in the existing WebGL context. Input only
+// invalidates a paused menu frame, with no inertia or idle redraws.
 let showcase;
+const inspection={yaw:0,pitch:0};
+function inspectWeapon(canvas){
+ let drag;
+ function rotate(yaw,pitch){
+ inspection.yaw=wrap(yaw);
+ inspection.pitch=clamp(pitch,-1.55,1.15);
+ canvas.classList.toggle('turned',!!(inspection.yaw||inspection.pitch));
+ menuDirty=true
+ }
+ canvas.classList.toggle('turned',!!(inspection.yaw||inspection.pitch));
+ canvas.onpointerdown=e=>{
+ if(e.button||!e.isPrimary)return;
+ canvas.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:canvas.clientWidth,h:canvas.clientHeight,...inspection}
+ };
+ canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId||!(e.buttons&1))return;
+ if(!drag.w||!drag.h||drag.w!==canvas.clientWidth||drag.h!==canvas.clientHeight){drag=null;return}
+ rotate(drag.yaw+(e.clientX-drag.x)*TAU/drag.w,
+ drag.pitch+(e.clientY-drag.y)*pi/Math.max(180,drag.h))
+ };
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=null};
+ canvas.ondblclick=()=>rotate(0,0);
+ canvas.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ let {yaw,pitch}=inspection,step=pi/12;
+ switch(e.code){
+ case 'ArrowLeft': yaw-=step;break;
+ case 'ArrowRight': yaw+=step;break;
+ case 'ArrowUp': pitch-=step;break;
+ case 'ArrowDown': pitch+=step;break;
+ case 'Home': yaw=pitch=0;break;
+ default:return
+ }
+ e.preventDefault();e.stopPropagation();drag=null;
+ rotate(yaw,pitch)
+ }
+}
 function drawPreview(canvas){
  if(!canvas.clientWidth||!canvas.clientHeight)return;
  if(!showcase){
@@ -6350,10 +6415,16 @@ function drawPreview(canvas){
  showcase={stage,cam:new T.OrthographicCamera(-1,1,1,-1,.01,6)}
  }
  let {stage,cam,model}=showcase,k=opt.kits[editorSlot];
+ if(!model||k.w!==showcase.weapon||k.a!==showcase.attachment){
  if(model)stage.remove(model);
  model=showcase.model=buildWeapon(stage,k.w,k.a,true);
+ showcase.weapon=k.w;showcase.attachment=k.a;
  model.rotation.set(.22,pi/2+.35,0);
- let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(V());
+ showcase.rest=new T.Box3().setFromObject(model).getSize(V())
+ }
+ model.position.set(0,0,0);
+ model.rotation.set(.22+inspection.pitch,pi/2+.35+inspection.yaw,0);
+ let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(V()).max(showcase.rest);
  model.position.sub(bounds.getCenter(V()));
  let aspect=canvas.clientWidth/canvas.clientHeight;
  let w=canvas.width=Math.min(world.width,Math.round(world.height*aspect),canvas.clientWidth*2);
@@ -6497,6 +6568,8 @@ function menu(p=0,edit){
  $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
  $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ if(p===1)inspectWeapon($('preview'));
+ else inspection.yaw=inspection.pitch=0;
  if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(edit!=null)$('main').querySelector('select').focus();
