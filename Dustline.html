@@ -16,6 +16,10 @@ nav button{height:100%;position:relative;color:#dde1df}nav button.active{color:v
 .tag{margin-left:auto;font:600 11px Consolas,monospace;letter-spacing:1.4px;gap:10px}.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#98edac;box-shadow:0 0 10px #76fe92}
 main{flex:1;display:flex;align-items:center;padding:20px var(--edge);overflow:auto;position:relative}section{margin:auto 0;width:clamp(350px,min(33vw,57vh),600px)}.line{justify-content:space-between;gap:10px}
 .kicker{color:var(--gold);display:flex;align-items:center;gap:10px;letter-spacing:2.5px}.kicker:before{content:"";display:inline-block;width:24px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 9px)}
+.lobbyBest{font-size:clamp(12px,1vw,16px);letter-spacing:1px;white-space:nowrap;min-width:0}
+.lobbyBest span{color:#f8f7ef;overflow:hidden;text-overflow:ellipsis}
+.lobbyBest:before{flex:none}
+@media(max-width:420px){.lobbyBest{letter-spacing:.4px;gap:7px}.lobbyBest:before{display:none}}
 .arrows{gap:6px}.arrows button{width:32px;height:30px;border:1px solid #ffffff57;background:#171e2266}.arrows button:hover{border-color:var(--gold)}
 h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label);margin:.15em 0;text-transform:uppercase;letter-spacing:.01em}h1{margin-left:-.04em}p{margin:0 0 3.4vh;color:#d4d7d5;font-size:clamp(14px,1.12vw,20px)}
 .row{border-top:1px solid #ffffff36;min-height:clamp(37px,6.05vh,74px);letter-spacing:1.15px;gap:13px;font-size:clamp(13px,1.05vw,19px)}.row:last-of-type{border-bottom:1px solid #ffffff36}.row>svg{color:#cad0d0;width:1.47em;height:1.47em}
@@ -27,7 +31,10 @@ h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label)
 .wide{width:min(740px,88vw);padding:24px 32px;background:#0b141bed;border-left:3px solid var(--gold)}select{background:#233139;padding:9px;width:100%;font-size:15px;margin-top:4px}label{font:600 12px "Arial Narrow",Arial;letter-spacing:1.4px;text-transform:uppercase;color:#bec9ce}select{color:#fff}input{accent-color:var(--gold);width:42%;margin-left:auto}table{width:100%;border-collapse:collapse;text-align:right;font:14px Consolas,monospace}td,th{padding:5px 7px}td:first-child,th:first-child{text-align:left}tr:nth-child(odd){background:#ffffff0b}th{color:#aaa;font-size:11px}#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:95vh;overflow:auto;width:min(94vw,940px);z-index:2}#board h2{margin:0 0 12px}#board p{margin-bottom:12px}#board .primary{margin-top:12px}
 [hidden]{display:none!important}@media(max-width:800px){.tag,#place{display:none}nav{gap:14px}.brand{margin-right:24px}nav button{font-size:11px;letter-spacing:1px}section{max-width:86vw}.grid{gap:8px}.panel{padding:18px}}
 .tag.warning{color:var(--gold)}.tag.warning:before{background:currentColor;box-shadow:none}
-@media(max-width:800px){.tag.warning{display:flex;position:absolute;right:12px;top:66px;background:#111b21;padding:5px 9px;z-index:1;font-size:10px}}
+@media(max-width:800px){
+ .tag.warning{display:block;font-size:10px;text-align:right;letter-spacing:.5px;max-width:110px}
+ header:has(.tag.warning) nav{flex-shrink:0;margin-right:8px}
+}
 input:focus-visible{outline:2px solid white}
 button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -50,7 +57,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide select{font-size:14px;padding:4px 5px;margin-top:2px}
  .wide label{font-size:11px}.wide small{margin-top:6px}
  .help{min-height:26px;font-size:13px}
- .tag.warning{top:52px}#place{bottom:10vh}
+ #place{bottom:10vh}
 }
 @media(max-width:1200px),(max-height:670px){
  .step{width:49%}.step b{font-size:14px;letter-spacing:.6px}
@@ -276,7 +283,9 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-height:410px){
  main>section:not(.wide) .line:has(.arrows){float:right;margin-top:10px}
- main>section:not(.wide) .line:has(.arrows) .kicker{display:none}
+ main>section:not(.wide) .line:has(.arrows) .kicker:not(.lobbyBest),.lobbyBest:before{display:none}
+ .lobbyBest{display:block;text-align:right;font-size:11px;line-height:1.25;letter-spacing:.4px;max-width:105px}
+ .lobbyBest span{display:block}
  main section:not(.wide) p{clear:right;font-size:13px}
  .bench .wide{padding-block:5px}
  .bench .wide small{line-height:12px}
@@ -518,6 +527,7 @@ const relayLimit=90,salvageLimit=25,salvageSwitch=14;
 let salvageRemaining=0;
 opt.runBest=opt.salvageBest=0;
 const oldBestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
+const matchBestKeys=['tdmBest','cyberBest','relayBest','salvageBest'];
 const runBestKeys=[...oldBestKeys,'runBest'],bestKeys=[...runBestKeys,'salvageBest'];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
@@ -5080,7 +5090,7 @@ function start(practice=false,opening=1,testSlot){
 function matchBest(){
  let mode=opt.mode,top=Math.max(...score);
  if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:mode===3?salvageLimit:C.limit))return;
- let key=['tdmBest','cyberBest','relayBest','salvageBest'][mode],previous=opt[key];
+ let key=matchBestKeys[mode],previous=opt[key];
  let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:mode===3?me.taken:Math.floor(me.held+1e-7);
  if(value>previous){opt[key]=value;save()}
  if(value||previous)return {mode,value,previous}
@@ -6300,6 +6310,14 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
+function modeKicker(){
+ const mode=opt.mode,value=opt[matchBestKeys[mode]];
+ if(playing||!value)return '<div class="kicker">'+(playing?'Paused':'Game mode')+'</div>';
+ const unit=[value===1?'kill':'kills',value===1?'objective':'objectives','held',value===1?'radio taken':'radios taken'][mode];
+ const stat=(mode===2?timeStr(value):value)+' '+unit;
+ const label='Personal best · '+stat+(mode===1?' (plants, defuses and revives)':'')+(canSave?'':' · Session only');
+ return '<div class="kicker lobbyBest" id="lobbyBest" role="note" aria-label="'+label+'" title="'+label+'">Best <span>'+stat+'</span></div>'
+}
 function menu(p=0,edit){
  stopCombatAudio();
  menuDirty=true;
@@ -6319,7 +6337,8 @@ function menu(p=0,edit){
  let shown=testing?drill.testSlot:opt.slot;
  $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(edit!=null)$('main').querySelector('select').focus();
  else if(navFocus)$('nav').children[p].focus();
