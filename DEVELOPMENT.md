@@ -4,11 +4,11 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays.
 
 ## Current priorities
 
-1. Check small-screen combat readability and replace the last bot-only ammo fallback with scavenging and melee.
+1. Validate the bot ammo fallback under development on `codex/last-round` in the `dustline-field-ai` worktree.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -228,8 +228,14 @@ In [PR #34](https://github.com/jvanschaack/dustline/pull/34), Settings can turn 
 
 ## 30 · Field resupply
 
-On `codex/ammo-recovery`, enemy eliminations leave a pouch for the opposing squad for 30 seconds. It adds up to one primary magazine in reserve on contact. Revived soldiers cannot drop a second pouch in the same life. Capturing a supply crate refills both reserves alongside its streak reward. Bots break off captures under fire. The drill stays separate.
+In [PR #35](https://github.com/jvanschaack/dustline/pull/35), enemy eliminations leave a pouch for the opposing squad for 30 seconds. It adds up to one primary magazine in reserve on contact. Revived soldiers cannot drop a second pouch in the same life. Capturing a supply crate refills both reserves alongside its streak reward. Bots break off captures under fire. The drill stays separate.
 
 The old default loadout ran dry in 28 seconds of sustained scripted fire and a captured crate gave no ammunition. In the new clip, walking over a pouch takes the Rift from 0/0 to 0/30, then R loads 30/0. Independent review caught a scope obstruction and a bot picking free pistol ammo over recovered shells. Both now have regressions. Bots still have an emergency magazine when completely out. All 25 Node checks and 21 Chromium suites passed. Three 20-player simulations of the initial implementation completed without reserve overflow.
 
 [Before](docs/ammo/ammooldfind.jpg) · [After](docs/ammo/ammonewfind.jpg) · [Pouch](docs/ammo/ammonewnear.jpg) · [Recovery](docs/ammo/ammonewpickup.jpg) · [Scripted movement and reload](docs/ammo/recovery.webm).
+
+## 31 · Readable compact HUD
+
+On `codex/compact-hud`, stacked magazine and reserve counts leave room for a full Rampart. Radio calls sit under the minimap, recent kills fit above streaks and a grenade warning can briefly replace a conflicting route preview. The drill now shows target distance in the opening hint on short displays. README covers the new ammo markers and camera setting.
+
+[640×360 before](docs/hud/hudold640x360.jpg) · [After](docs/hud/hudnew640x360.jpg) · [Grenade](docs/hud/huddanger640x360.jpg) · [Cyber](docs/hud/hudcyber.jpg) · [Drill](docs/hud/huddrill.jpg). These are staged Chromium scenes. The regression records text bounds across 56 combinations of live resize, heading and preview state, plus a head-on grenade at each size. Independent review identified overlapping compass headings, side markers and a grenade icon. All 25 Node checks and 22 Chromium suites passed after corrections.
