@@ -12,6 +12,7 @@ async function run(){
     await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     await page.getByRole('button',{name:'Previous conditions, current Day'}).click();
+    await page.getByRole('button',{name:'Previous conditions, current Creek fog'}).click();
     await page.reload();
     assert.equal(await page.getByRole('button',{name:'Next conditions, current Rain'}).count(),1);
     const result=await page.evaluate(()=>{
