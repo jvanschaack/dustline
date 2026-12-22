@@ -17,7 +17,9 @@
 
 You need a keyboard, mouse, WebGL and a connection to load Three.js 0.160.0 from jsDelivr. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
-![Play menu with Team Deathmatch selected and controls for difficulty, teams, Hardcore and daylight](docs/readme/lobby.jpg)
+![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
+
+Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ## Match modes
 

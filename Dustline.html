@@ -49,6 +49,16 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .help{min-height:26px;font-size:13px}
  .tag.warning{top:52px}#place{bottom:10vh}
 }
+@media(max-width:1200px),(max-height:670px){
+ .step{width:49%}.step b{font-size:14px;letter-spacing:.6px}
+}
+@media(max-width:420px){
+ .step{width:52%}.step b{font-size:12px;letter-spacing:0}.step button{padding-inline:2px}
+}
+@media(max-height:470px){
+ main{padding-block:3px}
+ section:not(.wide) .primary+small{display:none}
+}
 @media(max-height:670px) and (min-width:760px){
  .wide .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -186,7 +196,7 @@ function restoreOptions(data){
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
  for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
- for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:3,allies:10,enemies:10}))
+ for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
  for(let key of ['drillBest','swingBest'])field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0);
  opt.hc=opt.mode===1;
@@ -229,14 +239,14 @@ const handSun=sun.clone(),handSky=hemi.clone();
 handSun.castShadow=false;hands.add(handSky,ambient.clone(),handSun);
 const atmosphere={
  top:{value:new T.Color()},base:{value:new T.Color()},haze:{value:new T.Color()},
- sunDir:{value:V()},glow:{value:0},disc:{value:0}
+ sunDir:{value:V()},glow:{value:0},disc:{value:0},dust:{value:0},fogAmount:{value:.009}
 };
 const sky=new T.Mesh(new T.SphereGeometry(225,40,24),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:atmosphere,
  vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 v;
  uniform vec3 top,base,haze,sunDir;
- uniform float glow,disc;
+ uniform float glow,disc,dust;
  void main(){
    vec3 d=normalize(v);
    float height=max(d.y,0.);
@@ -245,6 +255,7 @@ const sky=new T.Mesh(new T.SphereGeometry(225,40,24),new T.ShaderMaterial({
    float r=distance(d,sunDir);
    col+=glow*vec3(1.,.48,.14)*(.56*exp(-4.*r)+.74*exp(-15.*r));
    col=mix(col,vec3(1.,.97,.80),glow*(1.-smoothstep(disc-.0015,disc+.0015,r)));
+   col=mix(col,base,dust*(1.-smoothstep(.02,1.15,height)));
    gl_FragColor=vec4(col,1.);
 #include <colorspace_fragment>
 }`}));
@@ -252,7 +263,8 @@ scene.add(sky);
 const skies=[
  {top:0x246db4,haze:0x88c3e8,base:0xffefd1,fog:.009,dir:[-48,67,34],sun:0xffe2ae,key:2.45,fill:0xe0efff,bounce:0xd5b991,light:1.67,disc:.022},
  {top:0x393964,haze:0xe88169,base:0xffc48d,fog:.012,dir:[50,35,-87],sun:0xff9850,key:3.3,fill:0xb5bbff,bounce:0xd89579,light:1.29,disc:.036},
- {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0}
+ {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0},
+ {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032}
 ];
 let menuDirty=true;
 function lighting(){
@@ -262,6 +274,7 @@ function lighting(){
  atmosphere.sunDir.value.set(...s.dir).normalize();
  atmosphere.disc.value=s.disc;atmosphere.glow.value=s.disc?1:0;
  scene.fog=new T.FogExp2(s.base,s.fog);
+ atmosphere.fogAmount.value=s.fog;
  sun.position.copy(atmosphere.sunDir.value).multiplyScalar(105);
  sun.color.setHex(s.sun);sun.intensity=s.key;
  hemi.color.setHex(s.fill);hemi.groundColor.setHex(s.bounce);hemi.intensity=s.light;
@@ -525,10 +538,85 @@ function updateGrass(){
  if(n)mesh.instanceMatrix.needsUpdate=true
  }
 }
+// One stream of dust moving across the playfield. Gust velocity is the
+// derivative of travel, so changing wind never teleports the particles.
+const dustGust=t=>.5-.5*Math.cos(t*.24);
+const dustDensity=t=>.024+.019*dustGust(t);
+let dustField;
+function makeDustField(){
+ let count=4600,seed=731,data=new Float32Array(count*4);
+ for(let i=0;i<data.length;i++){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ data[i]=seed/4294967296
+ }
+ let geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1));
+ geo.setAttribute('drift',new T.InstancedBufferAttribute(data,4));geo.instanceCount=count;
+ let shelters=buildings.map(b=>new T.Vector4(b.x,b.z,b.w*.5,b.d*.5));
+ let mat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{shelters:{value:shelters},gust:{value:0},travel:{value:0},time:windTime,motion:{value:1}},
+ vertexShader:`
+ attribute vec4 drift;
+ uniform vec4 shelters[${shelters.length}];
+ uniform float gust,travel,time,motion;
+ varying vec4 tint;
+ varying vec2 coord;
+ void main(){
+   float seed=drift.w;
+   float veil=step(.84,seed);
+   float travelX=travel*(.64+drift.z*.62);
+   vec2 pos=mod(drift.xy*140.+vec2(travelX,.21*travelX),140.)-70.;
+   float exposed=1.;
+   for(int i=0;i<${shelters.length};i++){
+     vec2 gap=abs(pos-shelters[i].xy)-shelters[i].zw;
+     exposed*=smoothstep(.05,1.8,max(gap.x,gap.y));
+   }
+   float lift=sin(seed*119.+time*(1.+drift.z));
+   float h=mix(.14+6.2*drift.z*drift.z,.32+drift.z*.59,veil)+.19*lift;
+   if(min(abs(pos.x),abs(pos.x+39.))>3.6)h-=2.4*clamp((10.-abs(pos.y))*.25,0.,1.);
+   vec4 center=viewMatrix*vec4(pos.x,h,pos.y,1.);
+   float depth=-center.z;
+   float fade=smoothstep(1.4,5.2,depth)*(1.-smoothstep(18.,44.,depth))*exposed;
+   vec2 size=mix(vec2(.04+.13*gust,.023),vec2(3.7+gust*2.,.82+lift*.23),veil);
+   vec3 offset=vec3(position.x*size.x,position.y*size.y,position.x*size.x*.21);
+   offset.y+=position.x*lift*.13*size.y;
+   gl_Position=projectionMatrix*(center+viewMatrix*vec4(offset,0.));
+   coord=uv*2.-1.;
+   vec3 tone=mix(vec3(.29,.14,.045),vec3(1.,.78,.44),step(.47,drift.y));
+   tint=vec4(mix(tone,vec3(.96,.56,.24),veil),fade*motion*mix(.74,.24,veil)*(.42+.58*gust));
+ }`,
+ fragmentShader:`
+ varying vec2 coord;
+ varying vec4 tint;
+ void main(){
+   float blend=max(0.,1.-dot(coord,coord));
+   gl_FragColor=vec4(tint.rgb,tint.a*blend*blend);
+   #include <colorspace_fragment>
+ }`
+ });
+ let field=new T.Mesh(geo,mat);field.frustumCulled=false;
+ scene.add(field);return field
+}
+function updateDust(){
+ let active=opt.weather===3,t=playing?now:8;
+ if(dustField)dustField.visible=active;
+ if(!active){atmosphere.dust.value=0;return}
+ let gust=dustGust(t);
+ dustField??=makeDustField();
+ let u=dustField.material.uniforms;
+ u.gust.value=gust;u.travel.value=t*8-14*Math.sin(.24*t);u.motion.value=opt.reduceMotion?.35:1;
+ atmosphere.dust.value=.22+.55*gust;
+ atmosphere.fogAmount.value=scene.fog.density=dustDensity(t);
+ windStrength.value=1.42+gust*.61
+}
+function sheltered(p){
+ return layout.some(([type,x,z,w,d])=>Math.abs(x-p.x)<w*.5&&Math.abs(z-p.z)<d*.5&&p.y<(type==='shed'?3.4:6.6))
+}
 function fieldWind(){
  updateGrass();
  windTime.value=now;
- windStrength.value=[1,.68,1.42][opt.weather];
+ windStrength.value=[1,.68,1.42,1.42][opt.weather];
+ updateDust();
  for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=i*.58-now*(.36+i*.033)-.14*Math.sin(now*.8+i)
 }
 function windmill(x,z){
@@ -615,6 +703,23 @@ function makeMap(){
  batch()
 }
 makeMap();lighting();
+// At wide FOV, view-space Z fog exposes distant players near the edges.
+// Use radial distance for storm materials and retain the grass animation hook.
+for(let mat of Object.values(M)){
+ let build=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.customProgramCacheKey=()=>key+'-dust';
+ mat.onBeforeCompile=function(shader,renderer){
+ build.call(this,shader,renderer);
+ shader.uniforms.stormHaze=atmosphere.dust;
+ // Measure per pixel. Interpolating vertex distances makes the middle
+ // of a long wall disappear when its endpoints are lost in the haze.
+ shader.vertexShader='varying vec3 stormView;\n'+shader.vertexShader.replace('#include <fog_vertex>',
+ '#include <fog_vertex>\n stormView=mvPosition.xyz;');
+ let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
+ '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
+ shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
+ }
+}
 
 // Spatial queries, shot tracing and navigation
 const near=(x,z)=>cells.get(cell(x,z))||[],inside=(x,z,b,r)=>x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r;
@@ -640,6 +745,7 @@ function trace(o,d,range,pen=0){
 let smoke=[];
 function visible(a,b){
  let d=b.clone().sub(a),l=d.length();d.normalize();
+ if(opt.weather===3&&l*dustDensity(now)>1.08)return false;
  for(let f of smoke)if(a.clone().addScaledVector(d,clamp(f.p.clone().sub(a).dot(d),0,l)).distanceTo(f.p)<f.r)return false;
  return !trace(a,d,l).obj
 }
@@ -1267,6 +1373,52 @@ function audioOn(){
  }
  audio.resume()?.catch(()=>{});master.gain.value=opt.volume/100
 }
+// The wind uses its own noise so weather never changes ballistics or bot decisions.
+let dustBed=null,dustNoise=null;
+function dustAudio(gust,sheltered){
+ const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
+ if(dustBed&&(!active||dustBed.bus.context!==audio)){
+ const {bus,sources}=dustBed,t=bus.context.currentTime;
+ dustBed=null;
+ // Pausing can stop animation frames immediately. Let the audio clock finish the fade.
+ bus.gain.setTargetAtTime(0,t,.011);
+ for(let source of sources)source.stop(t+.08);
+ sources[0].onended=()=>bus.disconnect()
+ }
+ if(!active)return;
+ if(!dustBed){
+ if(!dustNoise){
+ const rate=24000;
+ dustNoise=audio.createBuffer(2,rate*7,rate);
+ let seed=3127;
+ for(let channel=0;channel<2;channel++){
+ let data=dustNoise.getChannelData(channel);
+ for(let i=0;i<data.length;i++){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ data[i]=seed/2147483648-1
+ }
+ }
+ }
+ const bus=audio.createGain(),sources=[];
+ bus.gain.value=0;bus.connect(master);
+ // Two rates keep the low rush and the finer grains from repeating together.
+ function layer(rate,hz,q,level){
+ let source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+ source.buffer=dustNoise;source.loop=true;source.playbackRate.value=rate;
+ band.type='bandpass';band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
+ source.connect(band).connect(gain).connect(bus);
+ source.start(0,audio.currentTime%dustNoise.duration);sources.push(source);
+ return band.frequency
+ }
+ dustBed={bus,sources,body:layer(.813,205,.86,1),air:layer(1.031,1200,1.35,.105),next:0}
+ }
+ let bed=dustBed,t=audio.currentTime;
+ if(t<bed.next&&sheltered===bed.sheltered)return;
+ bed.next=t+.05;bed.sheltered=sheltered;
+ bed.bus.gain.setTargetAtTime((.034+.046*gust)*(sheltered?.32:1),t,.16);
+ bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
+ bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
+}
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
  let t=audio.currentTime,volume=audio.createGain(),pan=audio.createStereoPanner(),l=pos&&me?pos.distanceTo((watch||me).p):0;
@@ -1531,7 +1683,7 @@ function smokeModel(){
  let mat=new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:depth?T.BackSide:T.FrontSide,
  extensions:{fragDepth:depth},
- uniforms:{clouds:{value:tile},time:windTime,sunDir:atmosphere.sunDir,base:atmosphere.base,light:{value:sun.color}},
+ uniforms:{clouds:{value:tile},time:windTime,sunDir:atmosphere.sunDir,base:atmosphere.base,light:{value:sun.color},fogAmount:atmosphere.fogAmount},
  vertexShader:`
  varying vec3 localEye,ray;
  varying float radius;
@@ -1545,7 +1697,7 @@ function smokeModel(){
  varying vec3 localEye,ray;
  varying float radius;
  uniform sampler2D clouds;
- uniform float time;
+ uniform float time,fogAmount;
  uniform vec3 sunDir,base,light;
  uniform mat4 projectionMatrix;
  void main(){
@@ -1584,7 +1736,7 @@ function smokeModel(){
    // The outer wisps soften the silhouette. Depth must follow the
    // unit sphere used by visible(), or nearby opponents disappear.
    float depth=max(0.,mid-sqrt(max(0.,1.-radial2)))*radius;
-   color=mix(color,base,1.-exp(-.00012*depth*depth));
+   color=mix(color,base,1.-exp(-fogAmount*fogAmount*depth*depth));
    vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*(d*max(.001,depth)),1.);
    ${depth?'gl_FragDepthEXT=clamp(.5+.5*clip.z/clip.w,0.,1.);':''}
    gl_FragColor=vec4(color,density);
@@ -2615,8 +2767,10 @@ function air(){
  let t=now-f.start,j=f.kind,p=f.p;f.o.visible=t>=0;if(t<0)return true;
  if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}
  if(j===3){
- p.set(38*Math.cos(t*.29),24,38*Math.sin(t*.29));
- f.o.rotation.set(0,pi-t*.29,-.22,'YXZ');
+ // A high orbit can spend the entire patrol above the visibility limit.
+ let low=opt.weather===3,r=low?27:38,theta=t*(low?.39:.29);
+ p.set(r*Math.cos(theta),low?18:24,r*Math.sin(theta));
+ f.o.rotation.set(0,pi-theta,-.22,'YXZ');
  if(now>=f.next){
  let b=gunshipTarget(f);
  if(b){
@@ -2663,12 +2817,12 @@ function air(){
 const icons={left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',go:'M4 5l7 7-7 7m9-14 7 7-7 7',rank:'M3 6l9 5 9-5M3 11l9 5 9-5M3 16l9 5 9-5',people:'M14 19v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2zm-3-13a3 3 0 1 0 0 .1M16 4a3 3 0 0 1 0 6m1 3q5 0 5 6h-5',skull:'M8 21v-4l-4-2V8l4-5h8l4 5v7l-4 2v4zM8 10l2 2H8zm8 0-2 2h2zM12 18v2',sun:'M17 12a5 5 0 1 1 0-.1M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',pin:'M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12M15 10a3 3 0 1 1 0-.1'};
 const icon=s=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[s]+'"/></svg>',primary=(s,code)=>'<button class="primary" onclick="'+code+'">'+s+icon('go')+'</button>';
 function arrow(k,t){
- let name={mode:'game mode',diff:'bot difficulty',allies:'allied bots',enemies:'enemy bots',weather:'time of day'}[k];
+ let name={mode:'game mode',diff:'bot difficulty',allies:'allied bots',enemies:'enemy bots',weather:'conditions'}[k];
  let current=String(options[k][opt[k]-(k==='enemies'?1:0)]).replace('<br>',' ');
  return '<button aria-label="'+(t<0?'Previous ':'Next ')+name+', current '+current+'" onclick="step(\''+k+'\','+t+')">'+icon(t<0?'left':'right')+'</button>'
 }
-const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
-let page=0,first=true,hadLock=false,tip='',cursorPoint=null;
+const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast','Dust storm'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
+let page=0,first=true,hadLock=false,cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
@@ -2724,6 +2878,8 @@ function settings(){
 }
 function menu(p=0){
  menuDirty=true;
+ // A hidden tab may not receive another animation frame after losing focus.
+ if(dustBed)dustAudio(null,false);
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
@@ -2732,7 +2888,7 @@ function menu(p=0){
  $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
  $('foot').textContent='LOADOUT  /  '+classes[opt.slot].toUpperCase()+'    •    '+W[opt.kits[opt.slot].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Time of day','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+tip+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.moving?'Swing':'Steel')+'<br>Drill</h1><p>Hit the gold plate. A center hit earns 50 extra points.</p>'+primary('Resume','deploy()')+'</section>';
  if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
@@ -3487,7 +3643,9 @@ function loop(ms){
  relay.ring.material.color.set(relayColor());
  relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
  }
- fieldWind();drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ fieldWind();
+ dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
+ drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);
