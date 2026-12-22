@@ -842,6 +842,12 @@ In a frozen 960 × 540 view of all 19 other soldiers cycling through six weapon 
 
 ## 112 · Enter beside the stairs
 
-On `codex/west-door`, the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
+In [#119](https://github.com/jvanschaack/dustline/pull/119), the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
 
 From three metres outside, routes to the foot of the stairs went from 20–23 grid steps to 5–6. Passed 27 Node checks and all 81 browser suites using isolated pages in shared Chromium processes. An offline Chrome Relay run included a two-ally rally, stable aim after closing the map, firing, reloading and throwing. All 24 standing crossings and four upper-floor rallies passed. In eight seeded 90-second Deathmatch openings, combined scores changed from 163–156 to 156–161. That sample cannot establish balance. [Before](docs/west-door/before.jpg) · [After](docs/west-door/after.jpg) · [Steps](docs/west-door/steps.jpg) · [Scripted walk upstairs](docs/west-door/walk.webm)
+
+## 113 · See where the shot came from
+
+On `codex/field-flash`, all visible third-person muzzle flashes share the first-person falloff texture in a single batch. The light follows a moving barrel for 54 ms, leaving the tracer and smoke at the original shot. Suppressors remove the flash. The Dark flashbangs setting dims gunfire in both views. Replay continues to hide live effects.
+
+Review caught a random sequence change on suppressed shots and a flash trailing the barrel during a strafe. Fixed both. The same seeded shot kept its ray and random draws. The dim option cut the measured increase in pixel brightness to about 45% of normal in a fixed view. Passed 27 Node checks and 13 Chromium suites, then repeated the four most relevant suites for strafe tracking and swaps. [Before](docs/field-flash/before.jpg) · [After](docs/field-flash/after.jpg) · [Dimmed](docs/field-flash/dim.jpg) · [Suppressed](docs/field-flash/quiet.jpg) · [Slow motion](docs/field-flash/compare.webm)
