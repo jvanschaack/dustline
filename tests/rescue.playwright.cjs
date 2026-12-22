@@ -183,6 +183,33 @@ async function run(){
         else check(!victim.down,'stale down marker')
       }
     });
+    await page.evaluate(()=>{
+      injure();const [,flint,echo,kit,red]=units;
+      flint.p.set(35,0,40);kit.p.set(40,0,40);echo.p.set(0,0,20);
+      planRescues();
+      const seesRunner=()=>{
+        view();return labels.includes('Echo coming to help')&&labels.includes('12 m')
+      };
+      if(!seesRunner()||watch!==echo||rescuer(me))throw Error('no approach before first hold');
+      followAlly(1);
+      if(!seesRunner()||watch!==kit)throw Error('stole manual spectator choice');
+      echo.target=red;
+      if(seesRunner())throw Error('runner in combat');
+      echo.target=null;echo.hide=now+1;
+      if(seesRunner())throw Error('runner taking cover');
+      echo.hide=0;emp.planted=true;emp.team=1;
+      if(seesRunner())throw Error('defuse priority');
+      emp.planted=false;echo.dead=now;
+      if(seesRunner())throw Error('dead helper');
+      echo.dead=0;phase='result';
+      if(incomingRescue())throw Error('stale assignment on recap');
+      phase='live';now=me.dead+C.bleed-C.revive+.01;
+      if(incomingRescue())throw Error('not enough time for a revive');
+      now=me.dead+3;echo.p.set(0,0,7);interact(echo,me);
+      if(view()[2]!=='Echo is reviving you'||labels.includes('Echo coming to help'))throw Error('duplicate notices');
+      injure(0);if(incomingRescue())throw Error('Deathmatch notice');
+      injure(2);if(incomingRescue())throw Error('Relay notice');
+    });
     assert.deepEqual(errors,[]);
     console.log('Spectating, concurrent rescues, recovery spacing, reaction time, cover, bleed deadlines and defuse priority passed');
   }finally{await browser.close()}

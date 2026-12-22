@@ -6439,6 +6439,19 @@ function weaponHint(a,x,y){
  if(hint)label(hint,x,y,16,gold);
  if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label('Walk over pouches',x,y+20,13,white)
 }
+// Show a rescue assignment separately from a started hold. Seeing an
+// opponent can pull the runner away before they reach the casualty.
+function incomingRescue(){
+ if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
+ return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&canRescue(a,me))
+}
+function approachHud(x,y,helper){
+ let meters=Math.ceil(helper.p.distanceTo(me.p));
+ paint(x-136,y-16,272,32,ink);
+ paint(x-121,y-2,15,4,blue);paint(x-115,y-8,4,16,blue);
+ label(helper.name+' coming to help',x-94,y,15,white,'left','Arial Narrow',164);
+ label(meters+' m',x+121,y,16,blue,'right','Consolas')
+}
 function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
  paint(x-136,y-22,272,44,ink);
@@ -6638,6 +6651,10 @@ function hudDraw(){
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  if(helper)rescueHud(x,h-128,helper);
+ else if(!playingBack&&a.down){
+ let runner=incomingRescue();
+ if(runner)approachHud(x,h-122,runner)
+ }
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
@@ -6806,7 +6823,7 @@ function followAlly(step=0){
  let allies=units.filter(a=>a.team===me.team&&!a.dead);
  if(!allies.length||!replay)return me;
  let current=replay.focus;
- if(!current||current.dead)current=rescuer(me)||allies[0];
+ if(!current||current.dead)current=rescuer(me)||incomingRescue()||allies[0];
  replay.focus=step?allies[(allies.indexOf(current)+step+allies.length)%allies.length]:current;
  return replay.focus
 }
