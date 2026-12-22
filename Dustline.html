@@ -1116,6 +1116,59 @@ function millFront(x,z,w,d){
  }
  }
 }
+// A stencilled freight band between the doorway lamps and upstairs sills.
+// Draw the block letters by hand so the same stencil works offline on any OS.
+function depotPaint(x,z,w,d){
+ const band=document.createElement('canvas'),g=band.getContext('2d');
+ band.width=1024;band.height=64;
+ const yellow='#e9a943',ink='#263331',lime='#f2d7a0';
+ function bar(x,y,w,h,c=ink){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ bar(0,0,1024,64,yellow);
+ for(let y of [2,59])bar(0,y,1024,3);
+ for(let side of [-1,1]){
+ g.save();g.translate(512,0);g.scale(side,1);
+ // Split pinstripes and a crossed timber crate at each end of the word.
+ for(let y of [19,30,41])bar(239,y,252-Math.abs(y-30)*3,4);
+ bar(174,13,42,38);bar(179,18,32,28,yellow);
+ g.translate(195,32);
+ for(let i of [-1,1]){
+ g.save();g.rotate(i*.72);bar(-23,-2,46,4);g.restore()
+ }
+ g.restore()
+ }
+ for(let i=0;i<5;i++){
+ g.save();g.translate(363+i*62,10);
+ const letter='DEPOT'[i];
+ if(letter==='T'){bar(0,0,50,10);bar(18,0,14,44)}
+ else if(letter==='E'){
+ bar(0,0,14,44);
+ for(let y of [0,17,34])bar(0,y,y===17?42:50,10)
+ }else{
+ let h=letter==='P'?30:44,r=letter==='O'?9:0;
+ g.beginPath();g.moveTo(r,0);g.lineTo(41,0);g.lineTo(50,9);g.lineTo(50,h-9);
+ g.lineTo(41,h);g.lineTo(r,h);g.lineTo(0,h-r);g.lineTo(0,r);g.closePath();
+ g.fillStyle=ink;g.fill();
+ if(letter==='P')bar(0,24,14,20);
+ bar(14,9,22,h-18,yellow);
+ bar(24,0,3,h,yellow)
+ }
+ g.restore()
+ }
+ // Chipped edges and streaks of old limewash. Leave the map seed alone.
+ let n=57;
+ const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<2100;i++){
+ let x=next()*1024,y=next()*64,edge=y<5||y>58;
+ bar(x,y,next()*(edge?17:5),next()*(edge?4:2),edge?lime:i%2?'#fff1c844':'#51241333')
+ }
+ const map=new T.CanvasTexture(band);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ M.freight=new T.MeshStandardMaterial({map,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ for(let i=0;i<4;i++){
+ let side=i%2,offset=(side?w:d)/2+.143;
+ part('freight',x+[0,1,0,-1][i]*offset,3.71,z+[1,0,-1,0][i]*offset,
+ (side?d:w)-.26,1,.96,pi/2,0,-i*pi/2,decking)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -1182,6 +1235,7 @@ function building([type,x,z,w,d,m]){
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
  if(type==='mill'){millFloor(x,z);millFront(x,z,w,d)}
+ if(type==='depot')depotPaint(x,z,w,d);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
