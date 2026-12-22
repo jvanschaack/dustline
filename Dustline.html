@@ -2317,31 +2317,86 @@ const heldGear=[0,1,2,3].map(i=>{
  });
  gear.visible=false;throwPalm.add(gear);return gear
 });
+// The free hand operates a remote while the case stays at the objective.
+const empRemote=rigidPart(b=>{
+ const frame=0x21292f,alloy=0x8e9da4,paint=0xffa21a;
+ b(frame,0,.038,0,.151,.228,.094);
+ b(0x121a1f,0,-.078,0,.157,.032,.103);
+ b(paint,0,.044,.006,.16,.187,.094);
+ for(let s of [-1,1]){
+ b(frame,s*.074,.04,0,.019,.222,.108);
+ b(alloy,s*.054,.139,.013,.017,.029,.096);
+ b(0x10171c,s*.047,.106,.056,.011,.011,.01,bevel,pi/2);
+ for(let j=0;j<3;j++)b(frame,s*.078,.015-j*.032,.002,.017,.018,.11)
+ }
+ b(frame,0,.079,.055,.125,.095,.012);
+ for(let j=-1;j<=1;j++)b(paint,j*.018,.106,.063,.011,.025,.004,cube,0,0,-.37);
+ b(0x0a131a,0,.061,.063,.112,.044,.005);
+ for(let i=-2;i<=2;i++)b(0x374957,i*.019,.061,.067,.014,.023,.004);
+ for(let i=-2;i<=1;i++)b(frame,i*.019+.0095,.061,.073,.004,.031,.004);
+ b(frame,-.02,.009,.058,.068,.034,.01);
+ b(0xb84022,-.02,.009,.066,.053,.024,.01);
+ for(let j=0;j<4;j++)b(0x171e24,.038,.018-j*.012,.054,.029,.006,.009);
+ b(alloy,-.05,.162,0,.023,.032,.023,bevel);
+ b(0x171e24,-.05,.2,0,.016,.057,.016,bevel)
+});
+const remoteLevel=mesh(empRemote,'lamp',0,.061,.07,.09,.023,.003);
+empRemote.visible=false;throwPalm.add(empRemote);
+let remoteStart=0;
+function useRemote(a){
+ // F does not lock out combat. Never hide a shot, reload or another held item.
+ let f=a.action;
+ return f.target===emp&&(f.name==='Plant'||f.name==='Defuse')&&keys.KeyF&&
+ !tab&&!fieldMapOpen()&&!targetingActive()&&!tap&&!mouse[0]&&!wantsAim()&&!ads&&
+ !a.reload&&!a.reloadQueued&&weaponReadyAt(a)<=now&&a.shot+.24<now&&a.knife+.08<now&&
+ a.lastHit+.3<now&&a.blind<=now&&
+ !a.mantle&&a.grounded&&a.speed<.25&&a.run<=now&&a.slide<=now&&!a.lower
+}
+function remotePose(f,size){
+ const ease=T.MathUtils.smoothstep,t=now-f.start,plant=f.name==='Plant';
+ let fill=clamp(t/f.time,0,1),still=opt.reduceMotion;
+ let raised=still?1:ease(now-remoteStart,0,.14)*ease(f.time-t,0,.12);
+ // The action schedules its next chirp .37 seconds after each beep.
+ let press=still?0:Math.sin(pi*clamp((now-f.beep+.37)/.16,0,1));
+ remoteLevel.material=plant?M.lamp:M.azure;
+ remoteLevel.visible=fill>0;remoteLevel.scale.x=.09*fill;
+ remoteLevel.position.x=(fill-1)*.045;
+ throwPalm.scale.setScalar(size*.82);
+ throwPalm.position.set(-.32*size,-.19-.35*(1-raised)-.004*press,-.62);
+ throwPalm.rotation.set(-.1+.038*press,.36,-.15-.12*(1-raised),'YXZ');
+ throwGrip.rotation.y=-1.29+.04*press
+}
+const palmWrist=V(),palmElbow=V(),sleeveAxis=V(0,1,0);
 throwArm.visible=false;
 function throwPose(a,bob,lag){
  let held=!!throwing,t=now-(gun.userData.thrown??-1);
  // Hand control back immediately if another action follows the throw.
  let follow=t>=0&&t<.23&&!opt.reduceMotion&&a.shot<gun.userData.thrown&&!a.reload&&a.knife<=now&&!wantsAim()&&!targetingActive();
  if(gun.userData.thrown!=null&&(!follow||held))gun.userData.thrown=null;
- throwArm.visible=phase==='live'&&!a.dead&&(held||follow);
+ let remote=!!(emp&&a.action&&!held&&!follow&&phase==='live'&&!a.dead&&useRemote(a));
+ if(remote!==empRemote.visible){empRemote.visible=remote;remoteStart=now}
+ throwArm.visible=phase==='live'&&!a.dead&&(held||follow||remote);
  arms.visible=!throwArm.visible;
  if(!throwArm.visible)return;
+ let size=Math.min(1,handCam.aspect/1.39);
+ for(let i=0;i<heldGear.length;i++)heldGear[i].visible=throwing?.i===i;
+ if(remote)remotePose(a.action,size);
+ else{
  const ease=T.MathUtils.smoothstep;
  let raise=held&&!opt.reduceMotion?ease(now-throwing.start,0,.13):1;
  let reach=held?0:ease(t,0,.085),drop=held?0:ease(t,.07,.23);
- let size=Math.min(1,handCam.aspect/1.39);
- for(let i=0;i<heldGear.length;i++)heldGear[i].visible=throwing?.i===i;
  throwPalm.scale.setScalar(size);
  let sway=held?Math.sin(a.walk*.5)*.011*bob+lag*.5:0;
  throwPalm.position.set((-.28+.065*reach-.11*drop+sway)*size,-.138-.34*(1-raise)+.067*reach-.59*drop+Math.cos(a.walk)*.007*bob,-.558-.32*reach);
  throwPalm.rotation.set(.07+.08*reach,.29+.63*reach,-.18+.56*reach,'YXZ');
  throwGrip.rotation.y=-1.29+1.39*reach;
- let wrist=V(-.071,-.11,.026).multiplyScalar(size).applyQuaternion(throwPalm.quaternion).add(throwPalm.position);
- let elbow=V(-.49*size,-.5,-.17);
- throwSleeve.position.lerpVectors(elbow,wrist,.5);
- throwSleeve.scale.set(.17*size,wrist.distanceTo(elbow),.17*size);
- throwSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize());
  gun.position.y-=.25*raise*(held?1:1-ease(t,0,.155))
+ }
+ let wrist=palmWrist.set(-.071,-.11,.026).multiplyScalar(throwPalm.scale.x).applyQuaternion(throwPalm.quaternion).add(throwPalm.position);
+ let elbow=palmElbow.set(-.49*size,-.5,-.17);
+ throwSleeve.position.lerpVectors(elbow,wrist,.5);
+ throwSleeve.scale.set(.17*throwPalm.scale.x,wrist.distanceTo(elbow),.17*throwPalm.scale.x);
+ throwSleeve.quaternion.setFromUnitVectors(sleeveAxis,wrist.sub(elbow).normalize())
 }
 // Seat the sight before the hip reticle disappears.
 const sightForward=V(0,0,-1),sightTurn=new T.Quaternion();
