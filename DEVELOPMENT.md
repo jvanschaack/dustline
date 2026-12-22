@@ -1043,10 +1043,16 @@ In a 30-second scripted 12-player Relay run, 60 samples of positions, kills, hea
 
 ## 142 · Leave a crate for the winning radio
 
-On `codex/radio-first`, a Salvage runner can give up a crate hold for an assigned radio that could settle the match sooner, or to score before the radio expires, sides switch or time runs out. The estimate uses straight-line distance and can miss detours. Combat, deliberate rallies and manual F captures retain priority. With no primary ammo, guidance now distinguishes scoring radios, supplies, inbound flights, available drop keys and melee. A blue save does not replenish a gun.
+In [#150](https://github.com/jvanschaack/dustline/pull/150), a Salvage runner can give up a crate hold for an assigned radio that could settle the match sooner, or to score before the radio expires, sides switch or time runs out. The estimate uses straight-line distance and can miss detours. Combat, deliberate rallies and manual F captures retain priority. With no primary ammo, guidance now distinguishes scoring radios, supplies, inbound flights, available drop keys and melee. A blue save does not replenish a gun.
 
 Staged 24–24 finishes varied approach, final shot versus spare ammo, distance and time left. With a landed crate the bot went from 0/16 wins to 16/16, reaching the radio in 1.05–1.43 seconds. Without a crate both versions won 16/16. These are scripted cases with one seed. Passed 27 Node checks and 16 Chromium suites. [Before](docs/radio-first/before.jpg) · [After](docs/radio-first/after.jpg) · [Empty weapon](docs/radio-first/ready.jpg)
 
 ### Design review
 
 A keyboard start, split sightlines and a runner who can finish a close game make a squad easier to direct. The loft now has a clear landmark. Optional captions help players follow a fight with the sound down, but every added label competes with the shot. Keep the next equipment interaction on E and test it muted and prone before changing the loadouts. Check scoped rendering in crowded lanes and the usefulness of the end screen after an objective win. Human matches still need to settle pacing and balance.
+
+## 143 · Skip hidden scenery and soldiers while scoped
+
+On `codex/scope-cull`, the scope's padded screen rectangle also bounds which scenery and soldiers go to the GPU. Aim and projection stay unchanged. Shadow refreshes, sights without a mask, menu views and replays retain the full view.
+
+In Chrome at 960×540 on a Radeon RX 7900 XTX, three frozen 10v10 firefights submitted 79,525 → 64,983 triangles in rain, 70,392 → 55,548 facing the barn and 84,965 → 73,437 from farther down the road. Saved 1–6 draws. World RGB matched pixel for pixel. Median times with a one-pixel readback varied by up to 0.2 ms either way across repeated runs of nine alternating pairs per scene. There is no clear FPS change. Passed 27 Node checks and 19 Chromium suites including portrait, high DPI, shadow refresh, injury and zoom transitions. [Staged flank view](docs/scope-cull/flank.jpg)

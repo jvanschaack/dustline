@@ -2250,10 +2250,13 @@ function queueInstance(o,matrix){
  }
  batch.setMatrixAt(batch.count++,matrix)
 }
-function prepareInstances(){
+function prepareInstances(crop){
  for(let batch of squads.values())batch.count=0;
  camera.updateMatrixWorld();
- sceneView.setFromProjectionMatrix(sceneProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ // The scope scissor is centred in the drawing buffer. Narrow the culling
+ // frustum to that rectangle without changing the camera or the shot line.
+ const projection=crop?sceneProjection.makeScale(world.width/crop.z,world.height/crop.w,1).multiply(camera.projectionMatrix):camera.projectionMatrix;
+ sceneView.setFromProjectionMatrix(sceneProjection.multiplyMatrices(projection,camera.matrixWorldInverse));
  updateScenery(sceneView);
  if(playing)for(let a of units){
  let root=a.body;if(!root.visible)continue;
@@ -7258,11 +7261,16 @@ const scopeRadius=h=>h*.438;
 function scopeVisible(){
  return !paused&&!me.dead&&scoped(me)&&ads>.88&&!(emp&&(phase==='warm'||phase==='result'))
 }
-function drawThroughScope(){
+const scopeRect=new T.Vector4();
+function scopeCrop(){
+ if(!scopeVisible()||renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)return null;
  let r=scopeRadius(hud.height)+2;
  let x=Math.max(0,Math.floor(world.width*(.5-r/hud.width)));
  let y=Math.max(0,Math.floor(world.height*(.5-r/hud.height)));
- renderer.setScissor(x,y,world.width-2*x,world.height-2*y);
+ return scopeRect.set(x,y,world.width-2*x,world.height-2*y)
+}
+function drawThroughScope(crop){
+ renderer.setScissor(crop);
  renderer.setScissorTest(true);
  try{renderer.render(scene,camera)}
  finally{renderer.setScissorTest(false)}
@@ -7894,7 +7902,8 @@ function loop(ms){
  if(!(scoped(me)&&ads>.88))viewModel();
  requestAnimationFrame(loop);return
  }
- prepareInstances();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ const crop=scopeCrop();
+ prepareInstances(crop);flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);
@@ -7903,7 +7912,7 @@ function loop(ms){
  for(let o of hidden)o.visible=false;
  renderer.render(scene,camera);
  for(let o of hidden)o.visible=true
- }else if(scopeVisible()&&!(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate))drawThroughScope();
+ }else if(crop)drawThroughScope(crop);
  else renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}
