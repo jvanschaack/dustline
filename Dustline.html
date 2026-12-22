@@ -1975,7 +1975,12 @@ function bot(a){
  }
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
  }
- if(!a.ammo[a.weapon]){if(!a.reserve[a.weapon]){if(a.weapon!==5)equipWeapon(a,5);if(!a.ammo[5]&&!a.reserve[5])a.reserve[5]=12}reload(a)}
+ if(!a.ammo[a.weapon]){
+ if(!a.reserve[a.weapon])equipWeapon(a,a.weapon===5&&a.reserve[a.kit.w]?a.kit.w:5);
+ // Last resort for bots stranded without either weapon.
+ if(a.weapon===5&&!a.ammo[5]&&!a.reserve[5])a.reserve[5]=12;
+ reload(a)
+ }
  movement(a,v,speed);a.stuck=speed>2&&a.speed<.7?a.stuck+dt:Math.max(0,a.stuck-dt*.5);
  if(a.stuck>.65){a.path=[];a.nextPath=0;a.stuck=0;a.change=now;if(a.grounded)a.vy=C.jump}
 }
@@ -2385,6 +2390,11 @@ function marker(p,text,c,objective=false){
  }
  else if(v.z>0&&v.z<1){
  if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+28&&Math.abs(y-b.y+20)<20))return;
+ if(text==='AMMO'){
+ let dx=Math.abs(x-innerWidth/2),dy=y-innerHeight/2;
+ if(dx<62&&Math.abs(dy)<46||dx<130&&dy>=40&&dy<103)return;
+ markerBoxes.push({x,y:y+20,half:26})
+ }
  label(text,x,y,14,c)
  }
 }
@@ -2496,7 +2506,7 @@ function hudDraw(){
  marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
  }
  for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
- if(!drill&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
+ if(!drill&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
  if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)

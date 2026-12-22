@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Finish ammunition recovery and check small-screen combat readability.
+1. Check small-screen combat readability and replace the last bot-only ammo fallback with scavenging and melee.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -222,6 +222,14 @@ Relay gives the farm landmarks tactical value and makes rotation a team decision
 
 ## 29 · Reduce camera motion
 
-On `codex/steady-view`, Settings can turn off blast and damage shake, head bob, weapon bob and cosmetic weapon lag. The first default follows the system motion preference. A saved choice overrides it. Shot recoil, breathing, zoom and weapon actions stay intact. [Before](docs/motion/before.jpg) · [After](docs/motion/after.jpg) · [Scripted comparison](docs/motion/steady.webm) with the standard view on the left and reduced motion on the right.
+In [PR #34](https://github.com/jvanschaack/dustline/pull/34), Settings can turn off blast and damage shake, head bob, weapon bob and cosmetic weapon lag. The first default follows the system motion preference. A saved choice overrides it. Shot recoil, breathing, zoom and weapon actions stay intact. [Before](docs/motion/before.jpg) · [After](docs/motion/after.jpg) · [Scripted comparison](docs/motion/steady.webm) with the standard view on the left and reduced motion on the right.
 
-25 Node checks and 20 Chromium suites passed. The new browser check verifies keyboard selection, persistence, 60 poses with artificial shake, ray alignment and zoom. Human comfort still needs evaluation. The separate `codex/ammo-recovery` worktree has a local implementation at `7f198c0` awaiting marker fixes and integration.
+25 Node checks and 20 Chromium suites passed. The new browser check verifies keyboard selection, persistence, 60 poses with artificial shake, ray alignment and zoom. Human comfort still needs evaluation.
+
+## 30 · Field resupply
+
+On `codex/ammo-recovery`, enemy eliminations leave a pouch for the opposing squad for 30 seconds. It adds up to one primary magazine in reserve on contact. Revived soldiers cannot drop a second pouch in the same life. Capturing a supply crate refills both reserves alongside its streak reward. Bots break off captures under fire. The drill stays separate.
+
+The old default loadout ran dry in 28 seconds of sustained scripted fire and a captured crate gave no ammunition. In the new clip, walking over a pouch takes the Rift from 0/0 to 0/30, then R loads 30/0. Independent review caught a scope obstruction and a bot picking free pistol ammo over recovered shells. Both now have regressions. Bots still have an emergency magazine when completely out. All 25 Node checks and 21 Chromium suites passed. Three 20-player simulations of the initial implementation completed without reserve overflow.
+
+[Before](docs/ammo/ammooldfind.jpg) · [After](docs/ammo/ammonewfind.jpg) · [Pouch](docs/ammo/ammonewnear.jpg) · [Recovery](docs/ammo/ammonewpickup.jpg) · [Scripted movement and reload](docs/ammo/recovery.webm).

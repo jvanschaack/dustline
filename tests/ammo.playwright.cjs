@@ -88,6 +88,23 @@ async function run(){
       check(ally.reserve[ally.kit.w]===mag(ally,ally.kit.w),'bot did not scavenge');
       ally.nextThink=now+10;bot(ally);
       check(ally.weapon===ally.kit.w&&ally.reload>now&&!ally.ammo[ally.weapon],'bot did not reload primary');
+      equipWeapon(ally,5);ally.ammo[5]=ally.reserve[5]=0;ally.target=other;
+      bot(ally);
+      check(ally.weapon===ally.kit.w&&!ally.reserve[5]&&ally.reload>now,'engaged bot ignored recovered ammo');
+
+      // An off-axis pouch is useful when low. Keep labels off the crosshair and scope.
+      [,victim]=setup(0,3);
+      victim.p.set(-.56,0,10.5);kill(victim);f=active()[0];
+      me.reserve[3]=0;me.yaw=0;me.pitch=Math.atan2(.55-eye(me).y,9.5);
+      label=(text,...args)=>{labels.push(text);draw(text,...args)};
+      const count=()=>{
+        labels.length=0;pov();camera.updateMatrixWorld();hudDraw();
+        return labels.filter(s=>s==='AMMO').length
+      };
+      check(count()===0,'ammo over reticle');
+      f.p.x=3.5;check(count()===1,'missing nearby ammo label');
+      ads=1;f.p.x=1;check(count()===0,'ammo inside scope');
+      label=draw;
 
       // No pickup through a farmhouse wall or between floors.
       [,victim]=setup();
