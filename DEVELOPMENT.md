@@ -1269,7 +1269,7 @@ In [#178](https://github.com/jvanschaack/dustline/pull/178), the public [README]
 
 ## 170 · Read the Skiff slide
 
-On `codex/pistol-slide`, the sidearm has a separate slide, recessed rear plate and three aligned sight marks. The slide cycles on each shot and stays back when empty, including through a weapon swap. A fresh magazine seats before the slide closes. Reduced motion shortens the stroke. In the first pass the two rear dots sat below the front tip and the new cartridge floated off the angled magazine. Both now have geometry checks.
+In [#179](https://github.com/jvanschaack/dustline/pull/179), the sidearm has a separate slide, recessed rear plate and three aligned sight marks. The slide cycles on each shot and stays back when empty, including through a weapon swap. A fresh magazine seats before the slide closes. Reduced motion shortens the stroke. In the first pass the two rear dots sat below the front tip and the new cartridge floated off the angled magazine. Both now have geometry checks.
 
 The hip model used 10 draw calls and 1,092 triangles, previously 19 and 564. That took the matched scene from 76 calls to 67 and 54,343 triangles to 54,871. No frame-rate gain inferred. In an isolated Chrome profile a synthetic save from the local #46 build retained all 18 fields, including all ten kits and both drill scores, across the upgrade and reload. All 27 Node tests and 123 Chromium suites passed, including interrupted, partial and fast reloads, projected aim, optics and weapon lighting. [Before](docs/pistol-slide/before.jpg) · [After](docs/pistol-slide/after.jpg) · [Aim](docs/pistol-slide/sights.jpg) · [Empty](docs/pistol-slide/empty.jpg) · [Reload](docs/pistol-slide/reload.jpg) · [Scripted comparison at half speed](docs/pistol-slide/compare.webm)
 
@@ -1278,3 +1278,17 @@ The hip model used 10 draw calls and 1,092 triangles, previously 19 and 564. Tha
 Reusing E for a teammate and adding a goal to existing retries kept both changes optional. The sidearm now signals an empty magazine even without the HUD. A paused drill still describes match controls and an EMP pickup can reset mid-sprint. Fix both before adding more controls. Personal records and retries already give returning players a target. Keep them comparable.
 
 Only three of 36 simulated Cyber rounds reached a plant. In a separate comparison of 80 openings per location, nobody carrying the case on the west bridge route got within ten metres of the site. The dry wash produced five plants, three from one seed, against two at center. Test it for variety, leave the center bridge as default and avoid balance claims. Preserve the simple save format and fit the location choice into the existing lobby.
+
+## 171 · Pick up the EMP at a sprint
+
+In [#180](https://github.com/jvanschaack/dustline/pull/180), the 0.18 s pickup keeps its two-metre reach and clear path checks but no longer cancels after moving 1.5 m. A sprinting Vanguard could cover 1.56 m in the required hold. The carrier can now keep moving while taking the case, as with a teammate handoff. Planting, defusing, reviving and capturing a crate keep the displacement limit.
+
+Across eight frame rates and two directions, Vanguard improved from 0 to 16 successful pickups and Raider from 14 to 16. All 32 walking controls passed both times. These were open-deck crossings without opposition. Getting a case to the other site under fire is still difficult.
+
+Passed 27 Node checks and 24 Chromium suites. Tested releasing F between ticks, leaving reach, blocking the path and keeping longer holds stationary. [Before](docs/running-pickup/before.jpg) · [After](docs/running-pickup/after.jpg) · [Half-speed crossing](docs/running-pickup/compare.webm)
+
+## 172 · Learn controls for the current drill
+
+On `codex/drill-controls`, pause and press H to see what works in the current drill. The old screen promised squad commands, movement in a stationary drill and a field map. Following its rally instruction during a timed attempt could instead restart the drill. The new guide explains hold-to-retry, pre-shot plate switching, and when a sidestep can count. It follows the selected aim mode and weapon. Gameplay and scores are unchanged.
+
+Passed 27 Node checks and 23 Chromium suites. An additional 19 Chrome input checks included reloads, wheel swaps, sprint, slide and mantle. Those input checks stubbed pointer capture. The screenshots used Chrome capture. [Old controls](docs/drill-controls/before.jpg) · [Steel](docs/drill-controls/steel.jpg) · [Creek retry](docs/drill-controls/retry.jpg) · [Portrait](docs/drill-controls/portrait.jpg)
