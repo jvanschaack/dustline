@@ -60,7 +60,12 @@ async function run(){
         const moving=await guide();
         assert.equal(moving.pitch,pitch);
         assert.match(moving.active,/X held/);
+        if(i===1)await page.evaluate(()=>freeLook());
         await page.keyboard.up('x');
+        // No animation frame between keydown and keyup on two of the strokes.
+        // The first free event re-anchors in both cases, even at a new height.
+        await page.mouse.move(320,far-sign*5);
+        assert.equal((await guide()).pitch,pitch,'X release re-anchors without a turn');
       }
       const steep=await guide();
       assert.ok(steep.pitch*sign>1.45);
