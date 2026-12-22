@@ -128,6 +128,8 @@ In Team Deathmatch and Relay, use **[** and **]** during the [four-second countd
 | Lodestar | Sniper rifle | Hold Shift to steady the scope. After exhaustion the meter must refill halfway. |
 | Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
 
+[Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
+
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
