@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Fix unintended weapon changes from horizontal scrolling and trackpad bursts.
+1. Prototype short upstairs positions in Team Deathmatch using the existing bot routes.
 2. Review new player movement, shot feedback and class selection.
 3. Check bot lethality again with active human players before changing difficulty.
 
@@ -112,6 +112,12 @@ All 25 Node tests and nine Chromium suites passed. Independent simulation checke
 
 ## 14 · Firing effects and sight alignment
 
-On `codex/firing-effects`, spent cases tumble away from the aiming point. A shared procedural flash follows the muzzle and stays off for suppressed first-person shots. The iron and reflex sights stay on the camera ray through automatic fire. Swapping weapons no longer carries a flash to the new gun.
+In [PR #17](https://github.com/jvanschaack/dustline/pull/17), spent cases tumble away from the aiming point. A shared procedural flash follows the muzzle and stays off for suppressed first-person shots. The iron and reflex sights stay on the camera ray through automatic fire. Swapping weapons no longer carries a flash to the new gun.
 
 [Hip fire before](docs/firing/oldhip.jpg) · [After](docs/firing/newhip.jpg) · [Reflex before](docs/firing/oldsight.jpg) · [After](docs/firing/newsight.jpg). These are scripted Chromium frames at 17 ms after firing. Removing duplicate effects changes the sequence of random samples, including individual shot spread, while preserving the distribution and fire rates. All 25 Node tests and nine Chromium suites passed. The casing pool capped at 56 and cleared on expiry. Independent testing observed stable renderer resource counts over 600 swaps.
+
+## 15 · Weapon switching
+
+On `codex/weapon-switch`, each vertical wheel gesture switches once. Horizontal swipes, pinch zoom and trailing scoreboard scroll leave the weapon alone. Shift still allows vertical swaps while sprinting. Grenade throws, targeting and non-live phases ignore weapon scrolling. Number keys remain immediate.
+
+The browser regression reproduced repeated draw delays before the fix. It now passes a 51-event burst, a mixed-axis swipe from independent review, simulated line and pixel scrolling, modifier keys and scoreboard handoff. All 25 Node tests and nine Chromium suites passed. Hardware trackpad sensitivity has not been evaluated.

@@ -63,8 +63,34 @@ async function run() {
     assert.equal((await advance(30))[0],1);
     await page.mouse.up({button:'right'});
     assert.equal((await advance(30))[0],0);
+    const wheel=await page.evaluate(()=>{
+      let stamp=0;
+      const scroll=(deltaY,options={},gap=200)=>{
+        const e=new WheelEvent('wheel',{deltaY,cancelable:true,...options});
+        Object.defineProperty(e,'timeStamp',{value:stamp+=gap});
+        window.dispatchEvent(e);
+        return me.weapon;
+      };
+      const primary=me.weapon;
+      const ignored=[scroll(0,{deltaX:100}),scroll(2,{deltaX:80}),scroll(120,{ctrlKey:true}),
+        scroll(-120,{metaKey:true}),scroll(70,{altKey:true})];
+      ignored.push(scroll(8,{deltaX:100}),scroll(9,{deltaX:80},12),scroll(9,{deltaX:32},12),
+        scroll(8,{deltaX:4},12),scroll(5,{deltaX:2},12));
+      for(const state of ['warm','result']){phase=state;ignored.push(scroll(100));}
+      phase='live';targeting=2;ignored.push(scroll(120));targeting=-1;
+      ignored.push(scroll(1));
+      const first=scroll(120),ready=me.ready;
+      for(let i=0;i<51;i++){now+=.01;scroll(3,{},10);}
+      const burst=[me.weapon,me.ready===ready];
+      const reverse=scroll(-1,{deltaMode:1,shiftKey:true});
+      tab=true;scroll(120);tab=false;
+      const momentum=scroll(40,{},15);
+      const trackpad=[scroll(4),scroll(4,{},12),scroll(4,{},12)];
+      return [ignored.every(w=>w===primary),first,burst,reverse,momentum,trackpad];
+    });
+    assert.deepEqual(wheel,[true,5,[5,true],3,3,[3,3,5]]);
     assert.deepEqual(errors,[]);
-    console.log('Aim preference, both modes of aiming, recovery, swap and reload passed');
+    console.log('Aim preference, recovery, swap, reload, wheel gestures and scrolling boundaries passed');
   } finally {
     await browser.close();
   }

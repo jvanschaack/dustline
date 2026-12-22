@@ -1389,15 +1389,25 @@ onmousedown=e=>{
  mouse[e.button]=true;if(!e.button)tap=true
 };
 onmouseup=e=>mouse[e.button]=false;
+// A trackpad gesture can emit dozens of events, even after closing the scoreboard.
+let wheelAt=-Infinity,wheelX=0,wheelY=0,wheelUsed=false;
 window.addEventListener('wheel',e=>{
- if(paused)return;
+ if(e.timeStamp-wheelAt>150){wheelX=wheelY=0;wheelUsed=false}
+ wheelAt=e.timeStamp;
+ if(paused||e.ctrlKey||e.metaKey||e.altKey){wheelUsed=true;return}
+ let unit=e.deltaMode===1?20:e.deltaMode===2?innerHeight:1;
  if(tab){
- e.preventDefault();
+ wheelUsed=true;e.preventDefault();
  let list=$('board').querySelector('.rosters');
- if(list)list.scrollTop+=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?list.clientHeight:1);
+ if(list)list.scrollTop+=e.deltaY*(e.deltaMode===2?list.clientHeight:unit);
  return
  }
- if(!me.dead)swap(me.weapon===5?me.kit.w:5)
+ if(me.dead||phase!=='live'||targetingActive()||throwing){wheelUsed=true;return}
+ if(wheelUsed)return;
+ wheelX+=e.deltaX*unit;wheelY+=e.deltaY*unit;
+ if(Math.max(Math.abs(wheelX),Math.abs(wheelY))<12)return;
+ wheelUsed=true;
+ if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
  let k=e.code;if(paused){
