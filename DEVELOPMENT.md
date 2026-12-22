@@ -774,8 +774,14 @@ Passed 27 Node tests and ten integrated Chromium suites. In an offline Web Audio
 
 ## 103 · Read damage in the sky
 
-On `codex/gunship-damage`, a hit leaves a short trail from the enemy gunship's engine. As the hull wears down, the trail gets darker and longer. Below 42% a few cinders fly off. Reduced motion shortens the trail and removes cinders. The dark flashbang setting also suppresses them. Engine smoke has no effect on visibility checks.
+In [#110](https://github.com/jvanschaack/dustline/pull/110), a hit leaves a short trail from the enemy gunship's engine. As the hull wears down, the trail gets darker and longer. Below 42% a few cinders fly off. Reduced motion shortens the trail and removes cinders. The dark flashbang setting also suppresses them. Engine smoke has no effect on visibility checks.
 
 Passed 27 Node checks and 11 integrated browser suites. The damaged fixture added one draw call and 36 triangles. The intact fixture added none. In a 640 × 360 comparison, 353 pixels changed and none were in the center of the sight. Integration exposed an intermittent volume test failure. A 100 ms delay after a volume change reproduced it. The offline renderer now waits until the source and gain are queued, and the game applies the gain before resuming. With the delay at two volume changes, quarter volume measured 25.5% of full RMS with the original tolerances.
 
 [Before](docs/exhaust/before.jpg) · [After](docs/exhaust/after.jpg) · [4× view](docs/exhaust/scope.jpg) · [Reduced motion](docs/exhaust/still.jpg) · [Scripted Rampart takedown](docs/exhaust/burst.webm)
+
+## 104 · Show what an attachment changes
+
+On `codex/kit-options`, the Lodestar's two optic entries now share one built-in 4× choice. Both old optic IDs still load. A saved reflex sight remains selected if you return to another primary. The sheet shows how many metres of range a suppressor costs, how many rounds or shells fit with an extended magazine and which way the foregrip reduces kick.
+
+The Lodestar loses 19.5 m of full damage range when suppressed. Its magazine goes from five to eight rounds with the extended magazine. Passed 27 Node checks and ten integrated browser suites. Neither the weapons nor the profile format changed. [Before](docs/kits/before.jpg) · [Built-in optic](docs/kits/after.jpg) · [Suppressor](docs/kits/suppressed.jpg)
