@@ -1206,15 +1206,19 @@ function paveRoads(){
  M.road.map=new T.CanvasTexture(canvas);
  Object.assign(M.road.map,{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:8});
  M.road.onBeforeCompile=shader=>{
+ const face='varying float roadTop;\n';
  shader.uniforms.grainMap={value:grain};
- shader.fragmentShader='uniform sampler2D grainMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ shader.uniforms.deckMap={value:M.cement.map};
+ shader.fragmentShader=face+'uniform sampler2D grainMap,deckMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  // Keep the fine aggregate visible at foot level without a larger atlas.
- diffuseColor.rgb*=1.+(texture2D(grainMap,vMapUv*vec2(8.,32.)).g-.141)*3.;`);
- shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ if(roadTop>.5)diffuseColor.rgb*=1.+(texture2D(grainMap,vMapUv*vec2(8.,32.)).g-.141)*3.;
+ else diffuseColor.rgb=texture2D(deckMap,vMapUv).rgb;`);
+ shader.vertexShader=face+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ roadTop=normal.y;
  #if defined(USE_MAP) && defined(USE_INSTANCING)
  vec3 pavement=(instanceMatrix*vec4(position,1.)).xyz;
  float lane=floor(pavement.x/40.+.5);
- vMapUv=vec2((pavement.x-lane*30.+16.)/32.,(pavement.z+64.)/128.);
+ if(roadTop>.5)vMapUv=vec2((pavement.x-lane*30.+16.)/32.,(pavement.z+64.)/128.);
  #endif`)
  }
 }
