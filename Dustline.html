@@ -1099,9 +1099,12 @@ function melee(a=me){
  }
  breakAlong(o,d,trace(o,d,C.melee).t)
 }
-function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead){
+function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
- b.hp-=n;b.lastHit=now;if(a&&b!==a){b.taggers[a.id]=now;b.memory=a.p.clone();b.forget=now+3}
+ b.hp-=n;b.lastHit=now;
+ if(a&&b!==a)b.taggers[a.id]=now;
+ // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
+ if(origin&&a.team!==b.team){b.memory=origin.clone();b.forget=now+3}
  if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
@@ -1493,7 +1496,7 @@ function blast(p,a,r,name,life){
  if(!trace(p,d.normalize(),len).obj)breakPane(pane,d)
  }
  explosion(p,r);for(let b of units)if(!b.dead){
- let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak)
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null)
  }
 }
 function grenadeThreat(){
@@ -2643,7 +2646,7 @@ function air(){
  let b=gunshipTarget(f);
  if(b){
  let q=eye(b);breakAlong(p,q.clone().sub(p).normalize(),q.distanceTo(p));
- tracer(p,q);damage(b,f.owner,23,'Gunship',false,false);gunshot(2,p,false)
+ tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null);gunshot(2,p,false)
  if(b.dead)f.focus=null;
  }
  f.next=now+(b?.dead?1.65:.24)

@@ -87,6 +87,31 @@ async function run(){
       window.rollSupport();bot(b);
       check(b.shot<0&&aircraft[1].center.equals(seen),'stale target bypassed smoke');
       perceive(b);check(!b.target,'failed to drop concealed target');
+
+      // Damage attribution must not become a live radar ping on the attacker.
+      for(const mode of [0,1,2]){
+        Object.assign(opt,{mode,allies:1,enemies:1,hc:true});
+        start();now=50;phase='live';
+        const [,ally,enemy]=units;
+        ally.p.set(0,0,8);ally.yaw=0;enemy.p.set(0,0,-4);
+        me.p.set(45,0,-47);
+        perceive(ally);check(ally.target===enemy,'missing hostile report');
+        damage(ally,me,2,W[5].name);
+        ally.nextThink=now+.15;ally.awards=[2];window.rollSupport();bot(ally);
+        check(ally.hp===28&&aircraft[1]?.center.equals(enemy.p),'friendly fire redirected strike');
+      }
+      Object.assign(opt,{mode:0,allies:0,hc:false});
+      for(const weapon of ['Gunship','Airstrike','Frag']){
+        const enemy=setup();
+        me.p.set(45,0,-47);enemy.p.set(0,0,8);
+        if(weapon==='Gunship'){me.awards=[3];activate(me,3);air()}
+        else blast(eye(enemy).add(V(0,0,6)),me,7,weapon,weapon==='Frag'?me.deaths:undefined);
+        check(enemy.hp<100&&!enemy.dead&&enemy.taggers[me.id]===now,weapon+' lost damage credit');
+        check(!enemy.memory,weapon+' revealed remote owner');
+        damage(enemy,me,2,W[0].name);
+        const lastHit=me.p.clone();me.p.x+=2;
+        check(enemy.memory?.equals(lastHit)&&enemy.forget===now+3,'direct hit lost position');
+      }
     });
     assert.deepEqual(errors,[]);
     console.log('Hidden patrols, flanking lanes, last reports, smoke, Ghost and UAV checks passed');
