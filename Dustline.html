@@ -1380,7 +1380,7 @@ function spawn(a){
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
- Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
+ Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -1408,7 +1408,12 @@ function movement(a,v,speed){
  let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,a.h))a.vy=0;else p.y=next}
- if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
+ if(a.grounded&&a.speed>1&&now>a.foot){
+ a.foot=now+clamp(2.1/a.speed,.25,.58);
+ let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');
+ sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);
+ if(a.kit.r)a.noise={at:now,until:now+.32,p:p.clone()}
+ }
 }
 function mantleClear(from,to,h){
  // Sweep the full standing, crouched or prone body up and then over the ledge.
@@ -1534,7 +1539,8 @@ function fire(a){
  // Keep fractional ticks during automatic fire. A pause must never bank shots.
  let due=a.nextShot[i]??now,continuous=i<3&&now-due<=dt+shotEpsilon;
  a.nextShot[i]=(continuous?due:now)+60/w.rpm;a.shot=now;a.firedWeapon=i;a.ammo[i]--;a.count++;a.safe=0;
- let quiet=i!==5&&a.kit.a===2;if(!quiet){a.loud=now+1.6;a.noise=now+1}
+ let quiet=i!==5&&a.kit.a===2;
+ if(!quiet)a.loud={at:now,until:now+1.6,p:a.p.clone()};
  gunshot(i,a.p,quiet,false,a.h*.9);let o=eye(a),d=look(a),start=o.clone().addScaledVector(d,.78);start.y-=.13;if(player)start.addScaledVector(dir(a.yaw+pi/2),.21*(1-ads));
  // The player's flash is attached to the view model. Keep world effects out of the optic.
  if(!player){fx('fire',start,V(),.054,quiet?.064:.18);fx('smog',start,V(0,.7,0),.29,.085)}
@@ -1609,7 +1615,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  b.hp-=n;b.lastHit=now;
  if(a&&b!==a)b.taggers[a.id]=now;
  // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
- if(origin&&a.team!==b.team){b.memory=origin.clone();b.forget=now+3}
+ if(origin&&a.team!==b.team){b.memory=origin.clone();b.memoryAt=now;b.forget=now+3}
  if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
@@ -2151,7 +2157,8 @@ function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
  let o=mesh(dynamic,i===1?'rust':i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
- grenades.push({o,a,life:a.deaths,i,v,p:eye(a),end:Number.isFinite(end)?end:now+[C.frag,C.sticky,C.flash,1.75][i]});sound(252,.23,.2,a.p,.8)
+ o.position.copy(eye(a));
+ grenades.push({o,a,life:a.deaths,i,v,p:o.position,last:now,end:Number.isFinite(end)?end:now+grenadeFuses[i]});sound(252,.23,.2,a.p,.8)
 }
 const grenadeRadius=7;
 function blastDamage(p,b,r){
@@ -2177,7 +2184,7 @@ function grenadeThreat(){
  if(g.i>1||g.end<=now||g.end>=(threat?.end??Infinity))continue;
  if(g.a!==me&&(!opt.hc&&g.a.team===me.team||me.safe>g.end))continue;
  // Ignore a fresh throw leaving our hand, but warn about a short cook or a rebound.
- if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>0)continue;
+ if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>=0)continue;
  if(blastDamage(g.p,me,grenadeRadius))threat=g
  }
  return threat
@@ -2269,17 +2276,94 @@ function smokeModel(){
  return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
 }
 const screeningCloud=smokeModel();
+// Both the guide and live throws sweep the grenade body over short ballistic
+// segments. Only a live grenade can break the glass it reaches.
+const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08,creekEdges=[-10,-6,6,10];
+function grenadeStep(p,v,h,live){
+ let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
+ let t=1,n=null,r=grenadeSize;
+ // At most 35 ms per segment. The cell's .6 m padding covers both ends.
+ for(let b of near(p.x+d.x*.5,p.z+d.z*.5)){
+ let s=slab(p,d,b.x0-r,b.y0-r,b.z0-r,b.x1+r,b.y1+r,b.z1+r);
+ if(s>t)continue;
+ let x=p.x+s*d.x,y=p.y+s*d.y;
+ if(Math.abs(x-(d.x>0?b.x0-r:b.x1+r))<1e-6)n=V(-Math.sign(d.x),0,0);
+ else if(Math.abs(y-(d.y>0?b.y0-r:b.y1+r))<1e-6)n=V(0,-Math.sign(d.y),0);
+ else n=V(0,0,-Math.sign(d.z));
+ t=s
+ }
+ // A short segment can cross one creek edge and clear the ground again.
+ // Check the ballistic height at that edge before testing the remaining slope.
+ let lo=0,hi=h*t;
+ if(p.y<=r||p.y+hi*(v.y-7.5*hi)<=r){
+ if(v.z)for(let z of creekEdges){
+ let u=(z-p.z)/v.z;
+ if(u<=0||u>=hi)continue;
+ if(p.y+u*(v.y-7.5*u)<=bank(z)+r)hi=u;else lo=u;
+ break
+ }
+ if(p.y+hi*(v.y-7.5*hi)<=bank(p.z+v.z*hi)+r){
+ for(let k=0;k<14;k++){
+ let u=(lo+hi)*.5;
+ if(p.y+u*(v.y-7.5*u)>bank(p.z+v.z*u)+r)lo=u;else hi=u
+ }
+ t=hi/h;d.y=h*(v.y-7.5*hi);
+ let z=p.z+lo*v.z,slope=Math.abs(z)>6&&Math.abs(z)<10;
+ n=V(0,1,slope?-.6*Math.sign(z):0).normalize()
+ }
+ }
+ if(live&&t>0)breakAlong(p,d.clone().normalize(),t*d.length());
+ p.addScaledVector(d,t);v.y-=15*h*t;
+ if(!n)return;
+ p.addScaledVector(n,.0005);
+ return {n,left:h*(1-t)}
+}
+function moveGrenade(g){
+ // Launch and equipment run in the same tick. Never travel before release
+ // or past a cooked fuse, even at the lowest simulation rate.
+ let left=Math.min(dt,Math.min(now,g.end)-g.last);g.last=now;
+ for(let j=0;j<4&&left>0&&!g.stuck;j++){
+ let hit=grenadeStep(g.p,g.v,left,true);if(!hit)break;
+ let speed=g.v.dot(hit.n);
+ if(!g.bounced||speed< -1)sound(378,.075,.19,g.p,.8);
+ g.bounced=true;
+ // Reflect only the normal component. Keep sliding along an angled wall.
+ g.v.multiplyScalar(.57).addScaledVector(hit.n,-speed*(hit.n.y>.7?.96:1));
+ if(g.i===1||hit.n.y>.7&&g.v.length()<1.3){g.stuck=true;g.v.set(0,0,0)}
+ left=hit.left
+ }
+ // The first few centimetres are inside the first-person camera.
+ g.o.visible=g.a!==me||g.p.distanceToSquared(eye(me))>(g.bounced?.2:.65)**2
+}
+function previewThrow(){
+ let origin=eye(me),p=origin.clone(),v=throwVelocity(me),left=Math.min(throwing.end-now,grenadeFuses[throwing.i]);
+ for(let i=1;i<=36&&left>1e-6;i++){
+ let hit;
+ for(let j=0;j<2&&left>1e-6;j++){
+ let h=Math.min(.035,left);left-=h;
+ hit=grenadeStep(p,v,h,false);if(hit)break
+ }
+ let dot=arc[i]??=mesh(scene,'lamp',0,0,0,.06,.06,.06,ball);
+ dot.position.copy(p);dot.visible=p.distanceToSquared(origin)>.04;
+ if(hit)break
+ }
+}
 function equipment(){
  for(let g of grenades){
- if(!g.stuck){
- g.v.y-=15*dt;let d=g.v.clone().multiplyScalar(dt),ray=d.clone().normalize(),h=trace(g.p,ray,d.length()),p=g.p.clone().add(d);
- breakAlong(g.p,ray,h.t);
- if(h.obj||p.y<=ground(p.x,p.z)+.08){g.bounced=true;sound(378,.075,.19,p,.8);let floor=p.y<=ground(p.x,p.z)+.08;
- if(g.i===1)g.stuck=true;else{if(floor||d.y<0&&clear(p.x,p.y+.35,p.z,.1,.04)){g.v.y*=-.39;g.v.x*=.57;g.v.z*=.57}else g.v.multiplyScalar(-.43);if(g.v.length()<1.3)g.stuck=true}
- }else g.p.copy(p);g.o.position.copy(g.p)}
+ moveGrenade(g);
  if(now<g.end)continue;dynamic.remove(g.o);
  if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag',g.life);
- else if(g.i===2){for(let a of units)if(!a.dead&&dist(a.p,g.p)<17&&visible(g.p,eye(a))){a.blind=now+3.7*(1-dist(a.p,g.p)/19);if(a===me)sound(2820,2.7,.32)}sound(690,.29,.66,g.p,1)}
+ else if(g.i===2){
+ for(let a of units){
+ if(a.dead||a!==g.a&&(a.safe>now||a.team===g.a.team&&!opt.hc))continue;
+ let q=eye(a),d=q.distanceTo(g.p);
+ if(d<17&&visible(g.p,q)){
+ a.blind=Math.max(a.blind,now+3.7*(1-d/19));
+ if(a===me)sound(2820,2.7,.32)
+ }
+ }
+ sound(690,.29,.66,g.p,1)
+ }
  else{
  let o=screeningCloud.clone();o.position.copy(g.p);o.position.y+=1;dynamic.add(o);
  smoke.push({o,p:o.position,r:0,end:now+C.smoke})
@@ -2287,11 +2371,7 @@ function equipment(){
  }
  grenades=grenades.filter(g=>now<g.end);
  smoke=smoke.filter(f=>{if(now>=f.end){dynamic.remove(f.o);return false}f.r=4.8*clamp(Math.min(C.smoke-f.end+now,f.end-now),.04,1);f.o.scale.setScalar(f.r);return true});
- if(throwing){let o=eye(me),v=throwVelocity(me);for(let i=1;i<=36;i++){
- let t=i*.07,p=o.clone().addScaledVector(v,t);p.y-=7.5*t*t;
- if(p.y<=ground(p.x,p.z)||!clear(p.x,p.y,p.z,.04,.05))break;
- let dot=arc[i]??=mesh(scene,'lamp',0,0,0,.06,.06,.06,ball);dot.visible=true;dot.position.copy(p)
- }}
+ if(throwing)previewThrow()
 }
 // A fixed firing line gives every loadout the same seven clear sight lines.
 const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
@@ -2533,7 +2613,9 @@ function interaction(a,assigned){
  let b=a.action?.name==='Revive'?a.action.target:null;
  if(!b||!canRescue(a,b)||!nearPoint(b.p)){
  b=null;
- for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
+ // Leave an active teammate's hold intact and offer the next unattended casualty.
+ for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(a!==me||!rescuer(u))&&
+ (!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
  }
  if(b)return ['Revive',b,C.revive]
  }
@@ -2553,6 +2635,7 @@ function interact(a,assigned){
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
  }
@@ -2568,7 +2651,11 @@ function interact(a,assigned){
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
- if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
+ if(name==='Revive'){
+ target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;
+ if(a===me){actionHint='';announce('Revived '+target.name+'   +100')}
+ if(target===me){watch=me;replay=null;announce('Back in action')}
+ }
  else if(name==='Capture'){
  target.taken=true;dynamic.remove(target.o);
  let j=Math.floor(rand()*4);a.awards.push(j);
@@ -2983,17 +3070,29 @@ function orders(a){
  if(!a.goal||dist(p,a.goal)<5||now>a.change)patrol(a);
  return a.goal
 }
+// Range belongs to the sound's origin. A nearby step can update a listener
+// without moving the longer-range muzzle report on everyone else's map.
+function heardReport(a,b){
+ let shot=b.loud?.until>now&&dist(a.p,b.loud.p)<43?b.loud:null;
+ let step=b.noise;
+ return step?.until>now&&(!shot||step.at>shot.at)&&dist(a.p,step.p)<13?step:shot
+}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
- let l=dist(a.p,b.p),seen=uav[a.team]>now&&b.kit.p!==1,heard=b.loud>now&&l<43||b.noise>now&&l<13;
- if(heard||seen){a.memory=b.p.clone();a.forget=now+2.5}
- if(l>C.botSight||l>=value||l>6&&Math.abs(wrap(angle(a.p,b.p)-a.yaw))>1.22&&!(seen||heard||a.target===b))continue;
+ let l=dist(a.p,b.p),seen=uav[a.team]>now&&b.kit.p!==1,heard=seen?null:heardReport(a,b);
+ if(seen){a.memory=b.p.clone();a.memoryAt=now;a.forget=now+2.5}
+ else if(heard&&(heard.at>a.memoryAt||a.memory===heard.p)){
+ a.memory=heard.p;a.memoryAt=heard.at;a.forget=now+2.5
+ }
+ // Allow for up to one perception interval of movement when turning to a fresh sound.
+ if(l>C.botSight||l>=value||l>6&&Math.abs(wrap(angle(a.p,b.p)-a.yaw))>1.22&&
+ !(seen||a.target===b||heard&&now-heard.at<=.2&&dist(b.p,heard.p)<2))continue;
  if(!visible(o,eye(b)))continue;best=b;value=l
  }
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
- if(best){a.memory=best.p.clone();a.forget=now+2;
+ if(best){a.memory=best.p.clone();a.memoryAt=now;a.forget=now+2;
  if(a.hide<now&&now-a.lastHit<1.3&&now>(a.peek||0)&&rand()<.14+.12*opt.diff){
  let found=cover.filter(p=>dist(p,a.p)<9).sort((x,y)=>dist(x,a.p)-dist(y,a.p))[0];
  if(found){a.cover=found.clone().addScaledVector(dir(angle(best.p,found)),1.5);a.hide=now+1.28;a.peek=now+3.6}}
@@ -3810,7 +3909,10 @@ function map(x,y,s,full=false){
  for(let i=-60;i<61;i+=10){line(i,-60,i,60,'#ffffff20',.21);line(-60,i,60,i,'#ffffff20',.21)}
  for(let b of buildings)paint(b.x-b.w/2,b.z-b.d/2,b.w,b.d,'#171f22');
  for(let b of solids)if(b.y1>.7&&b.y0<1.7)paint(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0,'#99a096');
- for(let a of units)if(a!==me&&!a.dead&&(!a.team||a.loud>now||uav[0]>now&&a.kit.p!==1))circle(a.p.x,a.p.z,1.3,teamColor(a));
+ for(let a of units)if(a!==me&&!a.dead){
+ let p=!a.team||uav[0]>now&&a.kit.p!==1?a.p:a.loud?.until>now?a.loud.p:null;
+ if(p)circle(p.x,p.z,1.3,teamColor(a))
+ }
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
  if(relay){
  circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
@@ -3853,7 +3955,7 @@ function empMarker(){
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
-function marker(p,text,c,objective=false){
+function marker(p,text,c,objective=false,progress=null){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
  let a=wrap(angle(me.p,p)-me.yaw),behind=v.z>1||v.z<0;
@@ -3865,14 +3967,16 @@ function marker(p,text,c,objective=false){
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
+ let half=w/2,u;
+ let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ for(let pass=0;pass<2;pass++){
  // Leave room below the map, radio calls and kill feed for off-axis objectives.
  if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
  if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
  let hazard=markerSpace.danger;
  if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
- let half=w/2,u=clamp(x,half+5,innerWidth-half-5);
- let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ u=clamp(x,half+5,innerWidth-half-5);
  if(!fits(u)){
  let best=half+65;
  for(let b of markerBoxes)for(let sign of [1,-1]){
@@ -3880,9 +3984,16 @@ function marker(p,text,c,objective=false){
  if(Math.abs(t-x)<best&&fits(t)){best=Math.abs(t-x);u=t}
  }
  }
+ // A nearby objective can push the caption sideways into the interaction panel.
+ // Check both the diamond and final caption, then retry above the reticle once.
+ if(pass||!emp||!actionHint||y<=innerHeight/2+36||y>=innerHeight/2+122||
+ (Math.abs(x-innerWidth/2)>=half+140&&Math.abs(u-innerWidth/2)>=half+140))break;
+ y=Math.max(innerHeight/2-81,opt.hc?114:132)
+ }
  if(fits(u)){
  markerBoxes.push({x:u,y,half});
  paint(u-half,y-32,w,23,ink);paint(u-half,y-32,3,23,c);
+ if(progress!==null)paint(u-half,y-11,w*progress,2,c);
  label(caption,u,y-20,14,c)
  }
  if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
@@ -3972,6 +4083,7 @@ function weaponHint(a,x,y){
  paint(x-82,y+12,164*left/C.frag,4,c);
  return
  }
+ if(a.action?.name==='Revive'){rescueHud(x,y,a);return}
  if(actionHint){
  if(emp?.planted&&emp.team&&emp.defuser!==me&&holdingDefuse(emp.defuser)&&emp.p.distanceTo(me.p)<plantRadius&&inReach(me,emp.p)){
  let f=emp.defuser.action;
@@ -4003,7 +4115,7 @@ function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
  paint(x-136,y-22,272,44,ink);
  paint(x-121,y-4,17,5,blue);paint(x-115,y-10,5,17,blue);
- label(helper.name+' is reviving you',x-93,y-2,15,white,'left');
+ label(helper===me?'Reviving '+f.target.name:helper.name+' is reviving you',x-93,y-2,15,white,'left');
  label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
  paint(x-136,y+18,272*elapsed/f.time,4,blue)
 }
@@ -4097,8 +4209,17 @@ function hudDraw(){
  }
  if(relay)relayHud(x,y);
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
- let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
- marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
+ let helper=rescuer(b),caption=b.name,progress=null;
+ if(helper===me)caption='+ '+b.name;
+ else if(helper){
+ let f=helper.action;
+ progress=clamp((now-f.start)/f.time,0,1);
+ caption='+ '+helper.name+' reviving '+b.name+'  '+(f.time*(1-progress)).toFixed(1)+'s'
+ }else if(canRescue(a,b)){
+ let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
+ caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
+ }else if(b.down)caption='OUT  '+b.name;
+ marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),caption,blue,b.down,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
@@ -4108,7 +4229,7 @@ function hudDraw(){
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
- if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
+ if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
