@@ -2107,6 +2107,9 @@ function buildReceiver(b,i,len){
  }
  b('steel',-.064,0,-.18,.007,.04,.13);b('ochre',-.068,.017,-.11,.006,.012,.054);
 }
+// One shared hollow sleeve keeps the target visible during the last part
+// of a scope raise. The armory still uses the exterior model.
+const opticSleeve=new T.LatheGeometry([[.42,-.5],[.5,-.5],[.5,.5],[.42,.5],[.42,-.5]].map(([x,y])=>new T.Vector2(x,y)),16);
 function buildWeapon(parent,i,k,display=false){
  let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i];
  const b=(m,...v)=>mesh(gun,m,...v);
@@ -2143,10 +2146,12 @@ function buildWeapon(parent,i,k,display=false){
  let bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
  if(k===4)b('poly',0,-.14,-.42,.065,.19,.08);
  if(i===3||k===1){
- b('poly',0,.16,-.19,.115,.37,.115,tube,pi/2);
- for(let z of [-.36,-.013])b('gun',0,.16,z,.152,.08,.152,tube,pi/2);
- b('slate',0,.16,.029,.133,.01,.133,tube,pi/2);
- b('dark',0,.23,-.14,.055,.065,.055);b('poly',0,.1,-.18,.08,.08,.16)
+ let sleeve=display?tube:opticSleeve;
+ let width=display?.115:.13;
+ b('poly',0,.16,-.19,width,.37,width,sleeve,pi/2);
+ for(let z of [-.36,-.013])b('gun',0,.16,z,.152,.08,.152,sleeve,pi/2);
+ b(display?'slate':'glass',0,.16,.029,.133,.01,.133,tube,pi/2);
+ b('dark',0,.23,-.14,.055,.065,.055);b('poly',0,display?.1:.09,-.18,.08,display?.08:.04,.16)
  }
  else if(k===0){for(let j of [-1,1])b('poly',j*.061,.141,-.184,.012,.12,.05);b('poly',0,.204,-.184,.133,.018,.05);b('glass',0,.145,-.184,.113,.097,.012);b('dot',0,.145,-.168,.006,.006,.007)}
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
@@ -2196,6 +2201,7 @@ function changeMagazine(i,t,loaded){
 }
 // The knife and glove share one rigid mesh. The sleeve follows the wrist.
 const blade=group(hands),knifeSleeve=mesh(blade,'sleeve',0,0,0,.17,1,.17,bevel);
+const fingerPad=new T.SphereGeometry(.5,8,6);
 const knifeHand=rigidPart(add=>{
  // Each cross section tapers from the spine to the polished cutting edge.
  let steel=new T.BufferGeometry(),points=[],faces=[],edge=[];
@@ -2218,7 +2224,7 @@ const knifeHand=rigidPart(add=>{
  add(0xd3984a,0,0,-.082,.08,.012,.079,bevel,pi/2);
  add(0x3e4b53,0,0,.115,.078,.036,.081,bevel,pi/2);
  // Knuckles, curled fingers, thumb and wrist strap.
- let pad=new T.SphereGeometry(.5,8,6);
+ let pad=fingerPad;
  add(0x1b252d,.029,-.004,.017,.127,.169,.176,pad);
  for(let j=0;j<4;j++){
  let z=-.052+j*.042;
@@ -2245,7 +2251,6 @@ function knifeStrike(t){
 // First-person equipment is independent of the live projectile and its collision radius.
 const throwArm=group(hands),throwPalm=group(throwArm),throwGrip=group(throwPalm);
 const throwSleeve=mesh(throwArm,'sleeve',0,0,0,.17,1,.17,bevel);
-const fingerPad=new T.SphereGeometry(.5,8,6);
 throwPalm.add(rigidPart(add=>{
  add(0x1e2730,-.064,-.041,-.015,.117,.177,.134,fingerPad);
  add(0x131b22,-.071,-.11,.026,.159,.084,.145,bevel,-.51,0,-.24);
@@ -2338,15 +2343,15 @@ function throwPose(a,bob,lag){
  throwSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize());
  gun.position.y-=.25*raise*(held?1:1-ease(t,0,.155))
 }
-// Seat irons and reflex sights when the hip reticle disappears.
+// Seat the sight before the hip reticle disappears.
 const sightForward=V(0,0,-1),sightTurn=new T.Quaternion();
 function sightRaise(){return T.MathUtils.smoothstep(ads,0,.86)}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
  handSky.position.copy(hemi.position).transformDirection(camera.matrixWorldInverse);
- let a=me,scope=scoped(a),raised=scope?ads:sightRaise(),hip=1-raised;
- let run=T.MathUtils.smoothstep(a.lower,0,1)*(scope?1:hip),i=a.weapon,age=a.firedWeapon===i?now-a.shot:Infinity;
+ let a=me,scope=scoped(a),raised=sightRaise(),hip=1-raised;
+ let run=T.MathUtils.smoothstep(a.lower,0,1)*hip,i=a.weapon,age=a.firedWeapon===i?now-a.shot:Infinity;
  let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,strike=a.knife?now-a.knife+.4:1;
  let load=a.reload?clamp(1-(a.reload-now)/a.reloadTime,0,1):0,shell=i===4&&a.reload;
  if(shell){
@@ -2356,9 +2361,9 @@ function viewModel(){
  weaponBob=mix(weaponBob,Math.min(1,a.speed*.19)*(run?1.6:1),dt*9);
  let bob=opt.reduceMotion?0:weaponBob*hip,lag=opt.reduceMotion?0:aim;
  // The pump can cycle without lowering a sight that is already seated.
- let dip=scope?(back?0:1):hip*T.MathUtils.smoothstep(age,.06,.18);
+ let dip=hip*T.MathUtils.smoothstep(age,.06,.18);
  let low=run*.14+reload*.099+Math.max(0,weaponReadyAt(a)-now-.09)*.08*dip;
- let sightHeight=(i!==5&&a.kit.a===0||scope)?.145:.141;
+ let sightHeight=scope?.16:i!==5&&a.kit.a===0?.145:.141;
  gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*hip,mix(-.218,-sightHeight,raised)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
  gun.rotation.set((.048+back*.079)*hip-run*.42+reload*.41,hip*(.122+lag)+run*.36,-reload*.64-.11*run);
  // Map the shot direction into the fixed-FOV hand camera during shake.
@@ -5519,7 +5524,7 @@ function hudDraw(){
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
  if(pain&&hurtAngle!=null){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
  }
- if(!hc&&!scoping&&ads<.86&&!a.reload&&!throwing){
+ if(!hc&&!scoping&&(ads<.86||scoped(a))&&!a.reload&&!throwing){
  let r=clamp(coneSize(a)*h/(2*Math.tan(camera.fov*pi/360)),6,94);
  for(let j=0;j<4;j++){let u=Math.sin(j*pi/2),v=Math.cos(j*pi/2);line(x+u*r,y+v*r,x+u*(r+8),y+v*(r+8),'#0009',4);line(x+u*r,y+v*r,x+u*(r+8),y+v*(r+8),white,2)}
  circle(x,y,1.5,white)
@@ -5769,11 +5774,17 @@ function pov(){
  for(let a of units)animateUnit(a,snap?snap.s[a.id]:a,snap?snap.time:now);
  let a=snap?snap.s[watch.id]:watch,live=!me.dead;
  camera.position.copy(eye(a));
- // Keep a trace of gait while sighted without shifting the eye above nearby cover.
- if(live&&!opt.reduceMotion)camera.position.y+=Math.cos(me.walk*2)*.013*weaponBob*(scoped(a)?1:1-.9*sightRaise());
- // Keep recoil and breathing aligned with look(). Only the cosmetic offsets are optional.
+ // Keep the camera on the eye when the fixed 4x reticle takes over.
+ // A scoped impact rocks the image around the shot line instead of moving
+ // the shot away from the dot. Sample the same two jolts in every live frame.
+ let seated=live&&scoped(a)?sightRaise():0;
+ if(live&&!opt.reduceMotion)camera.position.y+=Math.cos(me.walk*2)*.013*weaponBob*(scoped(a)?1-seated:1-.9*sightRaise());
  let jolt=opt.reduceMotion?0:shake;
- camera.rotation.order='YXZ';camera.rotation.set(a.pitch+(live?kick+Math.cos(now*2.8)*sway+jolt*(rand()-.5):0),-a.yaw-(live?drift+Math.sin(now*2)*sway+jolt*(rand()-.5):0),0);
+ let pitch=live?jolt*(rand()-.5):0,yaw=live?jolt*(rand()-.5):0;
+ let roll=seated*clamp(yaw,-.026,.026);
+ camera.rotation.order='YXZ';
+ camera.rotation.set(a.pitch+(live?kick+Math.cos(now*2.8)*sway+pitch*(1-seated):0),
+ -a.yaw-(live?drift+Math.sin(now*2)*sway+yaw*(1-seated):0),roll);
  camera.fov=live?mix(opt.fov,scoped(me)?opt.fov*.255:opt.fov*.72,ads):opt.fov;camera.updateProjectionMatrix()
 }
 let last=0,countFrames=0,startFPS=0;
