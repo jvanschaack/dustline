@@ -1119,6 +1119,12 @@ An idle guard can react to a nearby frag or glass, and a player can see a throw 
 
 ## 152 · Recognize a class before spawning
 
-On `codex/kit-recall`, two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
+In [#160](https://github.com/jvanschaack/dustline/pull/160), two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
 
 Passed 27 Node checks and 16 Chromium suites. Tested real bracket inputs, identical primaries with different gear, the built-in scope, long names, a replay and ten sizes from 320 × 300 through 1920 × 1080. No text overlaps in 13 measured scenes. [Suppressed](docs/kit-recall/quiet.jpg) · [Supply](docs/kit-recall/supply.jpg) · [Countdown](docs/kit-recall/respawn.jpg) · [Narrow before](docs/kit-recall/before.jpg) · [Narrow after](docs/kit-recall/replay.jpg)
+
+## 153 · Tell a smoke canister from a frag
+
+On `codex/field-equipment`, the flashbang and smoke canister keep their blue and orange bands after release. The frag keeps a rounded body and collar. Three original shared meshes tumble in flight and tip onto the ground. The striped charge keeps its own model.
+
+Flight, bounce, fuse and final positions matched the earlier shapes. One draw per projectile, 144–160 triangles each instead of 36. For 18 mixed throws that meant 2,784 triangles instead of 648, no additional textures. Startup geometry IDs used 12 extra random values. Per-launch random counts matched. Passed 27 Node checks and 18 Chromium suites. [Before](docs/field-equipment/before.jpg) · [After](docs/field-equipment/after.jpg) · [Dusk](docs/field-equipment/dusk.jpg) · [Staged comparison](docs/field-equipment/compare.webm)

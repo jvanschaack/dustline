@@ -209,6 +209,10 @@ Drag the weapon preview to [inspect it from any side](docs/inspect/rotate.webm).
 
 ### Grenades
 
+![A round frag, a blue-banded flashbang and an orange-banded smoke canister in flight over the road](docs/field-equipment/after.jpg)
+
+*From left to right in this staged view, a frag, a flashbang and smoke. [Watch them bounce](docs/field-equipment/compare.webm) or check the [markings at dusk](docs/field-equipment/dusk.jpg).*
+
 Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
 
 Watch the other soldiers. They lower their weapon for an [overhand throw](docs/field-throw/after.jpg) and use a [lower throw](docs/field-throw/low.jpg) to screen a rescue with smoke. The grenade is already in flight when you see the arm swing. [Compare both throws in slow motion](docs/field-throw/compare.webm).
