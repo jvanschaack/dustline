@@ -4099,6 +4099,7 @@ const cueParts={
  bolt:[[0,790,.015,.32],[.021,1660,.018,.18],[.148,560,.03,.13],[.26,430,.024,.39],[.279,1220,.012,.17]],
  pump:[[0,270,.023,.38],[.028,950,.018,.21],[.137,350,.042,.18],[.189,480,.026,.15],[.255,225,.024,.44],[.267,810,.011,.19]],
  dry:[[0,1390,.007,.29],[.011,680,.01,.23],[.027,2320,.007,.095]],
+ clink:[[0,350,.019,.32],[.002,2090,.026,.23],[.009,4210,.016,.13],[.026,1450,.026,.195],[.054,2790,.015,.105]],
  swap:[[0,265,.032,.19],[.039,410,.032,.13],[.095,630,.016,.24]]
 };
 const cueClips=new Map(),cueSources=new Set(),fieldCues=new Map();
@@ -4114,6 +4115,8 @@ function weaponClip(kind){
  low+=(s-low)*cut;mid+=(s-mid)*.66;
  let snap=(s-mid)*Math.exp(-t*290),ring=Math.sin(phase)+.51*Math.sin(phase*2.41);
  let texture=.57*(mid-low)+low*1.85+.58*snap+ring*.28*Math.exp(-t*95);
+ // A thin metal shell keeps ringing after the initial knock.
+ if(kind==='clink'&&hz>1000)texture+=ring*.64+Math.sin(phase*1.56)*.24;
  data[offset+j]+=texture*level*.79*Math.min(1,t*2400)*Math.exp(-t/decay)
  }
  }
@@ -4126,11 +4129,46 @@ function stopWeaponCues(a){
  }
  for(let [s,cue] of fieldCues)if(!a||cue.actor===a){s.stop();fieldCues.delete(s)}
 }
+// Reloads and grenade contacts share six distant voices. A bouncing
+// grenade is independent of its owner's reload and can outlive them.
+function fieldCue(kind,actor,rate,level,pan,hz,caption){
+ let audible=audio&&audio.state!=='closed'&&opt.volume;
+ if(audible&&fieldCues.size>=6){
+ let drop,lowest=level;
+ for(let [s,cue] of fieldCues)if(cue.level<lowest){drop=s;lowest=cue.level}
+ if(!drop)return;
+ drop.stop();fieldCues.delete(drop)
+ }
+ if(caption&&opt.captions)captionSound(caption,pan,level/.1);
+ if(!audible)return;
+ let s=audio.createBufferSource(),tone=audio.createBiquadFilter(),stereo=audio.createStereoPanner(),gain=audio.createGain();
+ s.buffer=weaponClip(kind);s.playbackRate.value=rate;
+ tone.frequency.value=hz;tone.Q.value=-3;
+ stereo.pan.value=pan;gain.gain.value=level;
+ s.connect(tone).connect(stereo).connect(gain).connect(master);
+ fieldCues.set(s,{actor,level});s.onended=()=>fieldCues.delete(s);s.start()
+}
+function grenadeClink(p,material,speed){
+ if((!audio||audio.state==='closed'||!opt.volume)&&!opt.captions||!playing||paused||killcamActive())return;
+ let listener=watch||me,ear=eye(listener),ray=p.clone().sub(ear),range=ray.length();
+ if(range>=21)return;
+ let wall=range>.3&&trace(ear,ray.normalize(),range-.14).obj;
+ if(material==='dirt')material=roomSurface(V(p.x,p.y-grenadeSize,p.z),material);
+ let kind=impactMaterial(material),soft=kind==='soil',wood=kind==='wood';
+ let strength=clamp(speed/7,.46,1);
+ let level=(wall?.15*clamp((10-range)/4,0,1):.52*clamp((21-range)/8,0,1))*strength/(1+range*.17);
+ if(!level)return;
+ let bearing=angle(listener.p,p)-listener.yaw;
+ let pan=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,p));
+ let hz=wall?490:soft?1450:wood?2800:8200;
+ fieldCue('clink',null,(soft?.81:wood?.92:1)*(.91+.14*strength+.033*Math.sin(1.8*p.x+p.z)),level,pan,hz,'Clink')
+}
 function weaponCue(kind,a=me){
  let audible=audio&&audio.state!=='closed'&&opt.volume;
  if(!audible&&!opt.captions||!playing||paused||!a||a.dead||killcamActive())return;
- let local=a===me,level=.7,pan=0,hz=9500;
- if(!local){
+ let rate=[1,1.1,.83,.97,.92,1.18][a.weapon]+.016*Math.sin(now*47+a.id);
+ if(a!==me){
+ let level=.7,pan=0,hz=9500;
  let listener=watch||me;
  if(a!==listener){
  let ear=eye(listener),ray=a.p.clone().sub(ear);ray.y+=a.h*.7;
@@ -4143,28 +4181,13 @@ function weaponCue(kind,a=me){
  pan=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,a.p));
  hz=blocked?480:7400+4600*Math.min(0,Math.cos(bearing));
  }
- // Keep nearby cues in a separate budget from the player's.
- if(audible&&fieldCues.size>=6){
- let drop,lowest=level;
- for(let [s,cue] of fieldCues)if(cue.level<lowest){drop=s;lowest=cue.level}
- if(!drop)return;
- drop.stop();fieldCues.delete(drop)
+ let caption=a!==listener&&['shell','release','slide','seat'].includes(kind)?'Reload':null;
+ return fieldCue(kind,a,rate,level,pan,hz,caption)
  }
- if(opt.captions&&a!==listener&&['shell','release','slide','seat'].includes(kind))captionSound('Reload',pan,level/.1);
- if(!audible)return
- }else if(!audible||cueSources.size>=4)return;
+ if(!audible||cueSources.size>=4)return;
  let s=audio.createBufferSource();
- s.buffer=weaponClip(kind);
- s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][a.weapon]+.016*Math.sin(now*47+a.id);
- if(local){s.connect(master);cueSources.add(s)}
- else{
- let tone=audio.createBiquadFilter(),stereo=audio.createStereoPanner(),gain=audio.createGain();
- tone.frequency.value=hz;tone.Q.value=-3;
- stereo.pan.value=pan;gain.gain.value=level;
- s.connect(tone).connect(stereo).connect(gain).connect(master);
- fieldCues.set(s,{actor:a,level})
- }
- s.onended=()=>(local?cueSources:fieldCues).delete(s);s.start()
+ s.buffer=weaponClip(kind);s.playbackRate.value=rate;
+ s.connect(master);cueSources.add(s);s.onended=()=>cueSources.delete(s);s.start()
 }
 // Advance only with the simulation. No delayed cues can fire after an interruption.
 const magCues=[[.18,'release'],[.595,'slide'],[.78,'seat']],shellCues=[[.28,'shell']];
@@ -5095,7 +5118,7 @@ function smokeRadius(end,time){
 const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
 function grenadeStep(p,v,h,live,charge){
  let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
- let t=1,n=null,r=grenadeSize;
+ let t=1,n=null,r=grenadeSize,material;
  // At most 35 ms per segment. The cell's .6 m padding covers both ends.
  for(let b of near(p.x+d.x*.5,p.z+d.z*.5)){
  let s=slab(p,d,b.x0-r,b.y0-r,b.z0-r,b.x1+r,b.y1+r,b.z1+r);
@@ -5104,7 +5127,7 @@ function grenadeStep(p,v,h,live,charge){
  if(Math.abs(x-(d.x>0?b.x0-r:b.x1+r))<1e-6)n=V(-Math.sign(d.x),0,0);
  else if(Math.abs(y-(d.y>0?b.y0-r:b.y1+r))<1e-6)n=V(0,-Math.sign(d.y),0);
  else n=V(0,0,-Math.sign(d.z));
- t=s
+ t=s;material=b.m
  }
  // A short segment can cross one creek edge and clear the ground again.
  // Check the ballistic height at that edge before testing the remaining slope.
@@ -5121,7 +5144,7 @@ function grenadeStep(p,v,h,live,charge){
  let u=(lo+hi)*.5;
  if(p.y+u*(v.y-7.5*u)>bank(p.z+v.z*u)+r)lo=u;else hi=u
  }
- t=hi/h;d.y=h*(v.y-7.5*hi);
+ t=hi/h;d.y=h*(v.y-7.5*hi);material='dirt';
  let z=p.z+lo*v.z,slope=Math.abs(z)>6&&Math.abs(z)<10;
  n=V(0,1,slope?-.6*Math.sign(z):0).normalize()
  }
@@ -5140,7 +5163,7 @@ function grenadeStep(p,v,h,live,charge){
  if(host)return {host};
  if(!n)return;
  p.addScaledVector(n,.0005);
- return {n,left:h*(1-t)}
+ return {n,left:h*(1-t),material}
 }
 function mountCharge(g){
  let b=g.host;
@@ -5187,7 +5210,7 @@ function moveGrenade(g){
  if(g.i===1)g.o.quaternion.setFromUnitVectors(V(0,0,1),hit.n);
  let speed=g.v.dot(hit.n);
  if(!g.bounced||speed< -1){
- sound(378,.075,.19,g.p,.8);
+ grenadeClink(g.p,hit.material,Math.abs(speed));
  if(!g.i)g.rattle=now
  }
  g.bounced=true;

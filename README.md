@@ -283,7 +283,9 @@ A throw can break a window. Flashbangs affect you and exposed enemies. In Hardco
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
-**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps, reloads and breaking glass, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
+**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps, reloads, grenade bounces and breaking glass, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
+
+**Listen for a bounce.** A [Clink on your right](docs/grenade-audio/dusk.jpg) can give you time to move. [In Hardcore](docs/grenade-audio/hc.jpg), the caption still works with the grenade warning hidden. It tells you which side you heard, without identifying the thrower or the fuse. Compare the [old sound](docs/grenade-audio/before.mp3) with the [new one](docs/grenade-audio/after.mp3) in headphones. Listen for hard ground on the left and right, then wood, dirt, a softer bounce, an open doorway and the same impact behind a wall.
 
 [Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
 
