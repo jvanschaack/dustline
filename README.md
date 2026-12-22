@@ -52,7 +52,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 
 - **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
-- **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
+- **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
 - **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
@@ -213,7 +213,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ### Squad tactics and resupply
 
-[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right.
+[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
@@ -259,7 +259,9 @@ Hit gold for **100 points** or the red center for **150**. Each hit lights the n
 
 After the first shot, the clock panel shows the [active plate’s distance](docs/practice/range.jpg). The report groups shots by the distance to the gold plate. Hitting a different plate counts as a miss. Check **Next run** for a practice tip based on your shots.
 
-![Swing drill report showing five misses from 20–24 metres and a tip to track the gold plate through its swing](docs/practice/swing.jpg)
+**Check your aim.** On the report, choose **All ranges** to cycle through the [distances you fired at](docs/shot-group/filter.jpg). The diagram centers the gold plate at the moment you fired. White dots show aim on the plate, amber dots show aim outside it, and arrows point toward shots beyond the diagram. A shot facing away has no mark. The plot shows your aim before weapon spread, so the hit total can differ. Each shotgun shell adds just one mark.
+
+![Swing drill with 20 hits from 25 shots, four misses to the right and the target diagram beside the range scores](docs/shot-group/after.jpg)
 
 To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 
