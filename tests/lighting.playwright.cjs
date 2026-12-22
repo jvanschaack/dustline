@@ -36,6 +36,18 @@ async function run() {
       const triangles = grass.reduce((n,o) => n+o.count*(o.geometry.index?.count||o.geometry.attributes.position.count)/3,0);
       const tufts = grass.reduce((n,o) => n+o.count,0);
       if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
+      const hardware=scenery.filter(b=>b.mesh.material===M.pump);
+      const signs=scenery.filter(b=>b.mesh.material===M.sign);
+      if(hardware.length!==1||hardware[0].bounds.length!==4||signs.length!==1||
+        signs[0].mesh.geometry.attributes.position.count!==120)
+        throw Error('Station pumps or signage split across draws');
+      for(const x of [39,49])for(const z of [15,23]){
+        const p=V(x,1.5,z+1.5);
+        const h=trace(p,dir(0),1.4);
+        if(h.obj?.m!=='tin'||!h.obj.thin||Math.abs(h.t-1.125)>.001||
+          clear(x,0,z,1.8)||!clear(x+(x<44?1:-1),0,z,1.8))
+          throw Error('Changed pump cover or aisle at '+[x,z]);
+      }
       const trucks=solids.filter(b=>b.thin&&(b.m==='truck'||b.m==='rust'));
       const bodies=scene.children.filter(o=>o.material===M.fleet);
       if(trucks.length!==8||bodies.reduce((n,o)=>n+o.instanceMatrix.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
