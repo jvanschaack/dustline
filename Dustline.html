@@ -1432,29 +1432,48 @@ function route(a,b){
  if(from)return [from.foot,from.top,...floorRoute(a,from.top,upstairs)];
  return [to.top,to.foot,...floorRoute(a,to.foot)]
 }
+// Only the collision geometry is static. A Relay or rally route can mask
+// occupied cells on every call, including either corner of a diagonal.
+const steps8=[1,-1,N,-N,N+1,N-1,-N+1,-N-1];
+const streetEdges=new Uint16Array(grid.length),upperEdges=new Uint16Array(grid.length);
+function edgeOpen(edges,n,m,bit){
+ // Low byte records passable edges. High byte records edges already tested.
+ if(!(edges[n]&(bit<<8))){
+ let u=pos(n),v=pos(m),x=(u.x+v.x)/2,z=(u.z+v.z)/2;
+ edges[n]|=bit<<8;
+ if(Math.abs(ground(u.x,u.z)-ground(v.x,v.z))<=.7&&
+ clear(x,edges===upperEdges?3.3:ground(x,z),z,1.8,.33))edges[n]|=bit
+ }
+ return edges[n]&bit
+}
+// Reuse packed lists across searches. Keep the original tie break by
+// replacing the cheapest entry with the last one on every removal.
+const pendingCell=[],pendingCost=[];
 function floorRoute(a,b,walkable=grid){
- let start=closest(a,walkable),end=closest(b,walkable),dest=pos(end),open=[[start,0]],path=[];costMap.fill(1e7);costMap[start]=0;
- for(let count=0;open.length&&count<4300;count++){
- let best=0;for(let j=1;j<open.length;j++)if(open[j][1]<open[best][1])best=j;
- let n=open[best][0];open[best]=open[open.length-1];open.pop();
+ let edges=walkable===upstairs?upperEdges:streetEdges;
+ let start=closest(a,walkable),end=closest(b,walkable),dest=pos(end),size=1,path=[];
+ costMap.fill(1e7);costMap[start]=0;pendingCell[0]=start;pendingCost[0]=0;
+ for(let count=0;size&&count<4300;count++){
+ let best=0;for(let j=1;j<size;j++)if(pendingCost[j]<pendingCost[best])best=j;
+ let n=pendingCell[best];size--;
+ pendingCell[best]=pendingCell[size];pendingCost[best]=pendingCost[size];
  if(n===end){while(n!==start){path.push(pos(n));n=prev[n]}break}
  if(walkable!==upstairs&&links.has(n))for(let m of links.get(n)){
  if(m<grid.length&&!walkable[m])continue;
  let score=costMap[n]+1;
  if(score>=costMap[m]-.001)continue;
- costMap[m]=score;prev[m]=n;open.push([m,score+1.16*dist(pos(m),dest)])
+ costMap[m]=score;prev[m]=n;pendingCell[size]=m;pendingCost[size++]=score+1.16*dist(pos(m),dest)
  }
  if(n>=grid.length)continue;
- for(let k of [1,-1,N,-N,N+1,N-1,-N+1,-N-1]){
+ for(let i=0;i<8;i++){
+ let k=steps8[i];
  let m=n+k;if(!walkable[m]||Math.abs(m%N-n%N)>1)continue;
- let diagonal=Math.abs(k)!==1&&Math.abs(k)!==N;
+ let diagonal=i>=4;
  if(diagonal&&(!walkable[n+Math.sign(k)*N]||!walkable[m-Math.sign(k)*N]))continue;
  let score=costMap[n]+(diagonal?1.414:1);
- if(score>=costMap[m]-.001)continue;
- let u=pos(n),v=pos(m);if(Math.abs(ground(u.x,u.z)-ground(v.x,v.z))>.7)continue;
- let x=(u.x+v.x)/2,z=(u.z+v.z)/2;
- if(!clear(x,walkable===upstairs?3.3:ground(x,z),z,1.8,.33))continue;
- costMap[m]=score;prev[m]=n;open.push([m,score+1.16*dist(v,dest)])}
+ if(score>=costMap[m]-.001||!edgeOpen(edges,n,m,1<<i))continue;
+ costMap[m]=score;prev[m]=n;pendingCell[size]=m;
+ pendingCost[size++]=score+1.16*Math.hypot(m%N-59-dest.x,Math.floor(m/N)-59-dest.z)}
  }
  return path
 }
