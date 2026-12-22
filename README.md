@@ -77,7 +77,7 @@ On **Play → Relay**, choose [**Route**](docs/creek-relay/choice.jpg) before de
 
 **Classic** follows **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. At Windmill you get [13 seconds to head for Silos](docs/windmill-bank/holding.jpg), the longest crossing. The [hay beside the farmhouse](docs/windmill-bank/crossing.jpg) blocks a view across the creek, but rifle rounds can pass through. Look for the [Mill Creek sign](docs/station/sign-dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point. From the [south bank](docs/mill-front/bank.jpg), look for the wheat on the [Flour Mill sign](docs/mill-front/dusk.jpg). [Mill Yard](docs/mill-front/yard.jpg) sits just west of that building.
 
-**Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker.
+**Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker. The [solid ring](docs/relay-map/after.jpg) marks the current zone. The dashed one shows where to go next. On a [small map](docs/relay-map/small.jpg), look for the next name beside the timer.
 
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
 
@@ -110,7 +110,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 ![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
 
-The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device.
+The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device. Select [**Zone report**](docs/zone-report/after.jpg) for a breakdown of each rotation. **First contest** measures the time before both teams stood in the ring together. A dash means they never overlapped. The [Creek example](docs/zone-report/creek.jpg) shows a second visit to the bridge. Choose **Roster** to return.
 
 ### Move your profile between copies
 
@@ -206,6 +206,8 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
 
+For close fights, the [reflex sight](docs/reflex/after.jpg) leaves the area around the dot clear. The dark rim helps you follow it across [red paint](docs/reflex/red.jpg) and [bright sky](docs/reflex/sky.jpg). Right-click to bring it to the center of the screen.
+
 For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around the dot to disappear. The scope opens just before the weapon finishes coming up. The marks stay still with reduced motion and are hidden in Hardcore matches. Recoil eases as the weapon rises.
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
@@ -229,6 +231,8 @@ Watch the other soldiers. They lower their weapon for an [overhand throw](docs/f
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
 The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
+
+**Watch where the flash lands.** A [blue FLASH cue](docs/turn-flash/warning.jpg) means a live flashbang is in view and close to going off. It may still fly past you. Face away from the burst to shorten the glare and ringing. [Compare the same flash](docs/turn-flash/compare.webm) with **Dark flashbangs** on. The player on the right turns before the burst. Cover and smoke can block the effect entirely. Hardcore hides the warning.
 
 **Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Friendly frags and charges stuck to scenery stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
 
@@ -262,7 +266,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ![Flint and Echo beside a supply crate with the prompt to resupply both allies](docs/team-supply/hold.jpg)
 
-- **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
+- **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak. When you hear [jets passing overhead](docs/strike-audio/mix.mp3), move under cover before the bombs land. The [Jets caption](docs/strike-audio/caption.jpg) follows the sound of the formation. It doesn’t mark the impact point.
 - **Shoot down a gunship.** Fire from cover while it engages a teammate. Aim at the cabin or tail. Bullets pass between the spinning blades. Look for [dark engine smoke](docs/exhaust/after.jpg) as damage builds. Outside Hardcore, a hit briefly shows [remaining hull](docs/counter/hull.jpg) while you keep it in sight. The [finishing shot](docs/counter/down.jpg) earns 100 personal points and leaves team kills and streaks unchanged. [Watch a scripted Rampart burst](docs/exhaust/burst.webm).
 
 ## Creek run
