@@ -3700,7 +3700,7 @@ function interact(a,assigned){
  else if(now>=ends)result(-1,'Time expired')
  }
  if(a===me&&a.review&&name==='Take EMP')a.review.pickups++;
- emp.carrier=a;if(phase==='live')announce(a.name+' has the EMP')
+ emp.carrier=a;if(phase==='live')announce(a===me?'You have the EMP':a.name+' has the EMP')
  }
  a.action=null
  }

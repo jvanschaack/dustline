@@ -728,6 +728,12 @@ Passed 27 Node checks and 12 focused Chromium suites. Two sets of three complete
 
 ## 97 · Bring downed soldiers to the ground
 
-On `codex/fallen-landing`, casualties keep falling until they reach a surface. The fall uses live movement gravity without another damage event. A hit during a climb cancels the mantle. Independent review found that a bot could also resume a queued jump upon revival. The new regression reproduced the jump before it was cleared.
+In [#104](https://github.com/jvanschaack/dustline/pull/104), casualties keep falling until they reach a surface. The fall uses live movement gravity without another damage event. A hit during a climb cancels the mantle. Independent review found that a bot could also resume a queued jump upon revival. The new regression reproduced the jump before it was cleared.
 
 One ally used to stay 0.992 m above a bridge until revived. Across 24 seeded 20-player simulations there were three casualties more than 5 cm in the air among 1,420 deaths. All three stayed suspended after one second before the fix and all three landed after. Passed 27 Node checks and 13 integrated Chromium suites including 36 landings, 15 interrupted climbs with subsequent revives, a queued jump and a round-ending hit. [Comparison](docs/landing/compare.webm) · [Before](docs/landing/before.jpg) · [After](docs/landing/after.jpg)
+
+## 98 · Plant and defuse by hand
+
+On `codex/first-person-support`, a gloved hand raises a remote during an uninterrupted plant or defuse. Five segments fill with amber or blue following the actual hold, including the Technician benefit. Aiming, shooting and reloading take the hand back immediately. Reduced motion removes the lift and thumb movement. The EMP pickup message now reads “You have the EMP” for the player.
+
+Matched firing frames were byte-identical. The reusable model adds Three.js object identifiers at startup but no random calls during the animation. Passed 27 Node checks and 13 integrated browser suites, including interruption, countdown and compact views. [Simultaneous plant and defuse examples](docs/controller/compare.webm) · [Before](docs/controller/before.jpg) · [Plant](docs/controller/plant.jpg) · [Defuse](docs/controller/defuse.jpg) · [Small screen](docs/controller/compact.jpg)
