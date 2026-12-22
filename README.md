@@ -295,6 +295,8 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
+Press **Esc**, then **H** for [controls for the current drill](docs/drill-controls/steel.jpg). In all three drills, holding **T** restarts a timed attempt. In [Creek run](docs/drill-controls/retry.jpg), the guide adds movement keys and shows the optional sidestep on eligible retries.
+
 Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
 
 After the first shot, the clock panel shows the [active plate’s distance](docs/practice/range.jpg). The report groups shots by the distance to the gold plate. Hitting a different plate counts as a miss. Check **Next run** for a practice tip based on your shots.
