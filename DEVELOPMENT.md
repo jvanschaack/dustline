@@ -1345,6 +1345,18 @@ Compared the builds from #184 and #185 in 128 complete 6v6 bot matches, 32 pairs
 
 ## 178 · Identify the depot from either road
 
-On `codex/depot-sign`, a faded yellow freight stripe sits between the entrance lamps and upper windows. All four faces share a 1024 × 64 canvas texture. Hand-built glyphs, a packing crate stencil and a separate deterministic wear pattern leave the simulation seed unchanged. The paint has no collision, sight or shadow geometry.
+In [#187](https://github.com/jvanschaack/dustline/pull/187), a faded yellow freight stripe sits between the entrance lamps and upper windows. All four faces share a 1024 × 64 canvas texture. Hand-built glyphs, a packing crate stencil and a separate deterministic wear pattern leave the simulation seed unchanged. The paint has no collision, sight or shadow geometry.
 
 [Doorway before](docs/depot-sign/before.jpg) · [After](docs/depot-sign/after.jpg) · [From the creek](docs/depot-sign/creek.jpg) · [At dusk](docs/depot-sign/dusk.jpg). Matched scripted views including a 6v6 firefight used a positioned, invulnerable player. The band adds one draw and up to eight triangles when visible, zero when culled. Passed 28 Node checks and 17 Chromium suites, including rays across all four facades, clear doorways and windows, scenery budgets, weather and offline play. This leaves the depot pressure question in [#19](https://github.com/jvanschaack/dustline/issues/19) open for human players.
+
+## 179 · See the dressing pouch during a rescue
+
+On `codex/rescue-hand`, an idle support hand lifts a dressing pouch as you hold F. The motion follows the active revive. Aiming, firing, reloading and switching to EMP work take over immediately. Reduced motion keeps the pouch still. The cue reuses the throwing arm, adds one rigid pouch mesh and leaves health, combat and hold rules alone.
+
+[Before](docs/rescue-hand/before.jpg) · [After](docs/rescue-hand/after.jpg) · [480 × 320](docs/rescue-hand/short.jpg) · [Three-second Medic revive](docs/rescue-hand/medic.webm). Inspected a [Medic at work](docs/rescue-hand/medic.jpg) in the integrated game in Chrome. The staged rescue uses a stationary player and a downed teammate. Passed 28 Node checks and 25 Chromium suites including hold timing at both lengths, scope, combat, interruption, fresh holds, changing to the EMP, narrow screens and round reset.
+
+### Design review
+
+The perks now affect decisions under fire. Choosing a quicker revive can save a teammate near bleed-out and a shorter supply hold leaves more time to reach a radio. Both reuse F. The class menu needs to make it clear when a perk has no benefit. In Hardcore outside Cyber, Medic still has none. Avoid adding passive bonuses until players report how often they run into that choice.
+
+The four large buildings are easier to tell apart. The depot stripe helps when the compass is crowded, though it does not answer the sight-line question in #19. Shift attention to what players see after they go down. Smoke currently vanishes from the killcam, making it harder to judge when a lane opened. Try a chance to use a remaining smoke grenade while waiting for a rescue. It must cost a real charge and preserve the risk of obstructing your own team.
