@@ -426,10 +426,22 @@ The guard test also caught a Cyber squad blocking the truck approach on main. Ke
 
 ## 54 · Drawing through the optic
 
-On `codex/scope-scissor`, limit the live magnified world draw to the box behind the opaque scope, leaving two pixels for the rim. Keep the full frame for shadows, menus, replay and Cyber breaks. [Player view](docs/scope/scope.jpg) · [Underlying render](docs/scope/raw.jpg).
+In [#61](https://github.com/jvanschaack/dustline/pull/61), limit the live magnified world draw to the box behind the opaque scope, leaving two pixels for the rim. Keep the full frame for shadows, menus, replay and Cyber breaks. [Player view](docs/scope/scope.jpg) · [Underlying render](docs/scope/raw.jpg).
 
 The box covers 44% of a 960×540 frame. Scoped composites matched the full draw across six sizes on AMD D3D11 and SwiftShader. With a fixed camera and a center pixel readback, median redraw took 1.4 ms instead of 1.6 ms on AMD at 2400×1350 over 40 pairs, and 66 ms instead of 104 ms on SwiftShader at 960×540 over ten pairs. These isolated measurements exclude game simulation. All 26 Node tests and 14 browser suites passed after integrating #60.
 
 ### Design review
 
 Team arrivals and shorter Cyber breaks reduce time spent waiting. The records give players a reason to return, but live testers still need to judge pressure and shutouts. Improve the landmarks that Relay already uses and make grenade cover and rescues predictable before adding more modes. Review how new visual objects affect seeded simulations, since even a cosmetic change can alter bot movement through the random stream.
+
+## 55 · Mill Creek service station
+
+In [#62](https://github.com/jvanschaack/dustline/pull/62), look for the winged sun on the canopy when Relay moves to Station. Four numbered pumps have mechanical meters, hoses and nozzles. An original canvas texture supplies all 20 sign faces in one draw. New lamp strips and crossbeams mark the aisle. Pump hits sound metallic. Collision dimensions and thin cover are unchanged.
+
+Across eight fixed cameras the station cost one or two additional draws and 460–1,732 additional triangles. 26 Node tests and all 40 browser suites passed, including each pump's collision face, clear aisle, instancing, lighting and Relay arrivals. [Before](docs/station/before.jpg) · [Dusk](docs/station/dusk.jpg) · [Day](docs/station/pump.jpg) · [Storm](docs/station/storm.jpg).
+
+## 56 · Retry a drill at the firing line
+
+On `codex/training-restart`, hold T for 0.7 seconds during either drill to start fresh. Release early to keep the run. Tap T on the report to retry. Resetting clears pending shots, reloads and wheel gestures. A tie with the deadline still saves the completed run. The best score appears before the first shot.
+
+All 26 Node tests and ten integrated browser suites passed. Six suites passed after cross-review identified residual wheel movement switching the fresh loadout. Chromium kept mouse lock during the retry and reacquired it from the report in a separate capture test. [Before](docs/retry/before.jpg) · [Hold](docs/retry/hold.jpg) · [360×320 report](docs/retry/results.jpg).
