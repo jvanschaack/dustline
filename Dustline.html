@@ -370,6 +370,55 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .briefing h2{margin:5px 0;font-size:26px}
  .briefButtons{margin-top:6px}
 }
+.rangeReview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.aimReview{display:flex;align-items:center;gap:12px;background:#0d1922;padding:3px 14px 3px 4px}
+.aimReview svg{display:block;width:134px;height:134px}
+.aimReview small{color:#bec9ce;letter-spacing:1px;font:bold 11px Arial}
+.aimReview b{display:block;margin:7px 0 10px;color:white;font:bold 15px Consolas,monospace}
+.aimReview button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;width:100%;font:bold 13px Arial;color:var(--gold);background:#253541}
+.aimReview button:hover{background:#384e5d}
+.aimReview button::after{content:"›";font-size:17px;line-height:14px}
+.aimReview button:disabled{cursor:default;background:transparent;padding-left:0}
+.aimReview button:disabled::after{content:none}
+@media(max-width:970px),(max-height:640px){
+ .rangeReview{gap:10px}
+ .rangeReview .splits td,.rangeReview .splits th{padding-inline:5px}
+ .rangeReview .splits td:last-child{width:auto}
+ .aimReview{gap:6px;padding:0 8px 0 2px}
+ .aimReview svg{width:94px;height:94px}
+ .aimReview small{font-size:10px;letter-spacing:.4px}
+ .aimReview b{font-size:13px;margin:4px 0 6px}
+}
+@media(max-width:760px){
+ .rangeReview .splits .meter i{display:none}
+ .rangeReview .splits td,.rangeReview .splits th{padding-inline:3px}
+}
+@media(max-width:580px){
+ .rangeReview{grid-template-columns:minmax(0,1fr)}
+ .aimReview{justify-content:center;gap:18px}
+}
+@media(max-height:390px){
+ #board:has(.rangeReview){gap:5px;padding:8px}
+ .rangeReview{gap:6px}
+ .rangeReview .splits th,.rangeReview .splits td{padding:3px;font-size:12px;letter-spacing:0}
+ .rangeReview .splits th{font-size:10px}
+ .aimReview svg{width:82px;height:82px}
+ .aimReview{gap:4px}
+ .aimReview button{padding:4px 6px}
+ .aimReview b{margin:2px 0 4px}
+}
+@media(max-width:539px) and (max-height:390px){
+ #board:has(.rangeReview) .report{padding-block:3px}
+ #board:has(.rangeReview) .kicker{margin-bottom:1px}
+ .aimReview svg{width:64px;height:64px}
+ .aimReview{gap:8px}
+ .aimReview>div{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 12px}
+ .aimReview b{margin:0}
+ .aimReview button{grid-area:1/2/3/3;min-width:102px}
+}
+@media(min-width:540px) and (max-height:390px){
+ .rangeReview{grid-template-columns:minmax(0,1fr) auto}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -1262,14 +1311,19 @@ function fuelStation(){
  };
  const ivory='#ffefc6',navy='#143441',amber='#ffb844',oxide='#bd402b';
  bar(0,0,1024,512,navy);
- // Winged prairie sun and speed stripes.
- for(let i=0;i<3;i++)for(let side of [0,1]){
- let w=136-i*36;bar(side?843:181-w,49+32*i,w,18,i?oxide:amber)
+ // Roadside enamel. Fit the lettering to its panels even without Impact.
+ g.beginPath();g.arc(104,92,66,0,pi*2);g.fillStyle=amber;g.fill();
+ for(let j=0;j<4;j++)bar(36,88+j*18,136,6+j*2,navy);
+ g.save();g.transform(1,0,-.14,1,14,0);
+ g.font='120px Impact, Arial Black, sans-serif';g.letterSpacing='6px';
+ function word(name,x,y,w,h){
+ const m=g.measureText(name);
+ g.save();g.translate(x,y);g.scale(w/m.width,h/m.actualBoundingBoxAscent);
+ g.fillStyle=ivory;g.fillText(name,0,0);g.restore()
  }
- g.beginPath();g.arc(267,92,68,0,pi*2);g.fillStyle=amber;g.fill();
- for(let j=0;j<4;j++)bar(192,88+j*19,150,6+j*2,navy);
- g.save();g.translate(580,0);g.transform(1,0,-.14,1,14,0);
- text('MILL CREEK',0,126,101,ivory);g.restore();
+ word('MILL',200,83,212,54);word('CREEK',200,154,212,54);
+ bar(440,0,12,186,oxide);bar(460,0,12,186,amber);
+ word('FUEL',509,153,486,122);g.restore();
  bar(0,190,1024,322,ivory);
  bar(21,205,982,280,navy);
  for(let j=0;j<2;j++){
@@ -1278,20 +1332,37 @@ function fuelStation(){
  bar(422,y,544,98,'#d7ddbd');
  text(j?'006.42':'024.33',689,y+80,91,'#1b3130','Consolas')
  }
+ // Mirror one striped wing out from each side of the badge.
+ bar(0,512,1024,256,navy);
+ g.save();g.translate(0,512);g.transform(1,0,.74,1,0,0);
+ bar(32,0,1024,96,oxide);bar(70,0,1024,96,amber);
+ bar(112,0,1024,96,ivory);bar(154,0,1024,96,oxide);
+ bar(200,44,1024,18,ivory);g.restore();
+ bar(0,592,1024,16,navy);
+ for(let x of [375,701]){
+ bar(x,512,3,82,'#0005');bar(x+3,512,2,82,'#fff4')
+ }
  for(let i=0;i<4;i++){
- bar(256*i,512,256,256,navy);
- text('0'+(i+1),256*i+128,684,146,ivory);
- bar(256*i+51,704,154,11,amber)
+ text('0'+(i+1),256*i+128,714,94,ivory);
+ bar(256*i+78,728,100,7,amber)
  }
  let map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  M.sign=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22});
- // Bake all twenty faces into one draw.
+ // Bake the fascia and pump faces into one draw.
  const positions=[],uv=[];
  function sign(x,y,z,angle,w,h,top,height,left=0,width=1024){
  for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
  let d=(u-.5)*w;
  positions.push(x+d*Math.cos(angle),y+(v-.5)*h,z-d*Math.sin(angle));
  uv.push((left+u*width)/art.width,1-(top+(1-v)*height)/art.height)
+ }
+ }
+ function fascia(x,z,angle,half){
+ sign(x,4.77,z,angle,4.9,.82,3,178);
+ const w=half-2.45;
+ for(const s of [-1,1]){
+ const d=s*(2.45+w/2);
+ sign(x+d*Math.cos(angle),4.73,z-d*Math.sin(angle),angle,w,.42,518,84,s<0?1024:0,s*1024)
  }
  }
  let number=0;
@@ -1324,8 +1395,8 @@ function fuelStation(){
  part('rust',44,4.86,18,17.15,.24,13.15);
  part('trim',44,4.55,18,17.1,.12,13.1);
  for(let s of [-1,1]){
- sign(44,4.77,18+s*6.59,s<0?pi:0,4.9,.82,3,178);
- sign(44+s*8.59,4.77,18,s*pi/2,4.9,.82,3,178);
+ fascia(44,18+s*6.59,s<0?pi:0,8.59);
+ fascia(44+s*8.59,18,s*pi/2,6.59);
  part('dark',44,4.43,18+4*s,16.56,.13,.22);
  part('dark',44+s*5,4.41,18,.22,.18,12.7);
  for(let dx of [-3.7,3.7]){
@@ -1339,7 +1410,7 @@ function fuelStation(){
  part('pump',x,0,z+1,1,1,1,0,x===39?0:pi,0,pump);
  for(let s of [-1,1]){
  sign(x,1.48,z+1+s*.404,s<0?pi:0,.89,.552,191,315);
- sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,516,248,number*256+4,248)
+ sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,609,158,number*256+49,158)
  }
  number++;
  part('trim',x,3.42,z,.51,.22,.51);
@@ -2623,7 +2694,10 @@ function fire(a){
  }else if(hitInfo.obj)impact(p,hitInfo.obj.m,ray);
  if(!j||i!==4)tracer(start,p)
  }
- if(drill)scoreTrigger(points,unlit);
+ if(drill){
+ if(!drill.run)recordAim(o,d,!points&&!unlit);
+ scoreTrigger(points,unlit)
+ }
  // Each round or shell counts once, even when several pellets connect.
  if(player&&a.review&&opt.mode===0){
  a.review.shots++;
@@ -4203,7 +4277,7 @@ function inCircle(){
  return me.p.y>=p.y-.04&&me.p.y<p.y+1.5&&dist(me.p,p)<=courseRadius
 }
 function setupDrill(){
- drill.unlit=0;
+ drill.unlit=0;drill.group=[];drill.range=0;
  let names=drill.run?['Road','Truck','Bridge','Yard']:['8 m','20–24 m','33 m'];
  drill.splits=names.map(range=>({range,shots:0,hits:0,centers:0,hip:0}));
  me.ready=now;
@@ -4376,17 +4450,65 @@ function practiceTip(){
  }
  let count=(n,kind='')=>n+' '+kind+(n===1?'miss':'misses')+' at '+focus.range+'. ';
  if(focus.hip*2>=loss(focus))return count(focus.hip,'hip-fire ')+'Aim down sights before firing.';
+ let bias={high:0,low:0,left:0,right:0};
+ for(let {x,y,miss} of drill.group){
+ if(!miss||x===null||x*x+y*y<=1)continue;
+ bias[Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'low':'high']++
+ }
+ for(let [side,n] of Object.entries(bias)){
+ if(n<3||n*3<misses*2)continue;
+ let toward={high:'lower',low:'higher',left:'to the right',right:'to the left'}[side];
+ return n+' misses started '+side+'. Try aiming slightly '+toward+'.'
+ }
  return count(loss(focus))+(drill.moving?'Track the gold plate through its swing.':'Let your sights settle before firing.')
 }
+// Record the sight line once per trigger, before random spread or recoil.
+// Use plate radii so near and far shots share the same target diagram.
+function recordAim(o,d,miss){
+ let {normal:n,p,split}=drill.plates[drill.active],dot=n.dot(d);
+ let t=dot<-.001?n.dot(p.clone().sub(o))/dot:-1;
+ let offset=t>0?o.clone().addScaledVector(d,t).sub(p):null;
+ drill.group.push({split,miss,x:offset?(offset.x*n.z-offset.z*n.x)/plateRadius:null,y:offset?-offset.y/plateRadius:null})
+}
+function plotAim(cycle=false){
+ let ranges=[null,...drill.splits.filter(r=>r.shots)];
+ if(cycle)drill.range=(drill.range+1)%ranges.length;
+ let split=ranges[drill.range],shots=drill.group.filter(s=>!split||s.split===split);
+ let on=0,wide=0,marks='';
+ for(let {x,y} of shots){
+ if(x===null){wide++;continue}
+ let r=Math.hypot(x,y);
+ if(r<=1)on++;
+ if(r>1.42){
+ marks+='<path fill="#ffb538" transform="rotate('+Math.atan2(y,x)*180/pi+')" d="M58 0 50 -4 50 4Z"/>';
+ }else{
+ marks+='<circle cx="'+x*33+'" cy="'+y*33+'" r="3.2" stroke="#0b141b" stroke-width=".9" fill="'+(r<=1?'#fff':'#ffb538')+'"/>'
+ }
+ }
+ let cycleButton=$('aimRange');
+ cycleButton.textContent=split?split.range:ranges.length===2?ranges[1].range:'All ranges';
+ cycleButton.disabled=ranges.length<3;
+ cycleButton.setAttribute('aria-label',cycleButton.textContent+(cycleButton.disabled?'':'. Show next range'));
+ $('aimCount').textContent=wide===shots.length?'Facing away':on+' / '+shots.length+' on plate';
+ $('aimPlot').innerHTML=marks;
+ $('aimTarget').setAttribute('aria-label','Aim before spread. '+on+' on plate, '+(shots.length-on-wide)+' off plate, '+wide+' facing away.')
+}
+function aimReview(){
+ return '<div class="aimReview"><svg id="aimTarget" viewBox="-60 -60 120 120" role="img">'+
+ '<circle r="33" fill="#273f50" stroke="#abbec8" stroke-width="1.5"/><path d="M-44 0H44M0 -44V44" stroke="#536a76" stroke-dasharray="2 3"/>'+
+ '<circle r="'+33*bullRadius/plateRadius+'" fill="#ba4437" stroke="#ff7667"/><g id="aimPlot"></g></svg>'+
+ '<div><small>AIM BEFORE SPREAD</small><b id="aimCount" aria-live="polite"></b><button id="aimRange" onclick="plotAim(true)"></button></div></div>'
+}
 function drillReport(){
+ let plot=drill.group.length>0;
  let rows=drill.splits.map(({range,shots,hits,centers})=>{
  if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
  return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
- return '<table class="splits" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
- rows.join('')+'</tbody></table><div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
+ return (plot?'<div class="rangeReview">':'')+'<table class="splits" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
  stopCombatAudio();
@@ -4402,7 +4524,8 @@ function finishDrill(){
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
  drillReport()+'<div class="boardActions drillActions">'+primary(drill.testSlot!=null?'Edit class':'Lobby','quit()')+primary(drill.run?'Steel drill':drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
  '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
- board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
+ if(drill.group.length)plotAim();
+ board.hidden=false;board.querySelector('.drillActions button:last-child').focus()
 }
 // Cyber equipment shares rigid geometry across carriers, rounds and side changes.
 const empCase=rigidPart(b=>{
@@ -4648,7 +4771,7 @@ function interact(a,assigned){
  }
  shareAmmo(a,target.p)
  }
- else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
+ else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=emp.detours=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
  if(name==='Defuse'){
  a.defuses++;a.score+=150;emp.planted=false;emp.defuser=null;
@@ -5091,6 +5214,22 @@ function guardPost(a){
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }
+// In the final seconds a Technician behind the terminal wall can look
+// faster than a teammate one step outside the ring. Check only blocked,
+// still plausible ground runs. Bots in the same cell share the route.
+function defuseTravel(a,d,hold){
+ if(d<plantRadius)return 1;
+ let speed=botSpeed(a),direct=(d-plantRadius)/speed,left=emp.end-now;
+ if(left>2*C.defuse||direct+hold>=left||a.p.y!==0||inReach(a,emp.p))return direct;
+ let costs=emp.detours??=new Map(),cell=closest(a.p,grid,true);
+ if(!costs.has(cell)){
+ let path=route(a.p,emp.p),length=0;
+ for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i]);
+ costs.set(cell,{first:path.at(-1),length})
+ }
+ let {first,length}=costs.get(cell);
+ return first?(Math.max(d,dist(a.p,first)+length)-plantRadius)/speed:direct
+}
 // Send one defender to the device. Preserve any hold that still beats the fuse.
 function planDefuse(){
  if(emp.defuseAt===now&&!emp.defuser?.dead)return;
@@ -5104,7 +5243,7 @@ function planDefuse(){
  let close=d<plantRadius&&inReach(a,emp.p);
  // Prefer a sure finish over an estimated arrival that may require a detour.
  if(ready&&!close)continue;
- let travel=close?0:d<plantRadius?1:(d-plantRadius)/botSpeed(a);
+ let travel=close?0:defuseTravel(a,d,hold);
  let time=travel+hold;
  if(close&&!ready||time<eta||time===eta&&d<best.p.distanceTo(emp.p)){
  best=a;ready=close;eta=time
@@ -6025,7 +6164,7 @@ function menu(p=0,edit){
 // A smaller window can move a focused control under the fixed footer.
 addEventListener('resize',()=>{
  let control=document.activeElement;
- if(control.closest('#main,#overlay'))control.scrollIntoView({block:'nearest'})
+ if(control.closest('#main,#overlay,.aimReview,.drillActions'))control.scrollIntoView({block:'nearest'})
 });
 // Use Mill Creek's actual roads, crossings, tree crowns and buildings.
 // Only fixed landmarks belong on the briefing. No match has been started.
