@@ -2086,7 +2086,17 @@ function fire(a){
  }else if(!hitInfo.obj&&victim){
  confirmed=true;
  if(player&&(victim.kind===3||victim.team!==a.team&&victim.safe<=now))hitEnemy=true;
- if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
+ if(victim.kind===3){
+ victim.hp=Math.max(0,victim.hp-w.dmg*hitInfo.loss);impact(p,'tin');
+ // Further pellets skip a destroyed aircraft. This is personal score only.
+ if(!victim.hp)a.score+=100;
+ if(player){
+ hit=now+.13;
+ // A second patrol crossing the sights supersedes the first, even on a kill.
+ if(!opt.hc)for(let f of aircraft)if(f.kind===3)f.hullHit=f===victim?now:-Infinity;
+ if(!victim.hp)popup('+100  GUNSHIP DOWN');
+ }
+ }
  else if(opt.hc||victim.team!==a.team){
  let range=fullRange(i,a.kit),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
  if(i===3&&zone==='torso'&&p.y>victim.p.y+victim.h*.61)mult=1.35;
@@ -4708,8 +4718,10 @@ function strikeJet(){
  })
 }
 const airframes=[null,helicopter(false),strikeJet(),helicopter(true)];
+const gunshipHull=620;
 function gunshipHit(origin,ray,f){
- if(!f.o.visible||f.hp<=0)return Infinity;
+ // Fire runs before air() retires expired patrols.
+ if(!f.o.visible||f.hp<=0||now-f.start>C.heli)return Infinity;
  // The cockpit, cabin, pods and tail bank together. Ignore spinning blades.
  let inv=f.o.quaternion.clone().invert(),o=origin.clone().sub(f.p).applyQuaternion(inv),d=ray.clone().applyQuaternion(inv);
  return Math.min(slab(o,d,-.95,-1,-2.6,.95,1,2.13),
@@ -4750,7 +4762,7 @@ function activate(a,j,p,vertical=false){
  }
  o.visible=false;dynamic.add(o);
  let drop=j===2?center.clone().add(strikeOffset(n,vertical)):center;
- aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
+ aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:gunshipHull,n,dropped:false})
  }
 }
 function gunshipTarget(f){
@@ -5874,6 +5886,16 @@ function nextClass(w,h){
  if(narrow)label(name+'   /   '+gun,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
  else label(name+'   /   '+gun,x,h-32,w<800?15:18,gold,'center','Arial Narrow',Math.min(290,w*.34))
 }
+function hullReadout(x,y){
+ let ship=aircraft.find(f=>f.hullHit>now-.85&&f.hp>0);
+ if(!ship)return;
+ let from=eye(me),to=ship.p.clone().sub(from).normalize();
+ if(look(me).dot(to)<Math.cos(Math.min(16,camera.fov*.4)*pi/180)||!visible(from,ship.p))return;
+ let left=x-145,top=y-63,fraction=ship.hp/gunshipHull;
+ paint(left,top,100,26,ink);
+ label('HULL  '+Math.ceil(100*fraction)+'%',left+50,top+12,14,white);
+ paint(left,top+24,100*fraction,3,gold)
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -5937,6 +5959,7 @@ function hudDraw(){
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
  if(!drill)squadNames(scoping);
+ if(!hc&&aircraft.length&&phase==='live'&&!tab&&!targetingActive())hullReadout(x,y);
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  if(nearby){
  paint(x-88,y+33,176,28,ink);
