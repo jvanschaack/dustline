@@ -109,6 +109,33 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions{display:flex;gap:14px}
 .boardActions button{width:50%;height:48px;font-size:17px}
 #board .boardActions button{margin:0}
+#board:has(.drillActions){overflow-y:auto}
+.splits th,.splits td{padding:6px 14px}
+.splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
+.splits td{font-size:16px}
+.splits td:first-child{font-weight:bold}
+.splits td:last-child{width:40%}
+.splits .meter{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.splits .meter i{flex:1;height:6px;background:linear-gradient(to right,var(--gold) var(--accuracy),#ffffff24 var(--accuracy))}
+.splits .meter b{min-width:4ch}
+.splits .unused{color:#98aeb9}
+.practiceTip{display:flex;align-items:center;gap:14px;padding:9px 13px;background:#263640;font-weight:600}
+.practiceTip strong{font:bold 13px 'Arial Narrow',Arial;letter-spacing:1.3px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+@media(max-width:900px),(max-height:610px){
+ .splits th,.splits td{padding:4px 9px}
+ .splits th{font-size:10px}
+ .splits td{font-size:14px}
+ .practiceTip{font-size:13px;padding:7px 9px;gap:10px}
+ .practiceTip strong{font-size:11px}
+}
+@media(max-width:540px){
+ #board:has(.drillActions){padding:8px;gap:6px}
+ .splits th,.splits td{padding:3px;letter-spacing:0}
+ .splits td{font-size:12px}
+ .splits td:last-child{width:auto}
+ .splits .meter i{display:none}
+ .practiceTip{font-size:12px}
+}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
 .drillActions kbd{margin:0;border-color:currentColor;color:inherit}
@@ -1607,7 +1634,7 @@ function fire(a){
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
- let points=0,contact=null,confirmed=false;
+ let points=0,contact=null,confirmed=false,unlit=false;
  for(let j=0;j<(i===4?8:1);j++){
  let r=Math.sqrt(rand())*(player?coneSize(a):C.error[opt.diff]*(.68+a.speed*.125)*(1+dist(a.p,a.target.p)*.013)*(i===3?.59:1)+(i===4?.064:0)),t=TAU*rand();
  let ray=d.clone().addScaledVector(dir(a.yaw+pi/2),Math.cos(t)*r);ray.y+=Math.sin(t)*r;ray.normalize();
@@ -1641,7 +1668,7 @@ function fire(a){
  if(!player&&a.team!==me.team&&victim!==me&&i!==4)flyby(o,ray,hitInfo.t);
  breakAlong(o,ray,hitInfo.t);
  if(!hitInfo.obj&&plate){
- impact(p,'tin');points=Math.max(points,plate.points)
+ impact(p,'tin');points=Math.max(points,plate.points);if(!plate.points)unlit=true
  }else if(!hitInfo.obj&&victim){
  confirmed=true;
  if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
@@ -1653,7 +1680,7 @@ function fire(a){
  }else if(hitInfo.obj)impact(p,hitInfo.obj.m,ray);
  if(!j||i!==4)tracer(start,p)
  }
- if(drill)scoreTrigger(points);
+ if(drill)scoreTrigger(points,unlit);
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
@@ -1910,6 +1937,102 @@ function knifeStrike(t){
  knifeSleeve.scale.y=wrist.distanceTo(elbow);
  knifeSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize())
 }
+// First-person equipment is independent of the live projectile and its collision radius.
+const throwArm=group(hands),throwPalm=group(throwArm),throwGrip=group(throwPalm);
+const throwSleeve=mesh(throwArm,'sleeve',0,0,0,.17,1,.17,bevel);
+const fingerPad=new T.SphereGeometry(.5,8,6);
+throwPalm.add(rigidPart(add=>{
+ add(0x1e2730,-.064,-.041,-.015,.117,.177,.134,fingerPad);
+ add(0x131b22,-.071,-.11,.026,.159,.084,.145,bevel,-.51,0,-.24);
+ add(0x556065,-.032,-.093,.093,.049,.037,.018,cube,-.51,.38,-.24);
+ for(let j=0;j<4;j++)add(0x242e32,-.012,.03-j*.038,-.067,.144,.047,.055,fingerPad);
+ add(0x252f36,-.08,-.019,.057,.078,.13,.071,fingerPad,0,0,-.51);
+ add(0x3a454a,-.037,.017,.079,.108,.058,.057,fingerPad,0,-.17,.38)
+}));
+throwGrip.position.set(.046,0,-.066);
+throwGrip.add(rigidPart(add=>{
+ for(let j=0;j<4;j++){
+ let y=.03-j*.038;
+ add(0x253036,.047,y,0,.132,.046,.053,fingerPad);
+ add(0x3e484e,.12-j*.004,y,.015,.082,.043,.049,fingerPad,0,-.9)
+ }
+}));
+const heldGear=[0,1,2,3].map(i=>{
+ let gear=rigidPart(add=>{
+ if(i===1){
+ // A rectangular sticky charge with a padded rim and warning stripes.
+ add(0x272e30,0,.009,0,.154,.186,.103);
+ add(0xb34727,0,.009,.012,.142,.16,.115);
+ for(let y of [-.052,.074])add(0x732d21,0,y,.071,.134,.013,.01);
+ add(0x242c30,0,.012,.073,.119,.088,.011);
+ for(let x of [-.05,.05])for(let y of [-.022,.046])add(0x96968b,x,y,.08,.012,.009,.012,bevel,pi/2);
+ for(let j=0;j<3;j++)add(0xffaf35,.002+j*.023,.011,.08,.013,.042,.006,cube,0,0,-.38);
+ for(let x of [-.044,0,.044])add(0xffb545,x,.095,.044,.024,.018,.029);
+ return
+ }
+ if(i===0){
+ // Raised olive segments over a dark core.
+ add(0x283324,0,0,0,.155,.189,.155,new T.SphereGeometry(.5,12,9));
+ for(let [y,r,tilt] of [[-.059,.061,-.57],[-.02,.077,-.17],[.02,.077,.17],[.059,.061,.57]]){
+ let tile=new T.BoxGeometry(r*.56,.036,.015).rotateX(-tilt);
+ for(let j=0;j<10;j++){
+ let a=TAU*j/10;
+ add(0x68733c,Math.sin(a)*r,y,Math.cos(a)*r,1,1,1,tile,0,a);
+ }
+ }
+ add(0xcba54c,0,.083,0,.097,.012,.097,tube)
+ }else{
+ let flash=i===2;
+ add(flash?0xb8c2c7:0x506744,0,0,0,.137,.208,.137,tube);
+ for(let y of [-.099,.099])add(0x2a3338,0,y,0,.151,.025,.151,tube);
+ if(flash){
+ for(let j=0;j<10;j++)for(let y of [-.057,-.012,.033]){
+ let a=TAU*j/10;
+ add(0x202930,.068*Math.sin(a),y,.068*Math.cos(a),.027,.028,.008,cube,0,a)
+ }
+ add(0x35659d,0,.071,0,.14,.021,.14,tube)
+ }else{
+ add(0xf0dfb8,0,.025,0,.14,.083,.14,tube);
+ for(let y of [-.024,.074])add(0xe77831,0,y,0,.141,.012,.141,tube);
+ for(let x of [-.022,0,.022])for(let k=0;k<3;k++)add(0x374c39,x,.009+k*.018,.07-x*x*7,.009,.024,.009,cube,0,x*12,k===1?.45:-.45)
+ }
+ }
+ let lid=i===0?.099:.119;
+ add(0x3f4743,0,lid,0,.085,.038,.085,bevel);
+ add(0x252e31,0,lid+.025,0,.078,.029,.049);
+ add(0x909da4,-.015,lid+.044,0,.122,.012,.047);
+ add(0x929fa1,-.079,lid-.016,0,.015,.132,.042,cube,0,0,-.21);
+ add(0xc4cdd1,.033,lid+.024,.024,.018,.038,.018,tube,pi/2);
+ add(0xc1c9cc,.054,lid+.003,.043,1,1,1,new T.TorusGeometry(.03,.004,6,18),.25,.27)
+ });
+ gear.visible=false;throwPalm.add(gear);return gear
+});
+throwArm.visible=false;
+function throwPose(a,bob,lag){
+ let held=!!throwing,t=now-(gun.userData.thrown??-1);
+ // Hand control back immediately if another action follows the throw.
+ let follow=t>=0&&t<.23&&!opt.reduceMotion&&a.shot<gun.userData.thrown&&!a.reload&&a.knife<=now&&!wantsAim()&&!targetingActive();
+ if(gun.userData.thrown!=null&&(!follow||held))gun.userData.thrown=null;
+ throwArm.visible=phase==='live'&&!a.dead&&(held||follow);
+ arms.visible=!throwArm.visible;
+ if(!throwArm.visible)return;
+ const ease=T.MathUtils.smoothstep;
+ let raise=held&&!opt.reduceMotion?ease(now-throwing.start,0,.13):1;
+ let reach=held?0:ease(t,0,.085),drop=held?0:ease(t,.07,.23);
+ let size=Math.min(1,handCam.aspect/1.39);
+ for(let i=0;i<heldGear.length;i++)heldGear[i].visible=throwing?.i===i;
+ throwPalm.scale.setScalar(size);
+ let sway=held?Math.sin(a.walk*.5)*.011*bob+lag*.5:0;
+ throwPalm.position.set((-.28+.065*reach-.11*drop+sway)*size,-.138-.34*(1-raise)+.067*reach-.59*drop+Math.cos(a.walk)*.007*bob,-.558-.32*reach);
+ throwPalm.rotation.set(.07+.08*reach,.29+.63*reach,-.18+.56*reach,'YXZ');
+ throwGrip.rotation.y=-1.29+1.39*reach;
+ let wrist=V(-.071,-.11,.026).multiplyScalar(size).applyQuaternion(throwPalm.quaternion).add(throwPalm.position);
+ let elbow=V(-.49*size,-.5,-.17);
+ throwSleeve.position.lerpVectors(elbow,wrist,.5);
+ throwSleeve.scale.set(.17*size,wrist.distanceTo(elbow),.17*size);
+ throwSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize());
+ gun.position.y-=.25*raise*(held?1:1-ease(t,0,.155))
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
@@ -1922,7 +2045,7 @@ function viewModel(){
  reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
  }
  weaponBob=mix(weaponBob,Math.min(1,a.speed*.19)*(run?1.6:1),dt*9);
- let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+(throwing?.25:0)+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
+ let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
  // Recoil already rotates the camera and shot ray. Keep the sight on that ray at full aim.
  let sightHeight=(i!==5&&a.kit.a===0||scoped(a))?.145:.141;
  gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*(1-ads),mix(-.218,-sightHeight,ads)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
@@ -1938,6 +2061,7 @@ function viewModel(){
  magazine.rotation.x=-.38*(1-push)
  }else changeMagazine(i,load,!!a.ammo[i]);
  bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
+ throwPose(a,bob,lag);
  blade.visible=strike<.4;
  if(blade.visible)knifeStrike(strike);
  if(strike<.48){
@@ -2330,10 +2454,10 @@ let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
- me.aiming=false;cancelReload(me);throwing={key,i,end:i===0?now+C.frag:Infinity}
+ me.aiming=false;cancelReload(me);throwing={key,i,start:now,end:i===0?now+C.frag:Infinity}
 }
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
-function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);throwing=null}
+function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);gun.userData.thrown=now;throwing=null}
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
@@ -2559,6 +2683,8 @@ const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
 // Travel limits keep each target clear of both the scenery and its neighbors.
 const swingArcs=[[-.78,.54],[-.17,.65],[-.72,.78],[-.76,.37],[-.49,.25],[-.74,.76],[-.78,.78]];
 function setupDrill(){
+ drill.unlit=0;
+ drill.splits=['8 m','20–24 m','33 m'].map(range=>({range,shots:0,hits:0,centers:0,hip:0}));
  me.p.set(0,0,6);me.yaw=.145;me.pitch=-.052;me.ready=now;
  for(let [x,z] of [[-9,-12],[-2.5,-2],[-3,-27],[2,-17],[2.5,-2],[10,-12],[16,-11.5]]){
  let stand=group(dynamic);
@@ -2571,7 +2697,8 @@ function setupDrill(){
  disk('poly',plateRadius,0);
  let face=disk('steel',.5,.03),bull=disk('poly',bullRadius,.06);
  let p=V(x,1.5,z),normal=V(-x,0,me.p.z-z).normalize();
- drill.plates.push({p,normal,hinge,face,bull})
+ let distance=dist(me.p,p),split=drill.splits[distance<15?0:distance<30?1:2];
+ drill.plates.push({p,normal,hinge,face,bull,split,distance:Math.round(distance)})
  }
  setPlate(3);posePlates()
 }
@@ -2606,13 +2733,19 @@ function plateHit(o,ray){
  }
  return nearest
 }
-function scoreTrigger(points){
+function scoreTrigger(points,unlit=false){
  // Evaluate all pellets against one target, then advance once per trigger.
  if(!drill.shots)ends=now+drillSeconds;
- drill.shots++;
- if(!points)return;
+ let split=drill.plates[drill.active].split;
+ drill.shots++;split.shots++;
+ if(!points){
+ if(unlit)drill.unlit++;
+ if(ads===0)split.hip++;
+ return
+ }
+ split.hits++;
  drill.hits++;me.score+=points;hit=now+.14;
- if(points===150)drill.centers++;
+ if(points===150){drill.centers++;split.centers++}
  sound(points===150?1580:1090,.28,.36);
  popup(points===150?'+150  CENTER':'+100');
  let n=drill.plates.length;
@@ -2621,7 +2754,8 @@ function scoreTrigger(points){
 function drillHud(x,y){
  let remaining=drill.shots?ends-now:drillSeconds;
  paint(x-161,20,322,55,ink);paint(x-161,73,322*clamp(remaining/drillSeconds,0,1),3,gold);
- label(drill.moving?'SWING DRILL':'STEEL DRILL',x-145,36,13,gold,'left');
+ let name=drill.moving?'SWING':'STEEL';
+ label(name+(drill.shots?'  /  '+drill.plates[drill.active].distance+' m':' DRILL'),x-145,36,13,gold,'left');
  label(me.score+' PTS',x-145,57,18,white,'left','Consolas');
  let best=drill.moving?opt.swingBest:opt.drillBest;
  label(timeStr(remaining),x,drill.shots||best?38:48,23,remaining<6?red:white,'center','Consolas');
@@ -2656,6 +2790,31 @@ function drillHud(x,y){
  label('First shot starts the clock   /   +50 for center',x,row+17,14,white)
  }
 }
+function practiceTip(){
+ let misses=drill.shots-drill.hits;
+ if(drill.unlit&&drill.unlit*2>=misses)
+ return (drill.unlit===1?'1 shot hit an inactive plate.':drill.unlit+' shots hit inactive plates.')+' Follow the gold marker before firing.';
+ // Focus on the most misses, then on the most shots outside center in a clean run.
+ let loss=s=>misses?s.shots-s.hits:s.hits-s.centers;
+ let focus=drill.splits.reduce((best,r)=>loss(r)>loss(best)?r:best);
+ if(!misses){
+ if(drill.hits===drill.centers)return 'Every shot hit center. Switch to the next gold plate faster.';
+ return 'Aim for the center at '+focus.range+' for 50 extra points per hit.'
+ }
+ let count=(n,kind='')=>n+' '+kind+(n===1?'miss':'misses')+' at '+focus.range+'. ';
+ if(focus.hip*2>=loss(focus))return count(focus.hip,'hip-fire ')+'Aim down sights before firing.';
+ return count(loss(focus))+(drill.moving?'Track the gold plate through its swing.':'Let your sights settle before firing.')
+}
+function drillReport(){
+ let rows=drill.splits.map(({range,shots,hits,centers})=>{
+ if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
+ let pct=Math.round(100*hits/shots);
+ return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
+ });
+ return '<table class="splits" aria-label="Shots by gold plate distance"><thead><tr><th>Range</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ rows.join('')+'</tbody></table><div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
+}
 function finishDrill(){
  stopCombatAudio();
  finished=paused=menuDirty=true;phase='over';document.exitPointerLock?.();
@@ -2665,7 +2824,7 @@ function finishDrill(){
  let board=$('board');
  board.innerHTML='<div class="line"><div><div class="kicker">'+(drill.moving?'Swing drill':'Steel drill')+' &nbsp; / &nbsp; 30s</div><h2>'+(record?'New best':'Drill complete')+'</h2></div><h2 style="color:'+gold+'">'+me.score+' PTS</h2></div>'+
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
+ drillReport()+'<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
  '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
@@ -3305,6 +3464,17 @@ function recoveryGoal(a,b){
  if(best){a.pouchExpiry=best.until;a.seekUntil=now+5}
  return best||(enemy?b:null)
 }
+// In Hardcore, check the barrel's current direction before pulling the trigger.
+// Leave room at a teammate's shoulders, without predicting the spread roll.
+function friendlyInLine(a,b){
+ let o=eye(a),d=look(a),limit=soldierHit(o,d,b)?.t??o.distanceTo(eye(b));
+ for(let f of units){
+ if(f===a||f.dead||f.team!==a.team)continue;
+ let {x,y,z}=f.p,r=a.weapon===4?.68:.46;
+ if(slab(o,d,x-r,y,z-r,x+r,y+f.h+.06,z+r)<limit)return true
+ }
+ return false
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -3363,7 +3533,9 @@ function bot(a){
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
  if(!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
  let vv=dir(yaw).multiplyScalar(l/1.42);vv.y=9.45;launch(a,a.lethal?a.kit.l:2+a.kit.t,vv);a.grenTime=now+15;a.ready=now+.46
- }else{fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}}
+ }else if(!opt.hc||!friendlyInLine(a,b)){
+ fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}
+ }
  }
  }else{
  a.scoped=false;a.stance=0;a.pitch*=.88;
@@ -3875,7 +4047,7 @@ function lockedLook(dx,dy,time){
  turn(dx,clamp(dy,-limit,limit))
 }
 // Horizontal edge turning lets a free cursor turn all the way around.
-// Pitch is always direct, including the first movement away from an edge.
+// Vertical movement never repeats at an edge.
 let edgeX=0,returnX=0;
 function resetCursor(){
  cursorPoint=null;edgeX=returnX=lastDX=lastDY=0;lastMouseAt=-Infinity
@@ -3890,11 +4062,23 @@ function freeLook(){
  me.yaw+=edgeX*rate*3.9;
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
 }
+// A tall window or high sensitivity can exhaust pitch well before the edge.
+// Map both ends of each stroke through the same curve so reversing it also
+// reverses the turn. Keep ordinary aiming near the starting point unchanged.
+function pitchTravel(y,origin,k){
+ let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
+ let room=(1.51+Math.sign(d)*origin.pitch)/k;
+ if(span<=room||room*k<.3)return d;
+ let direct=Math.min(.5/k,room*.5);
+ if(Math.abs(d)<=direct)return d;
+ return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
+}
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now(),dx=old?x-old.x:0,dy=old?y-old.y:0;
- cursorPoint={x,y};
- if(keys.KeyX||!old){edgeX=returnX=0;return}
+ const old=cursorPoint,t=performance.now();
+ if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
+ cursorPoint={x,y,origin};
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -3903,6 +4087,8 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
+ // Re-entering the window while already near a stop must not create a dead zone.
+ if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{

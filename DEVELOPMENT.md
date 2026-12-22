@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Correct free-cursor pitch at high sensitivity and tall resolutions. Test first-person grenade handling, steel practice feedback and retreats under fire.
+1. Test first-person grenade handling, steel practice feedback and retreats under fire. Investigate a black bridge surface in software rendering.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -522,10 +522,34 @@ Renderer allocations stabilized after warm-up over 80 class previews, 48 match s
 
 ## 68 · Live field map cost
 
-On `codex/map-render`, holding M skips world and weapon draws behind the opaque map. Movement, clock, weather, sound and weapon motion stay live. Damage, flash and lethal grenade threats reveal the scene immediately.
+In [#75](https://github.com/jvanschaack/dustline/pull/75), holding M skips world and weapon draws behind the opaque map. Movement, clock, weather, sound and weapon motion stay live. Damage, flash and lethal grenade threats reveal the scene immediately.
 
 A frozen 20-player Relay frame at 960×540 dropped from 95 WebGL draws and 66,068 triangles to zero. Median redraw plus readback fell from 82.8 ms to 1.1 ms across 17 warmed Chromium SwiftShader samples. This measures redraw cost only. Map and release-frame JPEGs matched byte for byte. 27 Node tests and all 48 browser suites passed, including live movement and immediate hazard interrupts.
 
 ### Design review
 
 The map and late Relay cue help players decide when to leave cover. The next gap is control over the view itself. A Chrome test at 1080p and sensitivity 2 overshot the horizon by 37° on return from the top edge. Address that first. Improve the feel of equipment already in the game, make steel practice more useful and measure whether bots actually reach cover before adding any new mode.
+
+## 69 · Recovering from vertical mouse overshoot
+
+In [#76](https://github.com/jvanschaack/dustline/pull/76), a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
+
+Chrome 159 offline, from the middle to two pixels below the top and back at fixed zoom. At 1080p and sensitivity 2 the return changed from −36.78° to 0°. At 2160p and sensitivity 2 or 3 it changed from −86.52° to 0°. 27 Node tests, 11 focused Chromium suites, the Chrome mouse suite and 36 independently scripted top-edge returns passed. No physical mouse retest yet. [Comparison, old left](docs/pitch/compare.webm) · [Before](docs/pitch/before.jpg) · [After](docs/pitch/after.jpg)
+
+## 70 · Equipment in hand
+
+In [#77](https://github.com/jvanschaack/dustline/pull/77), check the frag, sticky, flash or smoke model in your gloved hand as you line up a throw. The fingers open and the wrist follows through for 230 ms. A new combat action takes priority. Reduced motion shows the item immediately and omits the follow-through. The geometry is procedural. Launch, fuse, collision and damage rules are unchanged.
+
+[Before](docs/equipment/before.jpg) · [Held](docs/equipment/frag.jpg) · [Release](docs/equipment/release.jpg) · [Comparison clip](docs/equipment/compare.webm). 27 Node tests and 13 Chromium suites passed. Compared all four models, dusk, portrait, 640×360, interrupted actions and reduced motion. Ready and recovered captures matched the earlier build.
+
+## 71 · Steel practice by range
+
+In [#78](https://github.com/jvanschaack/dustline/pull/78), Steel and Swing show the active plate’s distance during a run and break down hits, centers, misses and accuracy by range afterward. A single tip responds to inactive plates, hip-fire misses or the range with the most misses. Each trigger counts once, even with the Bracken. Only personal bests persist.
+
+[Before](docs/practice/before.jpg) · [After at 640×360](docs/practice/after.jpg) · [Swing](docs/practice/swing.jpg). Matched 29-shot comparisons kept the original scores. 27 Node tests and ten Chromium suites passed, including storage, early retry, inactive plates, compact layout and shotgun pellets.
+
+## 72 · Hardcore fire discipline
+
+On `codex/fire-lanes`, bots check their barrel direction before firing through a teammate. The clearance accounts for stance, elevation and shotgun spread. They keep moving and resume fire as soon as the lane clears. The player still controls every shot. Friendly damage remains enabled.
+
+In a controlled [crossing](docs/fire-lanes/compare.webm) the ally previously [shot the player](docs/fire-lanes/before.jpg). Now he waits for the sidestep, then [engages the opponent](docs/fire-lanes/after.jpg). Friendly kills fell from 47 to 1 across six 90-second seeded simulations. On 12 more seeds (734–745, all three modes alternating 6v6 and 10v10), friendly kills fell from 140 to 22 and enemy kills changed from 556 to 626. Regular, Hardcore, 60 Hz, idle player. Trajectories diverge and balance still needs human play. 27 Node and 15 browser suites passed.
