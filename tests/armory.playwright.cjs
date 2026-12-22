@@ -12,7 +12,7 @@ async function run(){
     await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     await page.getByRole('button',{name:'Create-a-Class'}).click();
-    await page.getByLabel('Active class').selectOption('5');
+    await page.getByLabel('Edit class').selectOption('5');
     const select=(field,value)=>page.getByRole('combobox',{name:field}).selectOption(String(value));
     const attachment=page.getByRole('combobox',{name:'Attachment'});
     const effect=()=>page.locator('.weaponSheet p').textContent();
@@ -55,6 +55,7 @@ async function run(){
     await select('Perk 02',0);
     assert.deepEqual(await page.locator('.numbers dd').allTextContents(),
       ['26','750 rpm','30 rds','23.7 m','210 ms','1.44 s']);
+    await page.getByRole('button',{name:'Equip class'}).click();
     await page.click('#range');
     await page.evaluate(()=>{now+=.5;me.ammo[0]--;reload(me);});
     await page.keyboard.press('Escape');
