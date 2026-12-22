@@ -354,6 +354,14 @@ Cover, wind and squad behavior now support a deliberate flank. Keep rewards tied
 
 ## 45 · Compact menus
 
-On `codex/compact-menu`, Play, Create-a-Class, Settings and the guide fit short desktop windows. The focused action scrolls into view after resizing. At 640×360, Deploy went from 6.6 px behind the footer to 21.2 px clear of it. At 854×360, the armory button went from 93 px below the limit to 18 px inside. At 480×320 the armory and guide can still scroll.
+In [#52](https://github.com/jvanschaack/dustline/pull/52), Play, Create-a-Class, Settings and the guide fit short desktop windows. The focused action scrolls into view after resizing. At 640×360, Deploy went from 6.6 px behind the footer to 21.2 px clear of it. At 854×360, the armory button went from 93 px below the limit to 18 px inside. At 480×320 the armory and guide can still scroll.
 
 The initial Chromium sweep covered 286 viewport pairs. After integration, verified eight keyboard layouts, resize with a custom class, the storm menu, all 25 Node tests and eight browser suites. [Before](docs/compact/before.jpg) · [Play](docs/compact/play.jpg) · [Armory](docs/compact/class.jpg) · [Settings](docs/compact/settings.jpg) · [Field guide](docs/compact/guide.jpg).
+
+## 46 · Cyber round breaks
+
+On `codex/field-review`, later rounds have five seconds for the recap and five for setup. The first setup stays at 15 s. Review personal stats, side changes and match point, then use the bracket keys or the armory to equip a class immediately. A sixth win now leads to the match report.
+
+A 60 Hz scripted match measured 10.00–10.033 s breaks, previously 20.00–20.033 s. A free cursor left at the right edge rotated the camera 1,067° during the recap and 1,049° into setup. Both measured 0° after clearing the turn. Home also levels the view in setup. All 25 Node tests and eleven focused browser suites passed after integration, including death replay, input, scoreboard, rounds, drills and custom equipment.
+
+[Previous result](docs/intermission/before-result.jpg) · [Recap](docs/intermission/recap.jpg) · [Previous setup](docs/intermission/before-setup.jpg) · [Setup](docs/intermission/setup.jpg) · [Compact final](docs/intermission/compact.jpg).

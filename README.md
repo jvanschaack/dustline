@@ -39,6 +39,8 @@ Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, a blue bar names the rescuer and shows their progress.
 
+The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
+
 ### Relay
 
 ![Rift 30 firing toward the open Bridge zone, with the minimap, rotation timer and available streaks visible](docs/readme/relay.jpg)
@@ -105,7 +107,7 @@ Hit gold for **100 points** or the red center for **150**. Each hit lights the n
 
 | If you notice… | Try this |
 | --- | --- |
-| The view points straight up or down | Press **Home** during live play to level it. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
+| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
 | A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. In free-mouse mode, the left and right edges keep turning. Hold **X** and move toward the center to stop. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
