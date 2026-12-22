@@ -34,6 +34,7 @@ const simulation = new Function('THREE', 'weapon', 'Math', `
   ${section('let units=', 'const names=')}
   ${section('function kit(', 'function moving(')}
   ${section('function look(', 'function damage(')}
+  let tap=false;
   const walls=[], near=()=>walls, bank=()=>0, aircraft=[], hits=[];
   const sound=()=>{}, gunshot=()=>{}, makeGun=()=>{}, tracer=()=>{}, impact=()=>{}, fx=()=>{}, breakAlong=()=>{};
   function damage(target, shooter, amount, name, head) { hits.push({target, amount, head}); }
