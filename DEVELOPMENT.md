@@ -934,6 +934,12 @@ A batch of 14,336 mixed rays took a median 14.2 ms before and 14.5 ms after. Rou
 
 ## 126 · Try a kit before equipping it
 
-On `codex/try-kit`, use Try in Steel drill from the lobby armory, then return to the selected slot from pause or the report. Custom edits still save immediately. Equip class selects the slot used on deployment. A trial keeps the equipped slot intact through retries, moving targets and profile saves. A completed trial still counts toward the drill record. Paused matches keep their existing class controls.
+In [#133](https://github.com/jvanschaack/dustline/pull/133), use Try in Steel drill from the lobby armory, then return to the selected slot from pause or the report. Custom edits still save immediately. Equip class selects the slot used on deployment. A trial keeps the equipped slot intact through retries, moving targets and profile saves. A completed trial still counts toward the drill record. Paused matches keep their existing class controls.
 
 Passed 27 Node checks and 15 Chromium suites including keyboard navigation, stored records, profile validation and layouts down to 640×360. [Before](docs/try-kit/before.jpg) · [Armory](docs/try-kit/edit.jpg) · [Small screen](docs/try-kit/small.jpg) · [Report](docs/try-kit/result.jpg)
+
+## 127 · Take over the EMP run
+
+On `codex/emp-handoff`, face the allied carrier within 2.65 m and hold F for 0.35 seconds. Keep pace until the backpack changes hands. The former runner switches to escort. Rescues, crates, a busy carrier and the plant area take priority. Solid cover and glass block the handoff. A teammate passing during another hold cannot transfer the case. Review caught that risk, so the player must press F while eligible and start over after interruption.
+
+Passed 27 Node checks and 18 Chromium suites. Tested moving handoffs at 30, 60 and 144 Hz, a pickup race, a revive, cover, fresh key presses, death and replay state. [Before](docs/handoff/before.jpg) · [Take from Flint](docs/handoff/hold.jpg) · [Carrying](docs/handoff/after.jpg) · [Slow motion](docs/handoff/compare.webm)
