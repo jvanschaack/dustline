@@ -9,7 +9,11 @@ async function run(){
     const page=await browser.newPage({viewport:{width:640,height:360}}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-    await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
+    await page.addInitScript(()=>{
+      window.requestAnimationFrame=()=>0;
+      const next=Math.random;window.randomCalls=0;
+      Math.random=()=>{window.randomCalls++;return next()};
+    });
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const samples=await page.evaluate(()=>{
       const check=(ok,why)=>{if(!ok)throw Error(why)};
@@ -142,6 +146,39 @@ async function run(){
         const pixel=new Uint8Array(4);
         gl.readPixels(320,180,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         check(pixel[0]>80&&pixel[0]-pixel[2]<65,'paint on underside of bridge '+x);
+      }
+      // One draw for fields, slopes and bed. The field tile remains intact
+      // and repainting the creek must never perturb layout or match randomness.
+      const soil=scenery.filter(b=>b.mesh.material===M.dirt);
+      check(soil.length===1&&!soil[0].mesh.castShadow,'soil batching');
+      const canvas=M.dirt.map.image,tile=document.createElement('canvas');
+      tile.width=tile.height=256;
+      tile.getContext('2d').drawImage(canvas,-64,0);
+      const original=seed,calls=window.randomCalls,again=creekAtlas(tile);
+      check(seed===original&&window.randomCalls===calls,'creek changed random sequence');
+      check(canvas.width<=2048&&canvas.height<=512,'creek atlas budget');
+      const read=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      const a=read(canvas),b=read(again);
+      for(let i=0;i<a.length;i+=571)check(a[i]===b[i],'creek changed on repaint');
+      const dirt=soil[0].mesh.clone();
+      dirt.instanceMatrix.array.set(soil[0].source);dirt.count=soil[0].source.length/16;
+      stage.remove(road);stage.add(dirt);
+      const view=new T.OrthographicCamera(-16,16,12,-12,.1,20);
+      view.rotation.x=-Math.PI/2;
+      for(const x of [0,-39,40]){
+        view.position.set(x,10,0);renderer.clear();renderer.render(stage,view);
+        const pixels=new Uint8Array(640*360*4);
+        gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        const green=(i,z)=>pixels[4*(640*Math.floor(180-15*z)+i)+1];
+        const row=z=>Array.from({length:620},(_,i)=>green(10+i,z)).reduce((s,v)=>s+v,0)/620;
+        check(row(0)>Math.max(row(-7),row(7))+30,'missing strata at '+x);
+        // The pale ribbon should cross both sides instead of repeating each tile.
+        let north=0,south=0;
+        for(let i=10;i<630;i++){
+          const d=green(i,-1.5)-green(i,1.5);
+          if(d>30)north++;if(d< -30)south++;
+        }
+        check(north>30&&south>30,'missing wash at '+x);
       }
       check(!gl.getError(),'WebGL error');
       return samples;

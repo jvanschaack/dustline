@@ -37,6 +37,8 @@ In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) 
 
 ![The yellow and black EMP case on the bridge, with the pickup marker five metres away](docs/readme/cyber.jpg)
 
+When you hold **F** at a site, the [handheld remote](docs/controller/compare.webm) fills with [amber bars while planting](docs/controller/plant.jpg) or [blue bars while defusing](docs/controller/defuse.jpg). Aiming and firing put it away. Keep holding **F** and stay within reach to finish.
+
 - **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, a blue bar names the rescuer and shows their progress.
@@ -58,7 +60,9 @@ If the current holder is within ten seconds of winning here, look for **HOLD TO 
 
 Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
 
-![Team Deathmatch report showing a new 36-kill personal best, the previous mark and both team rosters](docs/records/deathmatch.jpg)
+![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
+
+The final report gives you a tip for the next match. In Deathmatch, a shell counts as one shot even when several pellets hit an enemy. In Cyber, look for [interrupted revives](docs/report/cyber.jpg), plants or defuses. Relay shows [time spent contesting](docs/report/relay.jpg) or [zones reached](docs/report/zones.jpg). These details reset on rematch. Your [personal best](docs/records/deathmatch.jpg) stays on this device.
 
 ### Move your profile between copies
 
@@ -100,7 +104,9 @@ You keep the higher score for each match mode and each drill. Profiles stay on y
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
 
-![View along the dry creek toward the striped concrete supports of the center bridge](docs/passage/bank.jpg)
+![Two soldiers on the winding gravel bed between the striped banks of Mill Creek, seen from the bridge](docs/creek/deck.jpg)
+
+The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route.
 
@@ -178,7 +184,7 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 | If you notice… | Try this |
 | --- | --- |
 | The view points straight up or down | Press **Home** during live play or Cyber setup to level it. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
-| A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. In free-mouse mode, the left and right edges keep turning. Hold **X** and move toward the center to stop. Arrow keys also aim. |
+| A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to reposition the pointer without aiming. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
@@ -189,7 +195,7 @@ Settings, custom classes, match records and drill records use browser storage. *
 
 ## Inside the project
 
-[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The match report uses a preset previous record. Frame counters in these software-rendered captures are not performance benchmarks.
+[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The Deathmatch report shows a full simulated match. The linked previous-record example uses a preset best. Frame counters in these software-rendered captures are not performance benchmarks.
 
 The HTML includes the unmodified `build/three.min.js` from [three 0.160.0](https://www.npmjs.com/package/three/v/0.160.0) and its MIT license. The game code follows the script marked `data-vendor`. The [vendor test](tests/vendor.test.cjs) checks the embedded build and license against the original package.
 
