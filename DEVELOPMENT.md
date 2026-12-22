@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Evaluate a short aiming drill at Mill Creek as repeatable solo practice.
+1. Improve first-person firing effects. The drill clip shows large square casings close to the optic.
 2. Review new player movement, shot feedback and class selection.
 3. Check bot lethality again with active human players before changing difficulty.
 
@@ -92,7 +92,7 @@ All 25 Node tests and seven browser suites passed, including resets in both mode
 
 ## 12 · Steady aim and scope controls
 
-On `codex/steady-aim`, either Shift key steadies an optic. The new gauge shows breath remaining and recovery. After four seconds of steady aim, half the reserve must recover before it can engage again. Toggle aim is opt-in and saved. Melee, reload, weapon changes and death clear it.
+In [PR #15](https://github.com/jvanschaack/dustline/pull/15), either Shift key steadies an optic. The new gauge shows breath remaining and recovery. After four seconds of steady aim, half the reserve must recover before it can engage again. Toggle aim is opt-in and saved. Melee, reload, weapon changes and death clear it.
 
 In the baseline at 60 Hz, holding Shift through exhaustion rapidly toggled steady aim. The new browser regression verifies no reactivation during the first 210 recovery ticks. All 25 Node tests and eight Chromium suites passed. [Original scope](docs/aim/before.jpg) · [Steady](docs/aim/steady.jpg) · [Recovering](docs/aim/recovering.jpg).
 
@@ -103,3 +103,9 @@ Player feedback and round pacing have improved. Avoid adding more persistent HUD
 ### Continuity
 
 Work from a clean `main` after merging each focused branch. Check GitHub for open work and verify `git worktree list`. Browser tooling for this run was installed outside the game under the system temporary directory in `dustline-qa/node_modules`. No required CI checks or unresolved owner decisions at this checkpoint.
+
+## 13 · Steel drill
+
+On `codex/steel-drill`, the lobby offers a 30-second challenge on the Mill Creek bridge. Try the active class against seven plates with real recoil, reloads, unlimited reserves and a saved personal best. Each hit changes the active plate. The timer waits for the first shot. Changing class while paused takes effect on retry.
+
+All 25 Node tests and nine Chromium suites passed. Independent simulation checked 1,120 sample rays, all six weapons and transitions back to Cyber Attack. Fixed mistaken horizontal cues for targets above or below the scope. [Start](docs/drill/start.jpg) · [Hit](docs/drill/hit.jpg) · [Results](docs/drill/results.jpg) · [Four seconds of scripted aim](docs/drill/run.webm). The scripted player fired five shots, then let the timer run out. Human scoring difficulty remains unmeasured.
