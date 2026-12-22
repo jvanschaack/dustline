@@ -45,6 +45,11 @@ async function run(){
       me.p.set(1,-2.4,0);me.yaw=-Math.PI/2;
       enemy.p.set(-25,-2.4,0);enemy.yaw=Math.PI/2;
       const sight=()=>visible(eye(enemy),eye(me));
+      // The creek pole at (-8, 0) blocks the center even on a clear day.
+      opt.weather=0;lighting();
+      check(!sight(),'pole did not block clear-weather view');
+      // Keep all sight and flash distances identical in the open lane beside it.
+      me.p.z=enemy.p.z=1;
       let views=[];
       for(let w of [0,5,4,5,3,5,0]){
         opt.weather=w;lighting();loop(last);loop(last);
@@ -60,12 +65,12 @@ async function run(){
       check(sight(),'bridge crossing');
       // A flash resting in the deepest haze can lose line of sight even
       // though two standing soldiers can still see each other's eyes.
-      me.p.set(1,-2.4,0);enemy.p.set(-12,-2.4,0);
+      me.p.set(1,-2.4,1);enemy.p.set(-12,-2.4,1);
       check(sight(),'standing at 13 m');
       me.safe=me.blind=0;
       function flashAt(x){
         launch(enemy,2,V(0,0,0),now);
-        grenades[0].p.set(x,-2.32,0);
+        grenades[0].p.set(x,-2.32,1);
         equipment();
         return me.blind>now
       }
