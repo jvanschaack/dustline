@@ -56,6 +56,8 @@ Press **R** during the Lodestar or Bracken firing cycle to queue a reload. The B
 
 **Grenades** trigger a directional sound when you're exposed to a blast. In standard play, the pointer shows the threat's direction and the ring shows fuse time. Red means one second or less. Solid cover blocks blast damage. In Settings, **Dark flashbangs** replaces the white screen with a dark one for the same duration.
 
+**Combat audio** uses stereo direction, distance and cover. Gunshots sound muffled through walls. A short passing sound marks an enemy bullet that just missed your head. Shotgun pellets skip this cue.
+
 Hold **Tab** to compare teams. The wheel scrolls long rosters while the board is open. After a match, review your best streak and headshot kills, then choose **Rematch** to play again with the same setup.
 
 **Toggle aim** in Settings lets you click the right mouse button once to aim and again to lower the weapon. Hold either Shift key to steady the scope for up to four seconds. Release early to conserve breath. After exhaustion, half the gauge must refill before you can steady again.

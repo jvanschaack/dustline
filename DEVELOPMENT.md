@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Explore combat audio and directional awareness across the map.
-2. Prototype an objective that uses the existing landmarks and shifts the fight during a match.
+1. Prototype a rotating control point at existing landmarks.
+2. Validate pathing, scoring, saves and readability before enabling it in the lobby.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -180,10 +180,18 @@ All 25 Node checks and sixteen browser suites passed. A 60 Hz run started reload
 
 ## 24 · Squad rescues
 
-On `codex/squad-rescues`, one bot approaches each casualty. A spare ally covers the hold while the closest free runner or carrier pursues the EMP. The rescuer faces the casualty and crouches when sightlines permit. Enemy plants, threats and the round clock can interrupt or prevent a rescue. [Bridge before](docs/squad/before.jpg) · [After](docs/squad/after.jpg).
+In [PR #28](https://github.com/jvanschaack/dustline/pull/28), one bot approaches each casualty. A spare ally covers the hold while the closest free runner or carrier pursues the EMP. The rescuer faces the casualty and crouches when sightlines permit. Enemy plants, threats and the round clock can interrupt or prevent a rescue. [Bridge before](docs/squad/before.jpg) · [After](docs/squad/after.jpg).
 
 All 25 Node tests and seventeen browser suites passed. Twelve seeded 20-player rounds started with four casualties on the bridge and 4.2 seconds without perception. Peak simultaneous bot holds fell from 15 to four, with duplicate work dropping from 278 ticks per round to zero. All four revives finished in each trial. Mean simulation time measured 0.037 ms before and 0.043 ms after, excluding rendering. Combat and round lengths diverged after perception resumed. Independent review caught late plant and loose device failures, both now covered.
 
 ### Design review after twenty-four cycles
 
 Movement and weapon timing now give players more control in close fights. Rescue teamwork and spectating make Cyber downtime easier to follow. These are scripted tests, so human evaluation of pressure remains open in [#19](https://github.com/jvanschaack/dustline/issues/19). The next opportunities are directional sound and a rotating fight around Mill Creek landmarks. Keep any prototype separate until bots, match flow and feedback work together. Single-file testing is still viable, though interactions between shared HUD prompts and input handlers need regression coverage. No pending owner decision. Resume from main after merging the squad branch.
+
+## 25 · Field audio
+
+On `codex/field-audio`, gunfire uses cached synthesized sounds, three-dimensional distance, stereo direction and a muffled tone behind solid cover. Close misses have a brief directional cue. No pellets or shots stopped short trigger it. Killcams suppress live positional effects. Sound synthesis has an independent noise source and overlapping peaks are limited.
+
+Chromium rendered the same rifle through a doorway and a solid wall at 2 m. Energy behind the wall fell 86% relative to the doorway. Nineteen simultaneous shots at full volume peaked at 0.99, previously 5.20 before output clipping. A single offline render took 5.5 ms vs 13.8 ms, with first-use setup rising from 2.7 to 6.1 ms. This is a synthetic stress case. All 25 Node checks and eighteen Chromium suites passed. An independent reviewer verified actual shots, stance, cover and replay timing.
+
+[Before](docs/audio/old.mp3) · [After](docs/audio/new.mp3) · [Left and right passes, alone then with gunfire](docs/audio/pass.mp3). The first two clips play a rifle locally, through a doorway, through a wall, suppressed, then the other five weapons. Recorded from the game’s Web Audio graph. No external samples.

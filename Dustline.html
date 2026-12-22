@@ -693,7 +693,7 @@ function spawn(a){
  if(value>best){best=value;a.p=p}
  }
  let w=a.kit.w;
- if(a===me){a.travel=V();a.lower=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
+ if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:mag(a,w)*3,5:48},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
@@ -849,7 +849,7 @@ function fire(a){
  let due=a.nextShot[i]??now,continuous=i<3&&now-due<=dt+shotEpsilon;
  a.nextShot[i]=(continuous?due:now)+60/w.rpm;a.shot=now;a.firedWeapon=i;a.ammo[i]--;a.count++;a.safe=0;
  let quiet=i!==5&&a.kit.a===2;if(!quiet){a.loud=now+1.6;a.noise=now+1}
- gunshot(i,a.p,quiet);let o=eye(a),d=look(a),start=o.clone().addScaledVector(d,.78);start.y-=.13;if(player)start.addScaledVector(dir(a.yaw+pi/2),.21*(1-ads));
+ gunshot(i,a.p,quiet,false,a.h*.9);let o=eye(a),d=look(a),start=o.clone().addScaledVector(d,.78);start.y-=.13;if(player)start.addScaledVector(dir(a.yaw+pi/2),.21*(1-ads));
  // The player's flash is attached to the view model. Keep world effects out of the optic.
  if(!player){fx('fire',start,V(),.054,quiet?.064:.18);fx('smog',start,V(0,.7,0),.29,.085)}
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
@@ -869,6 +869,7 @@ function fire(a){
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
  if(!player&&(!j||victim===me&&!hitInfo.obj))a.shotLine={from:start,to:p,weapon:i,quiet};
+ if(!player&&a.team!==me.team&&victim!==me&&i!==4)flyby(o,ray,hitInfo.t);
  breakAlong(o,ray,hitInfo.t);
  if(!hitInfo.obj&&plate){
  impact(p,'tin');points=Math.max(points,plate.points)
@@ -1040,21 +1041,98 @@ function viewModel(){
 }
 // Web Audio and transient effects
 let audio,master,noise;
+const reports=new Map();
 function audioOn(){
- if(!audio){audio=new AudioContext();master=audio.createGain();master.connect(audio.destination);noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);let d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rand()*2-1}
+ if(!audio){
+ audio=new AudioContext();master=audio.createGain();
+ // Keep the normal mix linear. Round off peaks when a squad fires together.
+ let trim=audio.createGain(),limit=audio.createWaveShaper(),curve=new Float32Array(4097);
+ trim.gain.value=.25;
+ for(let i=0;i<curve.length;i++){
+ let x=(i-2048)/512,v=Math.abs(x);
+ curve[i]=v<=.7?x:Math.sign(x)*(.7+.29*Math.tanh((v-.7)/.29))
+ }
+ limit.curve=curve;master.connect(trim).connect(limit).connect(audio.destination);
+ reports.clear();noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+ // Sound generation must not change shot spread or squad choices.
+ let d=noise.getChannelData(0),seed=917;
+ for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;d[i]=seed/2147483648-1}
+ }
  audio.resume()?.catch(()=>{});master.gain.value=opt.volume/100
 }
 function sound(freq,length,gain,pos=null,rough=0){
- if(!audio||paused||!opt.volume)return;
- let t=audio.currentTime,volume=audio.createGain(),pan=audio.createStereoPanner(),l=pos&&me?dist(pos,(watch||me).p):0;
- if(l>1)pan.pan.value=Math.sin(angle((watch||me).p,pos)-(watch||me).yaw)*.84;
+ if(!audio||paused||!opt.volume||pos&&killcamActive())return;
+ let t=audio.currentTime,volume=audio.createGain(),pan=audio.createStereoPanner(),l=pos&&me?pos.distanceTo((watch||me).p):0;
+ if(l>1&&dist((watch||me).p,pos)>.1)pan.pan.value=Math.sin(angle((watch||me).p,pos)-(watch||me).yaw)*.84;
  volume.gain.setValueAtTime(gain/(1+l*.12),t);volume.gain.exponentialRampToValueAtTime(.0001,t+length);volume.connect(pan).connect(master);
  let osc=audio.createOscillator();osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(22,freq*(1-.74*rough)),t+length*.73);osc.connect(volume);osc.start();osc.stop(t+length);
  if(rough){let n=audio.createBufferSource(),f=audio.createBiquadFilter();n.buffer=noise;f.type='lowpass';f.frequency.value=freq*rough*19;n.connect(f).connect(volume);n.start(t);n.stop(t+length)}
 }
-function gunshot(i,p,q,recorded=false){
- if(!recorded&&killcamActive())return;
- sound([132,187,109,74,81,235][i]*(q?2:1),q?.094:[.22,.15,.29,.65,.46,.17][i],q?.16:.73,p,q?.32:1);if(!q)sound(930+i*118,.085,.19,p,1)}
+// One cached mono report per barrel. A short crack leads a falling thump,
+// mechanical clack and scattered outdoor reflections.
+function weaponReport(i,quiet){
+ let key=i+(quiet?6:0);
+ if(reports.has(key))return reports.get(key);
+ let rate=audio.sampleRate,base=[106,151,87,67,81,182][i],time=[.41,.32,.47,.72,.58,.29][i];
+ if(quiet){base*=1.65;time*=.48}
+ let buf=audio.createBuffer(1,Math.ceil(time*rate),rate),data=buf.getChannelData(0),white=noise.getChannelData(0);
+ let bass=0,mid=0,phase=0,offset=Math.floor(rate*i/7);
+ let depth=1-Math.exp(-TAU*base*4/rate),edge=1-Math.exp(-TAU*(quiet?1420:4100+base*5)/rate);
+ let decay=k=>Math.exp(-k/(time*rate)),fall=decay(56),attack=decay(72),punch=decay(21),echo=decay(5);
+ let sweep=1,snap=1,thump=1,air=1;
+ for(let j=0;j<data.length;j++){
+ let t=j/rate,n=white[(j+offset)%white.length];
+ bass+=(n-bass)*depth;mid+=(n-mid)*edge;
+ phase+=TAU*base*(.58+1.45*sweep)/rate;
+ let crack=(mid-bass)*snap*(quiet?.45:1.42);
+ let body=(Math.sin(phase)*.43+bass*(i===3||i===4?3.9:2.5))*thump;
+ let clack=(n-mid)*.27*Math.exp(-Math.abs(t-.034)*520);
+ let tail=(bass*(i===3||i===4?1.5:.98)+mid*.15)*air;
+ sweep*=fall;snap*=attack;thump*=punch;air*=echo;
+ data[j]=Math.tanh(crack+body+clack+tail)*Math.min(1,j/6)*(quiet?.27:.82)
+ }
+ if(!quiet)for(let [delay,level] of [[.057,.19],[.103,.11],[.161,.06]]){
+ let gap=Math.round(delay*rate);
+ for(let j=data.length-1;j>=gap;j--)data[j]+=data[j-gap]*level
+ }
+ reports.set(key,buf);return buf
+}
+function gunshot(i,p,quiet,recorded=false,height=0){
+ if(!audio||paused||!opt.volume||!recorded&&killcamActive())return;
+ let listener=watch||me,local=recorded||p===listener.p;
+ let source=audio.createBufferSource(),gain=audio.createGain();
+ source.buffer=weaponReport(i,quiet);
+ source.playbackRate.value=1+Math.sin(now*103+p.z)*.027;
+ if(local)source.connect(gain);
+ else{
+ let origin=eye(listener),d=p.clone().sub(origin);
+ d.y+=height;
+ let range=d.length(),bearing=angle(listener.p,p)-listener.yaw;
+ let blocked=range>.5&&trace(origin,d.normalize(),range-.12).obj;
+ let tone=audio.createBiquadFilter(),pan=audio.createStereoPanner();
+ tone.type='lowpass';tone.Q.value=-3;
+ tone.frequency.value=blocked?800:Math.max(1750,15000/(1+range*.043))*(1+.34*Math.min(0,Math.cos(bearing)));
+ pan.pan.value=Math.sin(bearing)*.86*Math.min(1,dist(listener.p,p)/2);
+ gain.gain.value=(blocked?.52:1)/(1+range*.12);
+ source.connect(tone).connect(pan).connect(gain)
+ }
+ gain.connect(master);source.start()
+}
+// A short pass-by only when the traced round actually crosses the listener.
+function flyby(o,ray,length){
+ if(!audio||paused||!opt.volume||me.dead||now<me.nextPass)return;
+ let ear=eye(me),t=ear.clone().sub(o).dot(ray);
+ if(t<3||t+.15>=length)return;
+ let closest=o.clone().addScaledVector(ray,t),offset=closest.sub(ear),d=offset.length();
+ if(d>1.35||d<.1||trace(ear,offset.normalize(),d).obj)return;
+ me.nextPass=now+.16;
+ let n=audio.createBufferSource(),tone=audio.createBiquadFilter(),gain=audio.createGain(),pan=audio.createStereoPanner(),at=audio.currentTime;
+ n.buffer=noise;tone.type='bandpass';tone.Q.value=2;
+ tone.frequency.setValueAtTime(5200,at);tone.frequency.exponentialRampToValueAtTime(920,at+.09);
+ gain.gain.setValueAtTime(.52*(1-d/1.6),at);gain.gain.exponentialRampToValueAtTime(.001,at+.105);
+ pan.pan.value=offset.dot(dir(me.yaw+pi/2))*.91;
+ n.connect(tone).connect(gain).connect(pan).connect(master);n.start(at);n.stop(at+.11)
+}
 function announce(s){messages.unshift({s,t:now});messages.length=Math.min(messages.length,3);sound(510,.32,.23);sound(765,.21,.17)}
 function popup(s){pops.unshift({s,t:now});pops.length=Math.min(pops.length,4)}
 // Glass reacts to actual impacts only. Sight, trajectory previews and navigation stay read-only.
