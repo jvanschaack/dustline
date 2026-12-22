@@ -383,7 +383,9 @@ function building([type,x,z,w,d,m]){
 function crate(x,z,a=1.5,y=ground(x,z)){
  box('crate',x,y+a/2,z,a,a,a,true);for(let s of [-1,1]){part('wood',x,y+a/2,z+s*a*.51,a*1.32,.12,.06,0,0,s*pi/4);for(let k of [-1,1]){part('wood',x,y+a/2,z+k*a*.46,a+.07,a,.09);part('wood',x,y+a/2+k*a*.425,z,a+.1,.12,a+.1)}}
 }
+const treeCrowns=[];
 function tree(x,z,k=1,pine=false,solid=true){
+ if(solid)treeCrowns.push({x,z,r:(pine?1.8:3.5)*k});
  let y=bank(z);part('bark',x,y+2.3*k,z,.5*k,4.6*k,.5*k);if(solid)collider('wood',x,y+2*k,z,.5*k,4*k,.5*k);
  for(let i=0;i<5;i++){
  let t=i*2.4,r=k*(1.25-i*.22),a=3.6-i*.32;
@@ -860,7 +862,7 @@ function spawn(a){
  }
  let w=a.kit.w;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
- a.recoveryGoal=null;
+ a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:reserveCap(a,w),5:reserveCap(a,5)},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
@@ -2054,7 +2056,13 @@ function orders(a){
  if(rally?.goals.has(a))return rally.goals.get(a);
  if(a.post)return a.post.point;
  if(relay)return relay.scouts.includes(a)?relay.next:relay.spots[a.id%relay.spots.length];
- let pack=packages.find(b=>!b.taken&&dist(p,b.p)<15);if(pack)return pack.p;
+ // A detour to the stairs can briefly take a bot outside discovery range.
+ if(a.supplyGoal?.taken||now>=a.supplyUntil)a.supplyGoal=null;
+ if(!a.supplyGoal){
+ let pack=packages.find(b=>!b.taken&&dist(p,b.p)<15);
+ if(pack){a.supplyGoal=pack;a.supplyUntil=now+10;a.path=[];a.nextPath=0}
+ }
+ if(a.supplyGoal)return a.supplyGoal.p;
  if(a.memory&&now<a.forget)return a.memory;
  if(!a.checkpoint){let g=V(a.flank,0,s*13);if(dist(p,g)>6&&Math.abs(p.z)>18)return g;a.checkpoint=true}
  if(!a.goal||dist(p,a.goal)<5||now>a.change){let f=pick(foes(a));a.goal=f?f.p.clone().add(V(rand()*10-5,0,rand()*8-4)):V();a.change=now+5}
@@ -2167,12 +2175,97 @@ function bot(a){
  if(a.stuck>.65){a.path=[];a.nextPath=0;a.stuck=0;a.change=now;if(a.grounded)a.vy=C.jump}
 }
 // Air support
+// Choose a level, outdoor landing as close to the call as possible.
+function supplyLanding(a){
+ let aim=a.p.clone().addScaledVector(dir(a.yaw),1.6);
+ function open(x,z){
+ if(Math.abs(x)>58||Math.abs(z)>58||!grid[node(x,z)])return false;
+ let y=ground(x,z);
+ if(!clear(x,y,z,26,.6))return false;
+ if(treeCrowns.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+1.25)**2))return false;
+ if(buildings.some(b=>Math.abs(x-b.x)<b.w/2+2.45&&Math.abs(z-b.z)<b.d/2+2.45))return false;
+ for(let u of [-.56,.56])for(let v of [-.56,.56])if(ground(x+u,z+v)!==y)return false;
+ let point={x,z};
+ return !packages.some(f=>!f.taken&&dist(f.p,point)<1.75)
+ &&!aircraft.some(f=>f.kind===1&&!f.dropped&&dist(f.center,point)<2.5)
+ &&!bombs.some(b=>b.pack&&dist(b.o.position,point)<2.5)
+ }
+ aim.y=ground(aim.x,aim.z);
+ if(open(aim.x,aim.z)&&Math.abs(aim.y-a.p.y)<.5&&inReach(a,aim))return aim;
+ let best=null,range=Infinity;
+ for(let x=Math.round(a.p.x)-16;x<=Math.round(a.p.x)+16;x++)
+ for(let z=Math.round(a.p.z)-16;z<=Math.round(a.p.z)+16;z++){
+ let d=(x-aim.x)**2+(z-aim.z)**2;
+ if(d>=range||!open(x,z))continue;
+ // Prefer the caller's side of walls and bridge rails, with space to see the crate.
+ let q=V(x,ground(x,z),z);
+ if(Math.abs(q.y-a.p.y)>.5)d+=25;
+ if(!inReach(a,q))d+=36;
+ if(dist(a.p,q)<1.1)d+=4;
+ if(d<range){range=d;best=q}
+ }
+ return best
+}
+const cargo=rigidPart(b=>{
+ let frame=0x242e33,canvas=0x737849,clasp=0xabafb0;
+ b(canvas,0,-.01,0,1.13,.82,1.13);
+ b(0x94985c,0,.431,0,1.16,.109,1.16);
+ b(frame,0,-.465,0,1.19,.15,1.19);
+ for(let i=0;i<4;i++){
+ let yaw=i*pi/2,c=Math.cos(yaw),s=Math.sin(yaw);
+ const bar=(m,x,y,z,w,h,d)=>b(m,x*c+z*s,y,z*c-x*s,w,h,d,cube,0,yaw);
+ bar(frame,0,.325,.57,1.16,.083,.05);
+ bar(frame,.534,0,.534,.13,1.12,.13);
+ bar(clasp,.534,.32,.534,.139,.118,.139);
+ bar(frame,0,.062,.572,.493,.402,.032);
+ for(let k=-1;k<=1;k++){
+ bar('lamp',k*.11,.031,.595,.063,.175,.018);
+ b('lamp',k*.11*c+.595*s,.165,.595*c-k*.11*s,.063,.104,.063,cone)
+ }
+ for(let side of [-1,1]){
+ bar(0xd18326,side*.36,.028,.58,.092,.94,.041);
+ bar(frame,side*.36,-.16,.603,.137,.166,.032);
+ bar(clasp,side*.36,-.16,.623,.088,.059,.018)
+ }
+ }
+ for(let s of [-1,1]){
+ b(0xd18326,s*.36,.5,0,.092,.03,1.17);
+ b(0xd18326,0,.519,s*.36,1.17,.03,.092)
+ }
+});
+function chuteModel(){
+ let vertices=[],colors=[],cords=[];
+ // Scalloped cloth panels share a vent at the crown.
+ for(let i=0;i<12;i++){
+ let color=new T.Color(i%3?0xd78a30:0xefe3ba);
+ function point(u,v){
+ let theta=(i+u)*TAU/12,arc=.12+v*1.37,r=(2.04+.14*Math.sin(pi*u))*Math.sin(arc);
+ return [r*Math.cos(theta),4.74+1.46*Math.cos(arc)+.14*v*Math.sin(pi*u),r*Math.sin(theta)]
+ }
+ for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+ let a=point(j/4,k/4),b=point((j+1)/4,k/4),c=point((j+1)/4,(k+1)/4),d=point(j/4,(k+1)/4);
+ vertices.push(...a,...b,...c,...a,...c,...d);
+ for(let n=0;n<6;n++)colors.push(color.r,color.g,color.b)
+ }
+ let [x,y,z]=point(0,1);
+ cords.push(x<0?-.51:.51,.5,z<0?-.51:.51,x,y,z)
+ }
+ let g=new T.BufferGeometry(),lines=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ lines.setAttribute('position',new T.Float32BufferAttribute(cords,3));
+ let canopy=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1}));
+ canopy.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0x564e3e})));
+ return canopy
+}
+const supplyChute=chuteModel();
 function activate(a,j,p){
  let k=a.awards.indexOf(j);if(k<0)return;
  if(j===2&&!p){if(throwing)return;me.aiming=me.reloadQueued=me.shellTap=false;targeting=j;document.exitPointerLock?.();return}
+ let center=j===1?supplyLanding(a):(p||V()).clone();
+ if(!center){if(a===me)announce('Move to open ground');return}
  a.awards.splice(k,1);if(a.bonus===j&&!a.awards.includes(j))a.bonus=null;announce((a.team?'Enemy ':'Friendly ')+streak[j]);
  if(!j){uav[a.team]=now+C.uav;return}
- let center=(j===1?a.p:p||V()).clone();
  for(let n=0;n<(j===2?3:1);n++){
  let o=group(dynamic),jet=j===2;
  mesh(o,'olive',0,0,0,2,1.75,jet?9:5);mesh(o,'slate',0,.14,-2.2,1.8,1.36,1.7);mesh(o,'dark',0,.25,3.7,.5,.52,4);mesh(o,'olive',0,1,5.4,.45,2,1.3);
@@ -2180,6 +2273,16 @@ function activate(a,j,p){
  }
 }
 function air(){
+ if(packages.length)packages=packages.filter(f=>{
+ if(f.taken)return false;
+ if(f.chute){
+ let fold=T.MathUtils.smoothstep(now-f.landed,0,.56);
+ f.chute.scale.set(1-.64*fold,1-fold,1-.64*fold);
+ f.chute.position.x=fold*1.28;
+ if(fold===1){f.o.remove(f.chute);f.chute=null}
+ }
+ return true
+ });
  aircraft=aircraft.filter(f=>{
  let t=now-f.start,j=f.kind,p=f.p;f.o.visible=t>=0;if(t<0)return true;
  if(j===3){
@@ -2195,16 +2298,29 @@ function air(){
  }else{
  p.copy(f.center).add(V(j===2?(f.n-1)*7:0,24,(2.5-t)*(j===2?37:18)));f.o.rotation.y=0;
  if(t>=2.5&&!f.dropped){f.dropped=true;let pack=j===1;
- let o=mesh(dynamic,pack?'olive':'dark',p.x,p.y,p.z,pack?1.2:.26,pack?1.2:.66,pack?1.2:.26);
- bombs.push({o,pack,owner:f.owner,speed:pack?6:19})}
+ let o=pack?cargo.clone():mesh(dynamic,'dark',p.x,p.y,p.z,.26,.66,.26);
+ let chute=null;
+ if(pack){
+ o.position.copy(f.center);o.position.y+=24;
+ chute=supplyChute.clone();o.add(chute);dynamic.add(o)
+ }
+ bombs.push({o,pack,chute,owner:f.owner,speed:pack?6:19,released:now})}
  }
  if(j!==2)f.rotor.rotation.y+=dt*32;
  if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}return true
  });
  bombs=bombs.filter(b=>{let p=b.o.position;p.y-=dt*b.speed;let landing=ground(p.x,p.z)+.56;
- if(!b.pack)for(let q of near(p.x,p.z))if(inside(p.x,p.z,q,0))landing=Math.max(landing,q.y1+.2);
+ if(b.pack){
+ let t=now-b.released,open=T.MathUtils.smoothstep(t,.06,.58);
+ b.chute.scale.set(.16+.84*open,.12+.88*open,.16+.84*open);
+ b.o.rotation.z=Math.sin(3.3*t)*.094*open*clamp((p.y-landing)*.65,0,1)
+ }else for(let q of near(p.x,p.z))if(inside(p.x,p.z,q,0))landing=Math.max(landing,q.y1+.2);
  if(p.y>landing)return true;p.y=landing;
- if(b.pack){if(!clear(p.x,p.y-.56,p.z,1.2,.61)){p.copy(pos(closest(p)));p.y=ground(p.x,p.z)+.56}packages.push({o:b.o,p});announce('Supply crate landed')}else{blast(p,b.owner,9,'Airstrike');dynamic.remove(b.o)}return false})
+ if(b.pack){
+ let shadow=new T.Mesh(tube,contactMat);
+ shadow.position.y=-.548;shadow.scale.set(1.89,.012,1.65);b.o.add(shadow);
+ packages.push({o:b.o,p,chute:b.chute,landed:now});sound(91,.37,.6,p,.75);announce('Supply crate landed')
+ }else{blast(p,b.owner,9,'Airstrike');dynamic.remove(b.o)}return false})
 }
 
 // Front end and input
@@ -2722,7 +2838,9 @@ function hudDraw(){
  let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
  marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
  }
- for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
+ for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
+ for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
+ for(let b of packages)if(!b.taken)marker(b.p.clone().add(V(0,.65,0)),'SUPPLIES',gold,true);
  if(!drill&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
  if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
  let top=f.p.clone().add(V(0,.55,0));
