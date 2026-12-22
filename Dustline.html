@@ -1311,14 +1311,19 @@ function fuelStation(){
  };
  const ivory='#ffefc6',navy='#143441',amber='#ffb844',oxide='#bd402b';
  bar(0,0,1024,512,navy);
- // Winged prairie sun and speed stripes.
- for(let i=0;i<3;i++)for(let side of [0,1]){
- let w=136-i*36;bar(side?843:181-w,49+32*i,w,18,i?oxide:amber)
+ // Roadside enamel. Fit the lettering to its panels even without Impact.
+ g.beginPath();g.arc(104,92,66,0,pi*2);g.fillStyle=amber;g.fill();
+ for(let j=0;j<4;j++)bar(36,88+j*18,136,6+j*2,navy);
+ g.save();g.transform(1,0,-.14,1,14,0);
+ g.font='120px Impact, Arial Black, sans-serif';g.letterSpacing='6px';
+ function word(name,x,y,w,h){
+ const m=g.measureText(name);
+ g.save();g.translate(x,y);g.scale(w/m.width,h/m.actualBoundingBoxAscent);
+ g.fillStyle=ivory;g.fillText(name,0,0);g.restore()
  }
- g.beginPath();g.arc(267,92,68,0,pi*2);g.fillStyle=amber;g.fill();
- for(let j=0;j<4;j++)bar(192,88+j*19,150,6+j*2,navy);
- g.save();g.translate(580,0);g.transform(1,0,-.14,1,14,0);
- text('MILL CREEK',0,126,101,ivory);g.restore();
+ word('MILL',200,83,212,54);word('CREEK',200,154,212,54);
+ bar(440,0,12,186,oxide);bar(460,0,12,186,amber);
+ word('FUEL',509,153,486,122);g.restore();
  bar(0,190,1024,322,ivory);
  bar(21,205,982,280,navy);
  for(let j=0;j<2;j++){
@@ -1327,20 +1332,37 @@ function fuelStation(){
  bar(422,y,544,98,'#d7ddbd');
  text(j?'006.42':'024.33',689,y+80,91,'#1b3130','Consolas')
  }
+ // Mirror one striped wing out from each side of the badge.
+ bar(0,512,1024,256,navy);
+ g.save();g.translate(0,512);g.transform(1,0,.74,1,0,0);
+ bar(32,0,1024,96,oxide);bar(70,0,1024,96,amber);
+ bar(112,0,1024,96,ivory);bar(154,0,1024,96,oxide);
+ bar(200,44,1024,18,ivory);g.restore();
+ bar(0,592,1024,16,navy);
+ for(let x of [375,701]){
+ bar(x,512,3,82,'#0005');bar(x+3,512,2,82,'#fff4')
+ }
  for(let i=0;i<4;i++){
- bar(256*i,512,256,256,navy);
- text('0'+(i+1),256*i+128,684,146,ivory);
- bar(256*i+51,704,154,11,amber)
+ text('0'+(i+1),256*i+128,714,94,ivory);
+ bar(256*i+78,728,100,7,amber)
  }
  let map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  M.sign=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22});
- // Bake all twenty faces into one draw.
+ // Bake the fascia and pump faces into one draw.
  const positions=[],uv=[];
  function sign(x,y,z,angle,w,h,top,height,left=0,width=1024){
  for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
  let d=(u-.5)*w;
  positions.push(x+d*Math.cos(angle),y+(v-.5)*h,z-d*Math.sin(angle));
  uv.push((left+u*width)/art.width,1-(top+(1-v)*height)/art.height)
+ }
+ }
+ function fascia(x,z,angle,half){
+ sign(x,4.77,z,angle,4.9,.82,3,178);
+ const w=half-2.45;
+ for(const s of [-1,1]){
+ const d=s*(2.45+w/2);
+ sign(x+d*Math.cos(angle),4.73,z-d*Math.sin(angle),angle,w,.42,518,84,s<0?1024:0,s*1024)
  }
  }
  let number=0;
@@ -1373,8 +1395,8 @@ function fuelStation(){
  part('rust',44,4.86,18,17.15,.24,13.15);
  part('trim',44,4.55,18,17.1,.12,13.1);
  for(let s of [-1,1]){
- sign(44,4.77,18+s*6.59,s<0?pi:0,4.9,.82,3,178);
- sign(44+s*8.59,4.77,18,s*pi/2,4.9,.82,3,178);
+ fascia(44,18+s*6.59,s<0?pi:0,8.59);
+ fascia(44+s*8.59,18,s*pi/2,6.59);
  part('dark',44,4.43,18+4*s,16.56,.13,.22);
  part('dark',44+s*5,4.41,18,.22,.18,12.7);
  for(let dx of [-3.7,3.7]){
@@ -1388,7 +1410,7 @@ function fuelStation(){
  part('pump',x,0,z+1,1,1,1,0,x===39?0:pi,0,pump);
  for(let s of [-1,1]){
  sign(x,1.48,z+1+s*.404,s<0?pi:0,.89,.552,191,315);
- sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,516,248,number*256+4,248)
+ sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,609,158,number*256+49,158)
  }
  number++;
  part('trim',x,3.42,z,.51,.22,.51);
@@ -1917,7 +1939,7 @@ function edgeOpen(edges,n,m,bit){
 // Reuse packed lists across searches. Keep the original tie break by
 // replacing the cheapest entry with the last one on every removal.
 const pendingCell=[],pendingCost=[];
-function floorRoute(a,b,walkable=grid){
+function floorRoute(a,b,walkable=grid,occupiedBelow){
  let edges=walkable===upstairs?upperEdges:streetEdges;
  let start=closest(a,walkable,true),end=closest(b,walkable),dest=pos(end),size=1,path=[];
  costMap.fill(1e7);costMap[start]=0;pendingCell[0]=start;pendingCost[0]=0;
@@ -1927,7 +1949,7 @@ function floorRoute(a,b,walkable=grid){
  pendingCell[best]=pendingCell[size];pendingCost[best]=pendingCost[size];
  if(n===end){while(n!==start){path.push(pos(n));n=prev[n]}break}
  if(walkable!==upstairs&&links.has(n))for(let m of links.get(n)){
- if(m<grid.length&&!walkable[m])continue;
+ if(m<grid.length?!walkable[m]:occupiedBelow?.has(m))continue;
  let score=costMap[n]+1;
  if(score>=costMap[m]-.001)continue;
  costMap[m]=score;prev[m]=n;pendingCell[size]=m;pendingCost[size++]=score+1.16*dist(pos(m),dest)
@@ -4749,7 +4771,7 @@ function interact(a,assigned){
  }
  shareAmmo(a,target.p)
  }
- else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
+ else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=emp.detours=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
  if(name==='Defuse'){
  a.defuses++;a.score+=150;emp.planted=false;emp.defuser=null;
@@ -4822,12 +4844,15 @@ function moveRelay(){
 // Only mask their cells on a local copy of the ground grid.
 function relayRoute(a,g,forward=false){
  let point=forward?rally.p:relay.p;
- if(a.p.y>0||a.p.distanceTo(point)>12)return route(a.p,g);
- let free;
+ if(a.p.y>0||g.y>0||a.p.distanceTo(point)>12)return route(a.p,g);
+ let free,below;
  for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&(forward?!u.dead&&u.p.distanceTo(point)<6:inZone(u))){
- free??=grid.slice();free[node(u.p.x,u.p.z)]=0
+ // A teammate under the bridge blocks only the lower passage.
+ let cell=node(u.p.x,u.p.z);
+ if(u.p.y<-.4&&lowerNode[cell])(below??=new Set()).add(lowerNode[cell]);
+ else{free??=grid.slice();free[cell]=0}
  }
- return free?floorRoute(a.p,g,free):route(a.p,g)
+ return free||below?floorRoute(a.p,g,free,below):route(a.p,g)
 }
 function relayLogic(){
  let r=relay,end=Math.min(now,ends);
@@ -5041,9 +5066,28 @@ function endRally(){
 function rallyRoute(a,p){
  let limit=(rallyDuration-2)*botSpeed(a);
  if(dist(a.p,p)>limit)return;
- let path=route(a.p,p),from=upperFloor(a.p);
- if(from&&!onSteps(a.p))path=[...floorRoute(from.foot,p),...path];
- if(!atRally(a,p)&&(!path.length||dist(path[0],p)>.1))return;
+ // A normal patrol replans at each landing. Check the entire trip
+ // before accepting a timed order, including stairs in both buildings.
+ if(atRally(a,p))return [];
+ let step=onSteps(a.p),from=step||upperFloor(a.p),to=upperFloor(p);
+ let start=a.p,path=[];
+ function walk(end,cells){
+ let leg=floorRoute(start,end,cells);
+ if(!leg.length&&dist(start,end)>1.2)return false;
+ path=[...leg,...path];return true
+ }
+ if(from&&(step||from!==to)){
+ if(!step&&!walk(from.top,upstairs))return;
+ start=from===to?from.top:from.foot;
+ if(!step)path.unshift(from.top);
+ path.unshift(start)
+ }
+ if(to&&from!==to){
+ if(!walk(to.foot,grid))return;
+ path.unshift(to.top,to.foot);start=to.top
+ }
+ if(!walk(p,to?upstairs:grid))return;
+ if(!path.length||dist(path[0],p)>1.2)return;
  let prev=a.p;
  for(let i=path.length-1;i>=0;i--){
  limit-=dist(prev,path[i]);prev=path[i]
@@ -5079,7 +5123,7 @@ function callSquad(target=null){
  if(!allies.length){announce('No squadmates available');return}
  if(!me.grounded||me.mantle||onSteps(me.p)||me.out){announce('Rally on level ground');return}
  // Keep both posts on the marked floor and on the same side of any wall.
- let center=target||me.p,high=!target&&upperFloor(me.p),walkable=high?upstairs:grid,spots=[];
+ let center=target||me.p,high=upperFloor(center),walkable=high?upstairs:grid,spots=[];
  let anchor=target?{p:center,h:C.height[0]}:me;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
  let x=Math.round(center.x)+dx,z=Math.round(center.z)+dz;
@@ -5170,6 +5214,22 @@ function guardPost(a){
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }
+// In the final seconds a Technician behind the terminal wall can look
+// faster than a teammate one step outside the ring. Check only blocked,
+// still plausible ground runs. Bots in the same cell share the route.
+function defuseTravel(a,d,hold){
+ if(d<plantRadius)return 1;
+ let speed=botSpeed(a),direct=(d-plantRadius)/speed,left=emp.end-now;
+ if(left>2*C.defuse||direct+hold>=left||a.p.y!==0||inReach(a,emp.p))return direct;
+ let costs=emp.detours??=new Map(),cell=closest(a.p,grid,true);
+ if(!costs.has(cell)){
+ let path=route(a.p,emp.p),length=0;
+ for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i]);
+ costs.set(cell,{first:path.at(-1),length})
+ }
+ let {first,length}=costs.get(cell);
+ return first?(Math.max(d,dist(a.p,first)+length)-plantRadius)/speed:direct
+}
 // Send one defender to the device. Preserve any hold that still beats the fuse.
 function planDefuse(){
  if(emp.defuseAt===now&&!emp.defuser?.dead)return;
@@ -5183,7 +5243,7 @@ function planDefuse(){
  let close=d<plantRadius&&inReach(a,emp.p);
  // Prefer a sure finish over an estimated arrival that may require a detour.
  if(ready&&!close)continue;
- let travel=close?0:d<plantRadius?1:(d-plantRadius)/botSpeed(a);
+ let travel=close?0:defuseTravel(a,d,hold);
  let time=travel+hold;
  if(close&&!ready||time<eta||time===eta&&d<best.p.distanceTo(emp.p)){
  best=a;ready=close;eta=time
@@ -5527,7 +5587,7 @@ function bot(a){
  v=g.clone().sub(a.p);v.y=0;
  if(v.length()>.18){v.normalize();speed=botSpeed(a)}else a.stance=1;
  if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
- }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&!forward&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
@@ -5538,7 +5598,7 @@ function bot(a){
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
  let crowded=headingToPost||toZone||forward&&[...rally.goals.keys()].some(u=>u!==a&&u.p.distanceTo(a.p)<1.4);
- if(crowded||!passTeammate(a,v)){
+ if(crowded&&!forward||!passTeammate(a,v)){
  v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
  if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
@@ -6209,16 +6269,17 @@ function quit(){
 }
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
+const lockUnavailable='Mouse lock unavailable',lockPending='Requesting mouse lock';
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
 function captureFailed(){
  clearTimeout(captureTimer);
- if(!captured())captureStatus='Mouse lock unavailable';
+ if(!captured())captureStatus=lockUnavailable;
 }
 function requestCapture(){
  if(captured()||paused||targetingActive())return;
  clearTimeout(captureTimer);
  if(!world.requestPointerLock){captureFailed();return}
- captureStatus='Requesting mouse lock';
+ captureStatus=lockPending;
  captureTimer=setTimeout(captureFailed,1250);
  try{world.requestPointerLock()?.catch(captureFailed)}catch{captureFailed()}
 }
@@ -6351,7 +6412,7 @@ world.addEventListener('mouseleave',e=>{
  fieldCursor=null;mouse.fill(false);resetCursor()
 });
 world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
-window.addEventListener('resize',()=>{fieldCursor=null;resetCursor()});
+window.addEventListener('resize',()=>{fieldCursor=otherFloor=null;resetCursor()});
 onmousedown=e=>{
  mapPress=fieldMapOpen();
  if(e.button===1&&!paused){e.preventDefault();reportContact();return}
@@ -6386,12 +6447,22 @@ window.addEventListener('wheel',e=>{
  if(list)list.scrollTop+=e.deltaY*(e.deltaMode===2?list.clientHeight:unit);
  return
  }
- if(me.dead||phase!=='live'||targetingActive()||throwing||fieldMapOpen()){wheelUsed=true;return}
+ let field=fieldMapOpen();
+ if(field)e.preventDefault();
+ if(me.dead||phase!=='live'||targetingActive()||throwing||field&&(rally||emp?.planted)){wheelUsed=true;return}
  if(wheelUsed)return;
  wheelX+=e.deltaX*unit;wheelY+=e.deltaY*unit;
  if(Math.max(Math.abs(wheelX),Math.abs(wheelY))<12)return;
  wheelUsed=true;
- if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
+ if(Math.abs(wheelY)<=Math.abs(wheelX))return;
+ if(field){
+ let place=fieldLevel();
+ if(place){
+ // Wheel up picks the higher surface, down the lower one.
+ otherFloor=(wheelY<0)===place.high?place.id:null;
+ fieldNote=null
+ }
+ }else swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
  if(profileDialog.open){
@@ -6432,7 +6503,7 @@ onkeydown=e=>{
  if(!drill&&k==='KeyM'){
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
  (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
- fieldHeld=true;fieldNote=null;fieldCursor=captured()?me.p.clone():null;
+ fieldHeld=true;fieldNote=null;otherFloor=null;fieldCursor=captured()?me.p.clone():null;
  if(!captured()&&cursorPoint)moveFieldCursor({clientX:cursorPoint.x,clientY:cursorPoint.y});
  keys.KeyM=true;resetCursor();wheelUsed=true
  }
@@ -6487,7 +6558,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyF')releaseCase();if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyF')releaseCase();if(e.code==='KeyM'){fieldHeld=false;wheelUsed=true}if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -6649,7 +6720,7 @@ function fieldLandmarks(scale){
  }
  ctx.restore()
 }
-let fieldCursor=null,fieldNote=null,fieldHeld=false,mapPress=false;
+let fieldCursor=null,fieldNote=null,fieldHeld=false,mapPress=false,otherFloor;
 function fieldLayout(w,h){
  let bar=h<480?28:39,s=Math.max(1,Math.min(h-2*bar-24,w-28,790));
  let panel=w-s>=222&&s>=256?clamp(Math.round(w*.26),178,258):0;
@@ -6662,17 +6733,31 @@ function moveFieldCursor(e){
  if(captured()){
  let p=fieldCursor||me.p;
  fieldCursor=V(clamp(p.x+e.movementX*scale,-60,60),0,clamp(p.z+e.movementY*scale,-60,60))
- }else fieldCursor=V((e.clientX-x)*scale,0,(e.clientY-y)*scale)
+ }else fieldCursor=V((e.clientX-x)*scale,0,(e.clientY-y)*scale);
+ if(otherFloor!=null&&otherFloor!==fieldLevel()?.id)otherFloor=null
+}
+function fieldLevel(){
+ if(!fieldCursor)return;
+ let x=Math.round(fieldCursor.x),z=Math.round(fieldCursor.z);
+ let floor=upperFloor(V(x,3.3,z));
+ if(floor)return {id:floor,high:true,base:'GROUND',alt:'UPSTAIRS'};
+ let bridge=bridges.find(b=>Math.abs(x-b)<=3&&Math.abs(z)<=4);
+ if(bridge!==undefined)return {id:bridge,high:false,base:'DECK',alt:'UNDERPASS'}
 }
 function fieldMark(){
  if(phase!=='live'||emp?.planted)return {};
  if(rally)return {hint:'T   CANCEL RALLY'};
  if(!fieldCursor||Math.max(Math.abs(fieldCursor.x),Math.abs(fieldCursor.z))>60)return {hint:'POINT  +  T   RALLY'};
- let x=Math.round(fieldCursor.x),z=Math.round(fieldCursor.z),point=V(x,ground(x,z),z);
+ let x=Math.round(fieldCursor.x),z=Math.round(fieldCursor.z),cell=node(x,z);
+ let place=fieldLevel(),alt=place&&otherFloor===place.id;
+ let point=V(x,alt?(place.high?3.3:bank(z)):ground(x,z),z);
  let range=dist(me.p,point);
  if(range>50)return {hint:'RALLY   /   50 m LIMIT'};
- if(Math.max(Math.abs(x),Math.abs(z))>58||!grid[node(x,z)])return {hint:'RALLY   /   BLOCKED'};
- return {point,hint:'T   RALLY   /   '+Math.round(range)+' m'}
+ let level=place?(alt?place.alt:place.base):'RALLY';
+ let wheel=place?'WHEEL '+(!!alt===place.high?'↓ ':'↑ ')+(alt?place.base:place.alt):'';
+ let open=alt?(place.high?upstairs[cell]:lowerNode[cell]):grid[cell];
+ if(Math.max(Math.abs(x),Math.abs(z))>58||!open)return {wheel,level,hint:level+'   /   BLOCKED'};
+ return {point,wheel,level,hint:'T   '+level+'   /   '+Math.round(range)+' m'}
 }
 function advanceScout(){
  if(!relay?.warned||opt.hc)return;
@@ -6702,20 +6787,30 @@ function fieldMap(w,h){
  label(panel?'MILL CREEK':active+'   '+time,l+13,t-bar/2,bar*.57,panel?white:tint,'left','Impact',s*.74);
  label('N ↑',l+s-12,t-bar/2,bar*.45,gold,'right','Consolas');
  map(x,y,s,true,true);
- let {point,hint}=fieldMark();
+ let {point,hint,wheel,level}=fieldMark();
+ function floorTag(u,v,name,color){
+ let w=name.length*7.5+16;
+ let px=clamp(u,l+w/2+2,l+s-w/2-2),py=v-24;
+ if(py<t+10||Math.abs(x+me.p.x*s/120-px)<w/2+14&&Math.abs(y+me.p.z*s/120-py)<22)py=v+24;
+ paint(px-w/2,py-9,w,18,ink);
+ label(name,px,py,12,color,'center','Consolas')
+ }
  if(rally){
  let u=x+rally.p.x*s/120,v=y+rally.p.z*s/120;
  let top=v-15<t?v+15:v-15;
  line(u,v,u,top,white,2);
- paint(u+(u+12>l+s?-12:1),top,11,7,blue)
+ paint(u+(u+12>l+s?-12:1),top,11,7,blue);
+ if(upperFloor(rally.p))floorTag(u,v,'UPSTAIRS',blue);
+ else if(rally.p.y<-.4&&lowerNode[node(rally.p.x,rally.p.z)])floorTag(u,v,'UNDERPASS',blue)
  }else if(hint&&fieldCursor&&Math.max(Math.abs(fieldCursor.x),Math.abs(fieldCursor.z))<=60){
  let p=point||fieldCursor,u=x+p.x*s/120,v=y+p.z*s/120,c=point?gold:red;
+ if(wheel)floorTag(u,v,level,c);
  circle(u,v,8,ink,4);circle(u,v,8,c,2);
  if(point)circle(u,v,2,c);
  else{line(u-4,v-4,u+4,v+4,c,2);line(u+4,v-4,u-4,v+4,c,2)}
  }
  let end=t+s+bar/2;
- label('RELEASE M',l+12,end,13,gold,'left','Consolas',s*.38);
+ label(wheel||'RELEASE M',l+12,end,13,gold,'left','Consolas',s*.43);
  if(fieldNote&&now-fieldNote.t<1.2)hint=fieldNote.s.toUpperCase();
  label(hint||'CLOSE MAP',l+s-12,end,13,rally?blue:point?gold:white,'right','Arial Narrow',s*.51);
  if(!panel)return;
@@ -7215,6 +7310,30 @@ function hitBearing(x,y,bearing,alpha,latest,room){
  }
  ctx.restore()
 }
+// The ammo panel leaves one row for free-cursor help. Keep recovery visible
+// even when the browser has no pointer lock API to retry.
+function freeMouseGuide(w,h){
+ let tight=w<450,failed=captureStatus===lockUnavailable,pending=captureStatus===lockPending;
+ let status=tight&&failed?'Lock unavailable':tight&&pending?'Lock requested':captureStatus||'Free mouse';
+ let tips=[status,tight?'Home to level':'Home to level view',keys.KeyX?'X held  Move cursor':tight?'Hold X  Reposition':'Hold X to reposition'];
+ if(w>=580)tips.push('Sides to turn');
+ if(world.requestPointerLock&&!pending)tips.push(failed?'P to retry':'P to lock');
+ let highlight=keys.KeyX?2:Math.abs(me.pitch)>1.15?1:-1;
+ let size=w<520?12:13,gap=tight?14:22;
+ ctx.font='bold '+size+'px Arial Narrow,Arial';
+ let widths=tips.map(s=>Math.ceil(ctx.measureText(s).width));
+ let total=widths.reduce((a,b)=>a+b);
+ let scale=clamp((w-16-gap*tips.length)/total,0,1);
+ let width=total*scale+gap*tips.length,x=(w-width)/2;
+ paint(x,h-32,width,25,ink);
+ for(let i=0;i<tips.length;i++){
+ let span=widths[i]*scale+gap,active=i===highlight;
+ if(i)paint(x,h-26,1,13,'#ffffff52');
+ if(active)paint(x+3,h-30,span-6,21,gold);
+ label(tips[i],x+span/2,h-19,size,active?'#10191e':!i&&failed?gold:white,'center','Arial Narrow',span-gap);
+ x+=span
+ }
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -7400,8 +7519,7 @@ function hudDraw(){
  if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
- let hint=w<700?'P  Lock mouse   •   Home  Level view':(captureStatus||'Free mouse')+'    /    Sides to turn    •    Hold X to reposition    •    Home to level    •    P to lock';
- paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
+ freeMouseGuide(w,h);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
  if(threat){
