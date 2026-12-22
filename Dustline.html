@@ -3759,8 +3759,23 @@ function grenadeWarning(g,{u,v,angleTo}){
  circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
  line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
 }
+// The opaque scope surround hides most of a wide framebuffer. Clip only the
+// color pass, with a two-pixel HUD margin for antialiasing and render scaling.
+const scopeRadius=h=>h*.438;
+function scopeVisible(){
+ return !paused&&!me.dead&&scoped(me)&&ads>.88&&!(emp&&(phase==='warm'||phase==='result'))
+}
+function drawThroughScope(){
+ let r=scopeRadius(hud.height)+2;
+ let x=Math.max(0,Math.floor(world.width*(.5-r/hud.width)));
+ let y=Math.max(0,Math.floor(world.height*(.5-r/hud.height)));
+ renderer.setScissor(x,y,world.width-2*x,world.height-2*y);
+ renderer.setScissorTest(true);
+ try{renderer.render(scene,camera)}
+ finally{renderer.setScissorTest(false)}
+}
 function drawScope(x,y,h){
- const r=h*.438,step=r/17;
+ const r=scopeRadius(h),step=r/17;
  ctx.save();ctx.translate(x,y);
  ctx.beginPath();ctx.rect(-x,-y,x*2,h);ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#090b0c';ctx.fill('evenodd');
  circle(0,0,r,ink,6);circle(0,0,r+5,'#3a4144',1);
@@ -3883,7 +3898,7 @@ function cyberBreak(w,h){
 }
 function hudDraw(){
  markerBoxes.length=nameBoxes.length=0;
- let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
+ let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scopeVisible();
  let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
@@ -4170,7 +4185,8 @@ function loop(ms){
  for(let o of hidden)o.visible=false;
  renderer.render(scene,camera);
  for(let o of hidden)o.visible=true
- }else renderer.render(scene,camera);
+ }else if(scopeVisible()&&!(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate))drawThroughScope();
+ else renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}
  hudDraw()
