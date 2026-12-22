@@ -105,7 +105,7 @@ async function run(){
       f.until=0;step(a);check(!a.recoveryGoal,'consumed pouch still targeted');
 
       // Leave a stationary post, but never abandon an objective for ammo.
-      [a]=reset();let point=windowsByTeam[0][0];a.p.copy(point);a.weapon=a.kit.w;
+      [a]=reset();let point=windowsByEnd[0][0];a.p.copy(point);a.weapon=a.kit.w;
       a.post={point,holding:true,start:now,until:now+10};f=pouch(-19.05,18.4,3.3);
       step(a,100);check(!a.post&&!a.withdraw&&!f.until,'stranded at window');
       [a]=reset(2);a.p.copy(orders(a));pouch(0,10);

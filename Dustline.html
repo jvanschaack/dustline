@@ -109,6 +109,15 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions{display:flex;gap:14px}
 .boardActions button{width:50%;height:48px;font-size:17px}
 #board .boardActions button{margin:0}
+.matchActions{display:grid;grid-template-columns:.8fr 1fr 1.14fr}
+.matchActions button{width:auto;padding-inline:7%}
+.matchActions button:last-child{background:#354a59;color:white}
+.matchActions button:last-child:is(:focus-visible,:hover){outline:2px solid white;outline-offset:-4px}
+@media(max-width:780px){
+ .matchActions{gap:6px}
+ #board .matchActions button{font-size:clamp(10px,2.25vw,14px);letter-spacing:.4px;padding:0 4px;justify-content:center}
+ .matchActions svg{display:none}
+}
 #board:has(.drillActions){overflow-y:auto}
 .splits th,.splits td{padding:6px 14px}
 .splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
@@ -719,6 +728,36 @@ function workLight(x,y,z,w,d,channel){
  g.addColorStop(1,'#000000');
  c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
 }
+function staircase(type,sx,z){
+ const home=type==='farm',shop=type==='mill'||type==='depot';
+ const frame=home?'trim':shop?'slate':'bark',rail=shop?'ochre':home?'wood':'crate';
+ const rise=3.3/16,run=.375,slope=rise/run;
+ // Only the original wood steps collide. The trim shares existing scenery batches.
+ for(let i=0;i<16;i++){
+ let h=(i+1)*rise,front=z+3-i*run,end=i===0||i===15;
+ box('wood',sx,h/2,front-run/2,2.4,h,run);
+ if(home||shop)part(frame,sx,h-rise/2,front,2.39,rise,.014);
+ // The loading bays reserve safety yellow for the first and last step.
+ let edge=shop&&!end?'cement':rail;
+ part(edge,sx,h-.014,front-.019,2.4,.04,.07)
+ }
+ // Sloped stringer and a handrail on the open side, with each upright
+ // planted on a tread. The farmhouse has painted posts and capped ends.
+ const x=sx+1.15,pitch=Math.atan(slope),span=Math.hypot(6,3.3);
+ part(frame,sx+1.2,1.61,z,.068,.18,span,pitch);
+ part(rail,x,2.6,z,.104,.11,span,pitch);
+ for(let i of home?[0,3,6,9,12,15]:[0,5,10,15]){
+ let end=i===0||i===15,v=(7.5-i)*run,base=(i+1)*rise,top=2.6-slope*v;
+ let size=end?.125:home?.062:.081;
+ part(frame,x,(base+top)/2,z+v,size,top-base+.02,size);
+ if(end)part(frame,x,base+.048,z+v,.17,.1,.17);
+ if(end&&home)part('trim',x,top-.1,z+v,.155,.06,.155)
+ }
+ // Frame the two exposed edges of the stairwell from the floor above.
+ let lip=shop?'ochre':home?'trim':'crate';
+ part(lip,sx+1.44,3.284,z,.09,.046,6);
+ part(lip,sx,3.284,z+3.04,2.8,.046,.09)
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -778,8 +817,8 @@ function building([type,x,z,w,d,m]){
  if(two){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
- for(let i=0;i<16;i++){let h=(i+1)*3.3/16;box('wood',sx,h/2,z+3-(i+.5)*.375,2.4,h,.375)}
- stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});part('wood',sx+1.18,2.6,z,.11,.13,6.9,.5);
+ staircase(type,sx,z);
+ stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
  let ax=x+k*2.55;
@@ -2129,7 +2168,9 @@ function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
-const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+// Which end Blue defended at the start of this match. A fresh lobby always starts south.
+let openingSide=1;
+const side=t=>openingSide*(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function issueKit(a){
  a.kit=kit(a);
  let w=a.weapon=a.kit.w;
@@ -2316,17 +2357,17 @@ function reload(a,manual=false){
  }
  if(a===me)a.aiming=false;
  a.reloadTime=reloadSeconds(i,a.kit,a.ammo[i]);a.reload=now+a.reloadTime;a.loadStart=now;
- if(a===me)a.cueStep=0;else sound(445,.1,.24,a.p,.6)
+ a.cueStep=0
 }
 function refill(a){
  let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;
- if(a===me)weaponCue('ready');else sound(710,.095,.24,a.p,.5);
+ weaponCue('ready',a);
  if(i===4){
  if(a===me&&a.shellTap){a.shellTap=false;tap=true;return}
  let start=a.loadStart;reload(a);a.loadStart=start
  }
 }
-function cancelReload(a){if(a===me)stopWeaponCues();a.reload=0;a.reloadQueued=a.shellTap=false}
+function cancelReload(a){stopWeaponCues(a);a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
 function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
 function coneSize(a,raise=ads){let i=a.weapon;return W[i].spread*(i===4?1-raise*.26:1-raise*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
@@ -2348,7 +2389,7 @@ function soldierHit(o,ray,b){
 function fire(a){
  let i=a.weapon,w=W[i],player=a===me;
  if(weaponReadyAt(a)>now+shotEpsilon||a.run>now||a.mantle||a.dead)return;
- if(a.reload){if(i!==4||!a.ammo[i])return;a.reload=0;if(player)stopWeaponCues()}
+ if(a.reload){if(i!==4||!a.ammo[i])return;a.reload=0;stopWeaponCues(a)}
  if(!a.ammo[i]){
  if(player&&!a.reserve[i]&&!a.dryClick){weaponCue('dry');a.dryClick=true}
  reload(a);return
@@ -3110,7 +3151,7 @@ function sound(freq,length,gain,pos=null,rough=0){
  let osc=audio.createOscillator();osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(22,freq*(1-.74*rough)),t+length*.73);osc.connect(volume);osc.start();osc.stop(t+length);
  if(rough){let n=audio.createBufferSource(),f=audio.createBiquadFilter();n.buffer=noise;f.type='lowpass';f.frequency.value=freq*rough*19;n.connect(f).connect(volume);n.start(t);n.stop(t+length)}
 }
-// Local mechanical cues. Each pulse gives delay, resonance, decay and level.
+// Mechanical cues. Each pulse gives delay, resonance, decay and level.
 // Layer short bands of seeded noise with a damped metal ring, then reuse the clip.
 const cueParts={
  release:[[0,1230,.009,.28],[.019,560,.018,.27],[.048,305,.024,.12]],
@@ -3123,7 +3164,7 @@ const cueParts={
  dry:[[0,1390,.007,.29],[.011,680,.01,.23],[.027,2320,.007,.095]],
  swap:[[0,265,.032,.19],[.039,410,.032,.13],[.095,630,.016,.24]]
 };
-const cueClips=new Map(),cueSources=new Set();
+const cueClips=new Map(),cueSources=new Set(),fieldCues=new Map();
 function weaponClip(kind){
  if(cueClips.has(kind))return cueClips.get(kind);
  let parts=cueParts[kind],rate=audio.sampleRate,white=noise.getChannelData(0);
@@ -3141,22 +3182,55 @@ function weaponClip(kind){
  }
  cueClips.set(kind,clip);return clip
 }
-function stopWeaponCues(){
+function stopWeaponCues(a){
+ if(!a||a===me){
  for(let s of cueSources)s.stop();
  cueSources.clear()
+ }
+ for(let [s,cue] of fieldCues)if(!a||cue.actor===a){s.stop();fieldCues.delete(s)}
 }
-function weaponCue(kind){
- if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!me||me.dead||killcamActive()||cueSources.size>=4)return;
+function weaponCue(kind,a=me){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!a||a.dead||killcamActive())return;
+ let local=a===me,level=.7,pan=0,hz=9500;
+ if(!local){
+ let listener=watch||me;
+ if(a!==listener){
+ let ear=eye(listener),ray=a.p.clone().sub(ear);ray.y+=a.h*.7;
+ let range=ray.length();
+ if(range>=17)return;
+ let blocked=range>.3&&trace(ear,ray.normalize(),range-.12).obj;
+ level=(blocked?.14*clamp((9-range)/4,0,1):.55*clamp((17-range)/8,0,1))/(1+range*.23);
+ if(!level)return;
+ let bearing=angle(listener.p,a.p)-listener.yaw;
+ pan=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,a.p));
+ hz=blocked?480:7400+4600*Math.min(0,Math.cos(bearing))
+ }
+ // Keep nearby cues in a separate budget from the player's.
+ if(fieldCues.size>=6){
+ let drop,lowest=level;
+ for(let [s,cue] of fieldCues)if(cue.level<lowest){drop=s;lowest=cue.level}
+ if(!drop)return;
+ drop.stop();fieldCues.delete(drop)
+ }
+ }else if(cueSources.size>=4)return;
  let s=audio.createBufferSource();
  s.buffer=weaponClip(kind);
- s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][me.weapon]+.016*Math.sin(now*47);
- s.connect(master);cueSources.add(s);s.onended=()=>cueSources.delete(s);s.start()
+ s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][a.weapon]+.016*Math.sin(now*47+a.id);
+ if(local){s.connect(master);cueSources.add(s)}
+ else{
+ let tone=audio.createBiquadFilter(),stereo=audio.createStereoPanner(),gain=audio.createGain();
+ tone.frequency.value=hz;tone.Q.value=-3;
+ stereo.pan.value=pan;gain.gain.value=level;
+ s.connect(tone).connect(stereo).connect(gain).connect(master);
+ fieldCues.set(s,{actor:a,level})
+ }
+ s.onended=()=>(local?cueSources:fieldCues).delete(s);s.start()
 }
 // Advance only with the simulation. No delayed cues can fire after an interruption.
 const magCues=[[.18,'release'],[.595,'slide'],[.78,'seat']],shellCues=[[.28,'shell']];
 function reloadAudio(a){
  let steps=a.weapon===4?shellCues:magCues,progress=1-(a.reload-now)/a.reloadTime;
- while(a.cueStep<steps.length&&progress>=steps[a.cueStep][0])weaponCue(steps[a.cueStep++][1])
+ while(a.cueStep<steps.length&&progress>=steps[a.cueStep][0])weaponCue(steps[a.cueStep++][1],a)
 }
 // One cached mono report per barrel. A short crack leads a falling thump,
 // mechanical clack and scattered outdoor reflections.
@@ -4399,7 +4473,8 @@ function newRound(){
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
-function start(practice=false){
+function start(practice=false,opening=1){
+ openingSide=practice?1:opening;
  drill=practice?{run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
@@ -4457,7 +4532,7 @@ let pathBudget=1;
 const rallyDuration=14,atRally=(a,p)=>a.p.distanceTo(p)<1.2;
 let rally=null,nextCall=0;
 // Creek-facing upper windows in the farmhouse, depot, mill and barn.
-const windowsByTeam=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
+const windowsByEnd=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
 let nextPost=[0,0];
 function assignPost(team){
  if(now<nextPost[team])return;
@@ -4468,7 +4543,7 @@ function assignPost(team){
  for(let a of squad){
  if(a===me||![0,2,3].includes(a.weapon)||!a.ammo[a.weapon]&&!a.reserve[a.weapon]||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
  if(!a.grounded||a.p.y>.5||a.p.z*side(team)<28)continue;
- for(let p of windowsByTeam[team]){
+ for(let p of windowsByEnd[side(team)<0?1:0]){
  let cost=dist(a.p,p)-(a.weapon===3?8:0);
  if(cost<best){best=cost;guard=a;point=p}
  }
@@ -5599,10 +5674,10 @@ world.addEventListener('click',()=>{
  if(!tryCanvasClick||mapPress||paused||targetingActive()||captured())return;
  tryCanvasClick=false;requestCapture()
 });
-function enterMatch(practice=false){
+function enterMatch(practice=false,opening=1){
  if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
- if(!playing)start(practice);
+ if(!playing)start(practice,opening);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
  if(!drill)first=false;
  paused=false;startFPS=performance.now();countFrames=0;
@@ -5631,8 +5706,9 @@ function pauseSession(){
 }
 onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
+function mouseGain(){return .002*opt.sens*mix(1,scoped(me)?.22:.67,ads)}
 function turn(dx,dy){
- let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
+ let k=mouseGain();
  me.yaw+=dx*k;me.pitch=clamp(me.pitch-dy*k,-1.51,1.51);aim=clamp(aim-dx*.0001,-.032,.032)
 }
 // Some pointer-lock transitions report a screen-sized delta. Reject an
@@ -5671,17 +5747,23 @@ function freeLook(){
 function pitchTravel(y,origin,k){
  let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
  let room=(1.51+Math.sign(d)*origin.pitch)/k;
- if(span<=room||room*k<.3)return d;
+ // After pushing against a hard stop, a full pullback can level the view without flipping it.
+ if(origin.overrun)room=Math.min(room,1.51/k);
+ // Preserve a reversible stroke after a map or window transition. Less than one
+ // pixel of headroom counts as the stop, including the last addressable row.
+ if(span<=room||room<1)return d;
  let direct=Math.min(.5/k,room*.5);
  if(Math.abs(d)<=direct)return d;
  return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
 }
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now();
- if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
- const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
- cursorPoint={x,y,origin};
+ const old=cursorPoint,t=performance.now(),gain=mouseGain();
+ if(keys.KeyX||!old){cursorPoint={x,y,gain,pitch:me.pitch,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ // Zoom and keyboard aim can change the relationship between cursor height and pitch.
+ // Start the next stroke at the current angle without moving the camera.
+ let origin=old.gain===gain&&old.pitch===me.pitch?old.origin:{y:old.y,pitch:me.pitch};
+ const k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -5690,8 +5772,9 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
- // Re-entering the window while already near a stop must not create a dead zone.
- if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
+ cursorPoint={x,y,gain,pitch:me.pitch,origin};
+ // An outward stroke that starts at the stop must not eat the first inward pixel.
+ if(Math.abs(me.pitch)===1.51&&Math.abs(me.pitch-origin.pitch)<k&&me.pitch*dy<0)cursorPoint.origin={y,pitch:me.pitch,overrun:true};
  // Re-entering at the side, levelling the view or closing a map can
  // leave the pointer in the band. Only a push outward starts a spin.
  edgeX=!backX&&(dx*nextX>0||edgeX*nextX>0)?nextX:0
@@ -5844,9 +5927,11 @@ onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.co
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
-function rematch(changePlates=false){
+function rematch(change=false){
  if(!finished||graphicsLost)return;
- playing=false;enterMatch(!drill?false:drill.run?(changePlates?true:'run'):drill.moving!==changePlates?'swing':true)
+ playing=false;
+ if(!drill)enterMatch(false,change?-openingSide:openingSide);
+ else enterMatch(drill.run?(change?true:'run'):drill.moving!==change?'swing':true)
 }
 function recordSummary({mode,value,previous}){
  let best=value>previous,format=n=>mode===2?timeStr(n):n;
@@ -5906,7 +5991,9 @@ function scoreboard(end=false){
  s+='</tbody></table>'
  }
  let scroll=board.hidden||end?0:board.querySelector('.rosters')?.scrollTop||0;
- board.innerHTML=s+'</div>'+(end?'<div class="boardActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+'</div>':'');
+ let other=openingSide===1?'north':'south';
+ board.innerHTML=s+'</div>'+(end?'<div class="boardActions matchActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+
+ '<button class="primary" title="Rematch with Blue starting in the '+other+'" onclick="rematch(true)">Start '+other+icon('go')+'</button></div>':'');
  board.hidden=false;
  if(scroll)board.querySelector('.rosters').scrollTop=scroll;
  if(end)board.querySelector('button').focus({preventScroll:true})
@@ -6730,7 +6817,7 @@ function tick(){
  // Keep gravity active through a knockdown, including the round recap.
  // Never run walking, combat or pickups for a falling casualty.
  for(let a of units)if(a.dead&&!a.grounded)verticalStep(a,a.h);
- if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
+ if(paused&&(impactSources.size||cueSources.size||fieldCues.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
@@ -6741,10 +6828,10 @@ function tick(){
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reloadQueued&&weaponReadyAt(a)<=now+.32)reload(a);
  if(a.reload&&now>=a.reload)refill(a);
- if(a.cycle&&now>=a.cycle){a.cycle=0;if(a===me)weaponCue(a.weapon===4?'pump':'bolt');else sound(402,.14,.23,a.p,.66)}
+ if(a.cycle&&now>=a.cycle){a.cycle=0;weaponCue(a.weapon===4?'pump':'bolt',a)}
  if(a===me){control();interact(me);if(Math.max(Math.abs(a.p.x),Math.abs(a.p.z))>60.5||a.p.y< -4){if(!a.out)a.out=now+C.out;if(now>=a.out)damage(a,null,200,'Boundary')}else a.out=0;
  if(a.hp<28&&!opt.hc&&now>ring){sound(67,.3,.52);ring=now+.64}}
- else bot(a)
+ else{bot(a);if(a.reload)reloadAudio(a)}
  }
  // A single tick may cross both deadlines. Let valid holds complete first,
  // regardless of roster order. canRescue rejects starts that are too late.
