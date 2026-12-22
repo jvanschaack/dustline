@@ -636,6 +636,16 @@ In [#90](https://github.com/jvanschaack/dustline/pull/90), worn lines run onto t
 
 ## 84 · Respawning under pressure
 
-On `codex/spawn-safety`, opponents inside a team's rear lane could force several players into the same slot. In Deathmatch and Relay, returning players now prefer clear ground and try the opposite ends of the same cover walls if all regular exits are threatened. The timer, protection, first deployment and Cyber formations stay unchanged. Attacks covering the entire spawn can still expose a returning player.
+In [#91](https://github.com/jvanschaack/dustline/pull/91), opponents inside a team's rear lane could force several players into the same slot. In Deathmatch and Relay, returning players now prefer clear ground and try the opposite ends of the same cover walls if all regular exits are threatened. The timer, protection, first deployment and Cyber formations stay unchanged. Attacks covering the entire spawn can still expose a returning player.
 
 In 6,400 staged returns across both teams and modes, overlaps fell from 400 to zero. Hostile sight lines within 54 m fell from 4,720 to 4,360 and opponents within 10 m from 1,498 to 240. Six ordinary seeded simulations replayed the same 752 returns, scores and durations. Passed 27 Node and ten focused browser tests. [Inside a teammate's helmet](docs/returns/before.jpg) · [Alternate exit](docs/returns/after.jpg)
+
+## 85 · Footsteps through the farmhouse
+
+On `codex/footstep-cues`, a sprint fades by 20 m in the open or 10 m behind cover. A wall at 2 m now reduces footsteps by 9.4 dB versus an open doorway, previously identical. Soft step remains about 8 dB quieter. A standing jump has distinct takeoff and landing sounds. Stair edges use the full support radius. Asphalt now sounds hard underfoot and on bullet strikes.
+
+Four cached materials and eight voices share the existing mixer. A direct trace checks nearby cover without modelling diffraction. Bot hearing, movement and random draws stay unchanged. Passed 27 Node checks and 12 browser tests. Stereo Web Audio clips [before](docs/steps/before.mp3) and [after](docs/steps/after.mp3) both use +20 dB for comparison. Sprint starts at 0 s, Soft step at 2.1, the wall and doorway at 4.2 and a jump at 6.3.
+
+### Design review
+
+Mill Creek now gives players more information about their route through lane paint, surface sounds and nearby movement. The same information should be useful when defending a doorway. Returning an enemy grenade could give a trapped player a choice between risking the remaining fuse and leaving cover. Test that tradeoff, keep the warning compact and check for conflicts with revives and the field map. Avoid adding more permanent HUD elements.

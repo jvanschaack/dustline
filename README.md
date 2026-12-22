@@ -139,7 +139,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
 
-Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
+[Listen to footsteps in stereo](docs/steps/after.mp3). The clip starts with a sprint, repeats it with Soft step, then moves from behind a wall into a doorway before a jump and landing. Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
 
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
