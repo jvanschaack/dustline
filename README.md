@@ -51,7 +51,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 
 - **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
-- **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, a blue bar names the rescuer and shows their progress.
+- **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
 - **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
 
@@ -63,7 +63,7 @@ The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/int
 
 Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
 
-Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
+Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. At Windmill you get [13 seconds to head for Silos](docs/windmill-bank/holding.jpg), the longest crossing. The [hay beside the farmhouse](docs/windmill-bank/crossing.jpg) blocks a view across the creek, but rifle rounds can pass through. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
 **Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker.
 
@@ -124,7 +124,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 
 ### Reading the field map
 
-Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
+Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed. Climbing out to the north, look for the [two numbered silos](docs/silos/road.jpg). Silo 1 stands beside the barn. Silo 2 is closer to the east road.
 
 If you spot someone behind a teammate, aim down sights and press **B** or click the mouse wheel. A [callout](docs/contact/notice.jpg) warns nearby allies without changing their orders. They turn when free and must see the enemy before firing. Outside Hardcore, a hollow red diamond shows the [last position you reported](docs/contact/map.jpg). It stays there for three seconds even if the enemy moves. Then you can call again.
 
@@ -190,7 +190,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ### Squad tactics and resupply
 
-[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement.
+[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right.
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 

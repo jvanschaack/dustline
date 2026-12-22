@@ -941,13 +941,40 @@ function vehicle(x,z,paint='truck'){
  part('shade',x,y+.016,z,3.89,6.19,1,-pi/2,0,0,shadePlane);
  for(let s of [-1,1])part('lamp',x+s*.823,y+1.078,z+2.453,.273,.161,.016)
 }
-function silo(x,z){
+function silo(x,z,number){
  box('cement',x,1,z,5.4,2,5.4);collider('tin',x,6,z,5.25,12,5.25);
  part('steel',x,6,z,6,12,6,0,0,0,tube);part('slate',x,13,z,6.45,2.32,6.45,0,0,0,cone);
- for(let i=0;i<=12;i++)part('slate',x,i,z,6.13,.09,6.13,0,0,0,tube);
- for(let i of [-1,1])part('dark',x+i*.38,6,z+3.08,.09,12,.1);
- for(let i=0;i<30;i++)part('dark',x,.4*i,z+3.12,.82,.072,.09);
- part('rust',x,14.35,z,.78,.9,.78,0,0,0,tube)
+ // Raised hoops and a painted band on the sixteen-sided galvanized shell.
+ for(let y of [2,3.4,4.8,6.2,9.4,10.7,11.9])part('slate',x,y,z,6.13,.1,6.13,0,0,0,tube);
+ part('rust',x,7.8,z,6.04,3.2,6.04,0,0,0,tube);
+ // Stencil each numeral flush with opposite facets facing the road approaches.
+ for(let a of [pi/16,pi+pi/16]){
+ let c=Math.cos(a),s=Math.sin(a),r=3.02*Math.cos(pi/16)+.009;
+ function mark(u,v,w,h){
+ part('trim',x+r*s+u*c,7.8+v,z+r*c-u*s,w,h,.022,0,a)
+ }
+ if(number===1){
+ mark(.08,.14,.36,1.84);mark(-.28,.79,.36,.28);mark(0,-.92,1,.28)
+ }else{
+ for(let v of [-.9,0,.9])mark(0,v,1.08,.32);
+ for(let k of [-1,1])mark(k*.37,k*.45,.34,.58)
+ }
+ // Recessed louvres just above the concrete base.
+ part('slate',x+r*s,2.66,z+r*c,1.07,.92,.09,0,a);
+ for(let i of [-1,0,1])part('dark',x+(r+.055)*s,2.65+i*.2,z+(r+.055)*c,.91,.1,.105,0,a)
+ }
+ // Seamed roof and a capped intake above the peak.
+ for(let i=0;i<8;i++){
+ let a=i*pi/4;
+ part('slate',x+Math.sin(a)*1.8,12.89,z+Math.cos(a)*1.8,3.42,.08,.08,0,a-pi/2,-.624)
+ }
+ part('slate',x,14.17,z,.83,.64,.83,0,0,0,tube);
+ part('rust',x,14.56,z,1.25,.19,1.25,0,0,0,tube);
+ part('slate',x,14.72,z,.98,.21,.98,0,0,0,cone);
+ // A fixed fill pipe replaces the non-functional ladder.
+ part('slate',x+3.09,7,z,.22,10,.24);
+ for(let y of [2.09,11.97])part('dark',x+3,y,z,.42,.3,.29);
+ for(let y of [4.8,9.4])part('dark',x+3.09,y,z,.31,.11,.35)
 }
 const rotors=[],windTime={value:0},windStrength={value:1};
 function millWheel(){
@@ -1572,7 +1599,7 @@ function makeMap(){
  }
  }
  }
- layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
+ layout.forEach(building);silo(31,-22,1);silo(36,-27,2);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}
@@ -1583,7 +1610,10 @@ function makeMap(){
  if(v<.34){crate(x,z,1.75);crate(x+1.65,z,1.42);crate(x,z,1.27,y+1.75)}
  else if(v<.65){box('cement',x,y+.61,z,5,1.22,.62);for(let i=0;i<4;i++)part('ochre',x-1.8+i*.43,y+.7,z,.21,1.08,.65,0,0,-.36)}
  else{collider('bag',x,y+.6,z,4.6,1.2,.94);for(let j=0;j<4;j++)for(let i=0;i<5;i++)part('bag',x-1.85+i*.91+j%2*.17,y+.16+j*.3,z,.89,.31,.87,0,rng()*.15)}}
- for(let [x,z] of [[-6,21],[31,32],[-42,42],[46,25],[-24,12],[8,15],[-51,23],[13,43]]){
+ let stacks=[[-6,21],[31,32],[-42,42],[46,25],[-24,12],[8,15],[-51,23],[13,43]];
+ // Break the long view from Windmill to the mill doors while leaving a lane next to the bridge.
+ if(s>0)stacks.unshift([-31,11.4]);
+ for(let [x,z] of stacks){
  for(let i=0;i<3;i++){let a=x*s+(i===2?0:i*2-1),b=z*s,h=i===2?2.64:1;
  part('hay',a,h,b,2,2.26,2,pi/2,0,0,tube);collider('hay',a,h,b,1.82,1.77,2.2,true);for(let j of [-1,1])part('wood',a,h,b+j*.74,2.04,.08,2.04,pi/2,0,0,tube)}}
  for(let [x,z] of [[-34,19],[33,13],[-6,27],[33,41],[-49,12],[7,32]]){
@@ -2087,19 +2117,42 @@ function animateLegs(a,p,fall){
  let vertical=Math.hypot(down,across),roll=Math.atan2(across,down);
  let angle=Math.atan2(ahead,vertical),bend=Math.acos(Math.min(1,Math.hypot(vertical,ahead)/(2*legLength)));
  leg.rotation.set(angle+bend,0,roll);leg.knee.rotation.x=-2*bend;
- leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll)
+ leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll);
+ if(fall){
+ // Let the heels or toes settle beside each other, regardless of the last stride.
+ let back=p.fall>0,lag=1.7*p.fall*fall*(1-fall)**2;
+ leg.rotation.set(mix(leg.rotation.x,back?-.25:.12,fall)-lag,0,mix(roll,side*.135,fall));
+ leg.knee.rotation.x=mix(leg.knee.rotation.x,back?-.04:-.16,fall);
+ leg.foot.rotation.x=mix(leg.foot.rotation.x,back?.29:-.08,fall);
+ leg.foot.rotation.z=-leg.rotation.z
+ }
  }
 }
 // Use the knife rig's free arm while the magazine is out. Solve in torso
 // space so the glove travels with the receiver even in a low stance.
-function fieldReload(a,p,time,pitch){
+function fieldReload(a,p,time,pitch,fall){
  let gun=a.rifle,part=gun.children[0],kit=uniforms[a.team].rifles[p.weapon],magazine=a.fieldMag;
  let loading=!p.dead&&p.reload>time&&p.reloadTime>0&&gun.visible;
- part.geometry=(loading?kit.open:kit.ready).children[0].geometry;
- magazine.visible=loading&&p.weapon!==4;
+ let free=loading||fall>0;
+ part.geometry=(free?kit.open:kit.ready).children[0].geometry;
+ magazine.visible=free&&p.weapon!==4&&gun.visible;
  a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
  gun.position.set(0,1.36,0);
- if(!loading){gun.rotation.set(pitch,0,0);return}
+ if(!free){gun.rotation.set(pitch,0,0);return}
+ if(magazine.visible){
+ magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
+ magazine.scale.fromArray(fieldMags[p.weapon])
+ }
+ if(fall){
+ // Use the open rig with its magazine seated. Roll around the right shoulder
+ // and let the barrel trail toward the boots, clear of the vest on either side.
+ let back=p.fall>0,turn=(back?2.02:1.58)*fall,reach=.301*Math.sin(turn);
+ let tilt=mix(pitch,-pi/2-(back?.26:-.36)/fieldTips[p.weapon][0],fall);
+ gun.rotation.set(tilt,back?0:-2.5*fall*(1-fall),turn);
+ gun.position.set(.301*(1-Math.cos(turn))+.112*fall,1.36-reach*Math.cos(tilt),-reach*Math.sin(tilt)-(back?.11:.025)*fall);
+ magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
+ return
+ }
  let smooth=T.MathUtils.smoothstep,t=clamp(1-(p.reload-time)/p.reloadTime,0,1),shell=p.weapon===4;
  let finish=shell&&(p===a?lastShell(a):p.lastShell);
  let hold=shell?smooth(time-p.loadStart,0,.16)*(finish?1-smooth(t,.8,1):1):smooth(t,0,.22)-smooth(t,.8,1);
@@ -2108,10 +2161,6 @@ function fieldReload(a,p,time,pitch){
  gun.position.x=.30;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion));
  let reach=shell?Math.sin(pi*t):smooth(t,0,.18)-smooth(t,.78,1);
  let pull=smooth(t,.18,.39)-smooth(t,.595,.78);
- if(!shell){
- magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
- magazine.scale.fromArray(fieldMags[p.weapon])
- }
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
  let grip=shell?V(.105,-.17,-.39):magazine.position.clone().add(V(-.047,-.04,0).multiply(magazine.scale));
  let hand=V(.075,-.095,-.582).lerp(grip,reach).applyQuaternion(gun.quaternion).add(gun.position);
@@ -2142,26 +2191,47 @@ function fieldOrigin(a,o){
  return stop.obj?o.clone().addScaledVector(v,Math.max(0,stop.t-.04)):tip
 }
 function animateUnit(a,p=a,time=now){
- let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);g.scale.y=p.h/1.8;
+ let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);
  if(a.pack)a.pack.visible=p===a?emp?.carrier===a:!!p.carrying;
  a.shadow.visible=g.visible&&p.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
- let f=p.dead?clamp((time-p.dead)*3,0,1):0;g.rotation.x=f*1.52*p.fall;g.position.y+=f*.19;
+ let f=p.dead?T.MathUtils.smoothstep(time-p.dead,0,.41):0;
+ g.scale.y=mix(p.h/1.8,1,f);g.rotation.x=f*pi/2*p.fall;
+ // The pack rests higher than the visor. Extend the contact patch under the torso.
+ let span=f?Math.sin(g.rotation.x):0;
+ a.shadow.scale.z=.62+1.43*Math.abs(span);
+ a.shadow.rotation.y=f?-p.yaw:0;
+ if(f){
+ let arc=(p.fall>0?.24:.57)+.4*lowPose(p.h);
+ g.position.y+=Math.abs(span)*(p.fall>0?.348:.263)+f*(1-f)*arc;
+ a.shadow.position.x-=.86*span*Math.sin(p.yaw);a.shadow.position.z+=.86*span*Math.cos(p.yaw)
+ }
  animateLegs(a,p,f);
  let pitch=fieldPitch(p,time);
- let strike=clamp((p.knife-time)/.4,0,1);
+ let strike=clamp((p.knife-(p.dead||time))/.4,0,1);
  let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
+ let lower=f?T.MathUtils.smoothstep(time-p.dead,0,.31):0;
  a.rifle.visible=!unarmed;
  for(let {arm,elbow,side} of a.fists){
- arm.visible=!!unarmed;
+ arm.visible=!!unarmed||side<0&&lower>0;
  if(side<0)arm.position.set(-.31,1.31,0);
- if(!unarmed)continue;
+ if(!arm.visible)continue;
+ arm.rotation.order='YXZ';
+ if(unarmed){
  let reach=side>0?T.MathUtils.smoothstep(strike,0,.88):0;
  let swing=Math.sin(p.walk)*Math.min(.24,p.speed*.04)*side;
- arm.rotation.order='YXZ';
  arm.rotation.set(mix(-1.13+swing,clamp(p.pitch,-.85,.85)-.08,reach),side*(.08+reach*.18),0);
  elbow.rotation.set(mix(side>0?1.55:1.98,.18,reach),side*(.34-.25*reach),0)
+ }else{
+ // Release the support hand from its baked position on the handguard.
+ arm.rotation.set(pitch-.62,-.1,0);elbow.rotation.set(.74,-.98,0)
  }
- fieldReload(a,p,time,pitch)
+ if(lower){
+ let drop=side>0?.2:p.fall>0?.36:.24;
+ arm.rotation.set(mix(arm.rotation.x,-pi/2-p.fall*drop,lower),mix(arm.rotation.y,-side*.12,lower),0);
+ elbow.rotation.set(mix(elbow.rotation.x,0,lower),mix(elbow.rotation.y,-side*.31,lower),0)
+ }
+ }
+ fieldReload(a,p,time,pitch,lower)
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
@@ -4451,7 +4521,9 @@ function relayLogic(){
  let needed=r.owner===0||r.owner===1?relayLimit-r.held[r.owner]:Infinity;
  r.final=r.until>=ends-1e-7;
  r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
- r.warned=left<=10&&!r.final&&!r.winIn;
+ // The Windmill to Silos sprint crosses both banks and most of the width of the map.
+ let warning=r.name==='Windmill'?13:10;
+ r.warned=left<=warning&&!r.final&&!r.winIn;
  // One more chance to send an uncommitted scout if nobody was free at the warning.
  if(r.warned&&(!r.alerted||!r.rechecked&&left<=7.5)){
  r.rechecked=left<=7.5;
@@ -5989,7 +6061,7 @@ function matchTip(){
  const {zones,reached,contested}=stats;
  if(!zones)return '';
  if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
- return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker in the last 10 seconds.')
+ return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker. Leave Windmill early for Silos.')
 }
 function scoreboard(end=false){
  const board=$('board');
@@ -6529,6 +6601,21 @@ function weaponHint(a,x,y){
  if(hint)label(hint,x,y,16,gold);
  if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label('Walk over pouches',x,y+20,13,white)
 }
+// Show a rescue assignment separately from a started hold. Seeing an
+// opponent can pull the runner away before they reach the casualty.
+function incomingRescue(){
+ if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
+ let time=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now-C.revive;
+ return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&time>0&&
+ a.p.distanceTo(me.p)<plantRadius+time*botSpeed(a))
+}
+function approachHud(x,y,helper){
+ let meters=Math.ceil(helper.p.distanceTo(me.p));
+ paint(x-136,y-16,272,32,ink);
+ paint(x-121,y-2,15,4,blue);paint(x-115,y-8,4,16,blue);
+ label(helper.name+' coming to help',x-94,y,15,white,'left','Arial Narrow',164);
+ label(meters+' m',x+121,y,16,blue,'right','Consolas')
+}
 function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
  paint(x-136,y-22,272,44,ink);
@@ -6728,6 +6815,10 @@ function hudDraw(){
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  if(helper)rescueHud(x,h-128,helper);
+ else if(!playingBack&&a.down){
+ let runner=incomingRescue();
+ if(runner)approachHud(x,h-122,runner)
+ }
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
@@ -6896,7 +6987,13 @@ function followAlly(step=0){
  let allies=units.filter(a=>a.team===me.team&&!a.dead);
  if(!allies.length||!replay)return me;
  let current=replay.focus;
- if(!current||current.dead)current=rescuer(me)||allies[0];
+ if(!current||current.dead){
+ current=rescuer(me)||incomingRescue();
+ // An indirect hit can end the frame after assignments. Preview a teammate
+ // without committing the spectator choice until the squad can respond.
+ if(!current&&!step&&me.down&&phase==='live'&&!(emp.plannedAt>me.dead))return allies[0];
+ current??=allies[0]
+ }
  replay.focus=step?allies[(allies.indexOf(current)+step+allies.length)%allies.length]:current;
  return replay.focus
 }
