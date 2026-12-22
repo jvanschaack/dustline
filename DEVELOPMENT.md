@@ -578,7 +578,7 @@ In [#82](https://github.com/jvanschaack/dustline/pull/82), point on the live fie
 
 ## 76 · Dusk work lights
 
-On `codex/dusk-lights`, a procedural 512×512 light map lights entrances, interiors and the station apron at dusk. Three color channels distinguish ceiling strips, door lights and elevated canopy lights. Door fixtures have housings. No additional light passes or random layout changes.
+In [#83](https://github.com/jvanschaack/dustline/pull/83), a procedural 512×512 light map lights entrances, interiors and the station apron at dusk. Three color channels distinguish ceiling strips, door lights and elevated canopy lights. Door fixtures have housings. No additional light passes or random layout changes.
 
 | View | Before | After |
 | --- | --- | --- |
@@ -587,3 +587,9 @@ On `codex/dusk-lights`, a procedural 512×512 light map lights entrances, interi
 | Station | [Unlit](docs/dusk/canopy-before.jpg) | [Canopy](docs/dusk/canopy.jpg) |
 
 At 960×540 with 20 players, Chrome on AMD D3D11 kept 101, 64 and 95 draws at depot, station and bridge. Median frozen redraws with readback across 35 warm samples changed from 2.0/1.4/1.6 ms to 1.8/1.3/1.7 ms. Small timing differences include noise. 27 Node tests and 15 browser suites passed. Framebuffer checks isolate the lights using a blank map, check the depot upper story, switch to day and back, and check for shader errors.
+
+## 77 · Hit direction
+
+On `codex/shot-feedback`, blast damage points back to the explosion, gunship rounds to the aircraft, and falls or directly overhead impacts have no false bearing. The fall animation uses the physical source as well. Credit and enemy reports remain separate. Skipped or unavailable replays no longer briefly listen from a hidden attacker’s position.
+
+[Before](docs/bearing/before.jpg) · [After](docs/bearing/after.jpg) · [Gunship](docs/bearing/gunship.jpg) · [Fall](docs/bearing/fall.jpg). In the staged frag impact the arc moved from the thrower at +99° to the blast at −42°. The gunship arc moved from −90° to +61°. A front gunshot matched byte for byte. 27 Node tests and 15 Chromium suites passed.

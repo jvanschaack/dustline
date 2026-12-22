@@ -1294,7 +1294,7 @@ function floorRoute(a,b,walkable=grid){
  return path
 }
 // Soldiers and match state
-let units=[],me,now=0,dt=.016,playing=false,paused=true,finished=false,phase='',ends=0,round=0,score=[0,0],winner='',teams=[0,0],uav=[0,0],emp,sites=[],feed=[],messages=[],pops=[],historyFrames=[],replay=null,watch,frame=0,tab=false,fps=0,clock=0,hit=0,killed=0,hurtAngle=0,shake=0,ring=0,aim=0,kick=0,drift=0,sway=0,breath=0,weaponBob=0,ads=0,throwing=null,targeting=-1,actionHint='',flashTime=0;
+let units=[],me,now=0,dt=.016,playing=false,paused=true,finished=false,phase='',ends=0,round=0,score=[0,0],winner='',teams=[0,0],uav=[0,0],emp,sites=[],feed=[],messages=[],pops=[],historyFrames=[],replay=null,watch,frame=0,tab=false,fps=0,clock=0,hit=0,killed=0,hurtAngle=null,shake=0,ring=0,aim=0,kick=0,drift=0,sway=0,breath=0,weaponBob=0,ads=0,throwing=null,targeting=-1,actionHint='',flashTime=0;
 let drill=null;
 const names=['YOU','Flint','Echo','Kit','Brook','Talon','Quill','North','Pike','Wolf','Redwood','Slate','Fox','Cove','Rook','Brick','Wren','Cedar','Atlas','Ember','Owl'];
 const keys={};let mouse=[false,false,false],tap=false,lastShift=-9;
@@ -1750,17 +1750,23 @@ function melee(a=me){
  if(!hit||!opt.hc&&hit.team===a.team)return
  a.move.addScaledVector(d,9);damage(hit,a,180,'Knife')
 }
-function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
+// Credit belongs to a. Only a direct hit reports an attacker's position.
+// The physical source can be a separate blast or the aircraft itself.
+function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=report){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
  b.hp-=n;b.lastHit=now;
  if(a&&b!==a)b.taggers[a.id]=now;
- // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
- if(origin&&a.team!==b.team){b.memory=origin.clone();b.memoryAt=now;b.forget=now+3}
- if(b===me){keys.KeyM=false;hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
+ if(report&&a.team!==b.team){b.memory=report.clone();b.memoryAt=now;b.forget=now+3}
+ if(b===me){
+ keys.KeyM=false;
+ // Snapshot the bearing at impact. A fall or a hit directly overhead has no azimuth.
+ hurtAngle=source&&dist(b.p,source)>.1?angle(b.p,source):null;
+ shake=.034;sound(96,.24,.48,b.p,.32)
+ }
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
- b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
  announce('EMP dropped')
@@ -2516,7 +2522,7 @@ function blast(p,a,r,name,life){
  if(!trace(p,d.normalize(),len).obj)breakPane(pane,d)
  }
  explosion(p,r);for(let b of units)if(!b.dead){
- let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null)
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null,p)
  }
 }
 function grenadeThreat(){
@@ -3940,7 +3946,7 @@ function air(){
  let b=gunshipTarget(f);
  if(b){
  let q=eye(b);breakAlong(p,q.clone().sub(p).normalize(),q.distanceTo(p));
- tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null);gunshot(2,p,false)
+ tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null,p);gunshot(2,p,false)
  if(b.dead)f.focus=null;
  }
  f.next=now+(b?.dead?1.65:.24)
@@ -4870,7 +4876,7 @@ function hudDraw(){
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
- if(pain){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
+ if(pain&&hurtAngle!=null){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
  }
  if(!hc&&!scoping&&ads<.86&&!a.reload&&!throwing){
  let r=clamp(coneSize(a)*h/(2*Math.tan(camera.fov*pi/360)),6,94);
@@ -5019,7 +5025,7 @@ function recordFrame(){
 }
 function beginReplay(killer,weapon,head){
  stopCombatAudio();
- watch=killer||me;replay={who:killer,weapon,head,duration:0};
+ watch=me;replay={who:killer,weapon,head,duration:0};
  // An indirect kill has no recorded first-person trajectory. Show the cause while spectating.
  if(!killer||killer===me||killer.dead||killer.shot!==now||!killer.shotLine||W[killer.shotLine.weapon].name!==weapon)return;
  // The lethal hit often falls between history samples. Capture it before the next bot moves.
@@ -5032,7 +5038,7 @@ function beginReplay(killer,weapon,head){
  first--
  }
  let from=Math.max(now-2.8,frames[first].t);
- replay={who:killer,weapon,head,frames,from,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
+ watch=killer;replay={who:killer,weapon,head,frames,from,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
 }
 function killcamActive(){return !!(playing&&replay&&me.dead&&now-me.dead<replay.duration)}
 function sampleReplay(){
@@ -5059,6 +5065,8 @@ function sampleReplay(){
 }
 function tick(){
  now+=dt;frame++;pathBudget=1;arc.forEach(o=>o.visible=false);
+ // Positional audio runs before pov() updates the camera on skip or replay expiry.
+ if(me.dead&&watch!==me&&watch===replay?.who&&!killcamActive())watch=followAlly();
  if(drill){
  if(drill.shots&&now+1e-6>=ends){finishDrill();return}
  // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
