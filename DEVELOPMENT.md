@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve blast readability and road approaches. Give players a way to move classes and records between offline copies.
+1. Check crowded re-entry, movement audio and grenade counterplay, including bot throws in tight spaces.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -608,10 +608,28 @@ In [#86](https://github.com/jvanschaack/dustline/pull/86), use the bracket keys 
 
 ## 80 · Teammates in the sight
 
-On `codex/squad-visibility`, a hostile could stand under two blue names. Living teammates now need a clear view past intervening bodies. The nearest visible tags get space first, clear of the reticle and inside the lens. A visible torso still qualifies if its head is above the lens. The check uses hit volumes, so a sliver of uniform may go unmarked. Downed allies keep their rescue markers.
+In [#87](https://github.com/jvanschaack/dustline/pull/87), a hostile could stand under two blue names. Living teammates now need a clear view past intervening bodies. The nearest visible tags get space first, clear of the reticle and inside the lens. A visible torso still qualifies if its head is above the lens. The check uses hit volumes, so a sliver of uniform may go unmarked. Downed allies keep their rescue markers.
 
 Across 572 staged views of eight allies and two enemies at 1280×720, labels outside the lens fell from 864 to zero, reticle intrusions from 226 to zero and overlaps from 1,430 to zero. Fewer labels fit (1,436 vs 4,140). The 640×360 sweep also finished with zero conflicts. Passed 27 Node checks and 14 focused browser tests. [Before](docs/sights/before.jpg) · [After](docs/sights/after.jpg) · [Close ally](docs/sights/close.jpg) · [Group](docs/sights/stack.jpg)
 
 ### Design review
 
 Sending allies to a crossing gives their movement a purpose. Losing sight of the enemy behind friendly tags undermined that decision. Keep the cleaner sight and the short class switch during downtime. The next route improvement should be visible in the world so players can spend less time holding the map. Portable saves would make the existing records more useful across builds. Keep human balance questions open until players can report how these changes feel.
+
+## 81 · Dust and debris
+
+In [#88](https://github.com/jvanschaack/dustline/pull/88), a short burst of sparks and hot fragments kicks up ground dust. Soot fades within 1.38 seconds. Reduced motion roughly halves the spread and dark flashbangs leave 38% of the glow. Bot muzzle smoke shares the translucent material. Damage and visibility rules stay the same.
+
+Six matched blasts kept the same random sequence. Four draws hold up to 56 instances each. In a 500-blast stress run beside the farmhouse wall, CPU time per burst including effect updates rose from about 0.03 to 0.13 ms on this machine. Passed 27 Node checks and 14 focused Chromium tests, including hit direction. [Before and after at 30 fps](docs/blasts/compare.webm) · [First 100 ms](docs/blasts/after.jpg) · [400 ms](docs/blasts/dust.jpg) · [Both comfort settings](docs/blasts/comfort.jpg) · [Dusk airstrike](docs/blasts/air.jpg)
+
+## 82 · Portable profiles
+
+In [#89](https://github.com/jvanschaack/dustline/pull/89), players can move their kits, streak choices, match setup, preferences and five records between standalone files. The lobby previews the incoming class and counts improvements. Cancel has focus. Applying retains the better score in each category. The version 1 JSON file is limited to 16 KiB. Older slider values round to the nearest visible step. Preset weapons stay fixed. Both copies need an export or import button.
+
+Two isolated Chromium contexts exchanged a real download without network requests. Cancel, stale reads, malformed files, blocked storage, menu focus and small windows passed along with 27 Node checks and eight browser tests. [Settings](docs/profile/settings.jpg) · [640×360 confirmation](docs/profile/preview.jpg) · [Result](docs/profile/success.jpg)
+
+## 83 · Crossing the creek
+
+On `codex/creek-roads`, worn lines run onto the two concrete decks. The west road bends a metre toward the bridge. Diagonal bars warn of the drop near the station. A 512×2048 canvas adds one texture, reusing the asphalt grain and original concrete. Six views kept their original draw counts (70–86), map seed and all 902 colliders. Review from below caught lane paint on the underside. The shader now applies paint to top faces only.
+
+27 Node checks and all 56 browser tests passed before the underside correction. Rechecked 27 Node and ten browser tests including both undersides, all six approaches, scope and lighting. The README opens with a new scripted Chrome capture. [Before](docs/roads/before.jpg) · [West](docs/roads/west.jpg) · [Center](docs/roads/center.jpg) · [East](docs/roads/east.jpg) · [Dusk](docs/roads/dusk.jpg) · [Underneath](docs/roads/under.jpg)

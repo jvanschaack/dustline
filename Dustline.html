@@ -278,6 +278,20 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide{padding-block:5px}
  main>.wide h2{display:none}
 }
+.profileLink,#profileClose{color:#e6edf0;font:700 12px "Arial Narrow",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border:1px solid #ffffff54}
+.profileLink:hover,#profileClose:hover{color:var(--gold);border-color:currentColor}
+#profile{width:min(92vw,520px);color:inherit;border:0;border-top:3px solid var(--gold);background:#101b22;padding:clamp(14px,4vh,28px)}
+#profile::backdrop{background:#080e13c7;backdrop-filter:blur(5px)}
+#profile h2{font-size:clamp(25px,5vh,40px);margin:14px 0 10px}
+#profile p{font-size:15px;line-height:1.4;margin-bottom:12px}
+#profileStatus{color:var(--gold);font:14px/1.3 Consolas,monospace}
+#profile .boardActions{margin-top:20px;gap:12px}
+#profile .primary{margin:0;justify-content:center;height:44px;font-size:16px;letter-spacing:1px}
+@media(max-height:479px){
+ .profileLink{padding:3px 7px;font-size:11px}
+ #profile h2{margin-block:6px}#profile p{font-size:14px;margin-bottom:8px}
+ #profile .boardActions{margin-top:12px}#profile .primary{font-size:14px;height:36px}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -285,6 +299,17 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="range" onclick="enterMatch(true)"><kbd>30s</kbd> Steel drill</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
 <div class="veil" hidden id="overlay" role="dialog" aria-modal="true" aria-label="Controls"></div><div class="panel" id="board" hidden></div>
+<dialog class="panel" id="profile" aria-labelledby="profileTitle" aria-describedby="profileInfo profileStatus">
+ <div class="line"><div class="kicker">Offline profile</div><button id="profileClose" onclick="$('profile').close()">Back</button></div>
+ <h2 id="profileTitle"></h2>
+ <p id="profileInfo"></p>
+ <div id="profileStatus" role="status"></div>
+ <input hidden type="file" id="profileInput" accept=".json,application/json" aria-label="Choose Dustline profile">
+ <div class="boardActions">
+  <button class="primary" id="profileLeft"></button>
+  <button class="primary" id="profileRight"></button>
+ </div>
+</dialog>
 <!-- Three.js 0.160.0 from npm, package/build/three.min.js (unmodified).
 The MIT License
 
@@ -344,13 +369,14 @@ defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]})
 let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const relayLimit=90;
+const bestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
 let canSave=true;
 function saveNotice(message){
  sessionTag.textContent=message;sessionTag.classList.add('warning')
 }
-function restoreOptions(data){
+function restoreOptions(data,target=opt){
  let repaired=false;
  if(!data||typeof data!=='object'||Array.isArray(data))return false;
  function field(src,dest,key,valid){
@@ -358,17 +384,17 @@ function restoreOptions(data){
  if(valid(src[key]))dest[key]=src[key];else repaired=true
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
- for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
+ for(let [key,,min,max] of sliders)field(data,target,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
  for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
- field(data,opt,key,index(count,key==='enemies'?1:0));
- for(let key of ['drillBest','swingBest','tdmBest','cyberBest','relayBest'])
- field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
- opt.hc=opt.mode===1;
- for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
+ field(data,target,key,index(count,key==='enemies'?1:0));
+ for(let key of bestKeys)
+ field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
+ target.hc=target.mode===1;
+ for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
- if(data.kits.length>opt.kits.length)repaired=true;
- for(let [i,kit] of opt.kits.entries()){
+ if(data.kits.length>target.kits.length)repaired=true;
+ for(let [i,kit] of target.kits.entries()){
  let src=data.kits[i];
  if(!src||typeof src!=='object'||Array.isArray(src)){repaired=true;continue}
  for(let [key,count] of Object.entries({w:W.length-1,a:att.length,l:2,t:2,p:perks[0].length,q:perks[1].length,r:perks[2].length}))
@@ -1121,6 +1147,82 @@ function foothills(){
  }
  }
 }
+// One world-aligned road texture. Paint crosses tile edges and follows the
+// offset west bridge. Keep its weathering independent of map generation.
+function paveRoads(){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.width=512;canvas.height=2048;
+ let state=781;
+ const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ g.fillStyle=g.createPattern(M.road.map.image,'repeat');g.fillRect(0,0,512,2048);
+ g.scale(16,16);g.translate(16,64);
+ const bar=(x,z,w,d,c)=>{g.fillStyle=c;g.fillRect(x,z,w,d)};
+ const line=(x,z,u,v,w,c)=>{
+ g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=c;g.stroke()
+ };
+ const white='#efe2bdba',yellow='#ffc246de';
+ for(let lane of [-1,0,1]){
+ const bridge=lane<1,bend=lane<0?1:0;
+ g.save();g.translate(lane*10,0);
+ if(bridge){
+ bar(-3.7+bend,-10,7.4,20,'#a6a093');
+ for(let z=-10;z<=10;z+=4){
+ bar(-3.6+bend,z-.06,7.2,.12,'#3f3c38a8');
+ bar(-3.6+bend,z+.06,7.2,.06,'#f7edcd70')
+ }
+ }
+ for(let s of [-1,1]){
+ for(let i=0;i<3;i++)bar(4*s,s*10,-s*(.32+i*.29),s*54,'#e5b8791c');
+ for(let side of [-1,1]){
+ const edge=side*3.22,deck=side*2.86+bend;
+ line(edge,s*60,edge,s*23,.14,white);
+ if(bridge){
+ line(edge,s*23,deck,s*10,.14,white);
+ line(deck,s*10,deck,0,.14,white)
+ }else line(edge,s*23,edge,s*11,.14,white)
+ }
+ if(bridge){
+ line(0,s*23,bend,s*10,.18,yellow);line(bend,s*10,bend,0,.18,yellow)
+ }else{
+ // The eastern forecourt ends at a drop on both banks.
+ bar(-3.28,s*10.86,6.56,s*.24,white);
+ for(let i=-4;i<=4;i++)line(i*.69-.2,s*10.08,i*.69+.2,s*10.72,.29,yellow)
+ }
+ for(let z=26;z<59;z+=6)bar(-.09,s*z,.18,s*3,yellow)
+ }
+ // Wheel wear, patches and chipped paint.
+ for(let i=0;i<150;i++){
+ let x=rand()*7-3.5,z=rand()*120-60;
+ bar(x,z,.16+rand()*.6,.22+rand()*1.2,'#261e1818')
+ }
+ for(let x of [-2.42,-.78,.78,2.42])for(let j=0;j<90;j++){
+ let z=rand()*120-60,dx=bend*clamp((23-Math.abs(z))/13,0,1);
+ bar(dx+x+rand()*.38-.36,z,.22+rand()*.3,1+rand()*6,'#1c19130d')
+ }
+ for(let j=0;j<2800;j++)bar(rand()*8-4,rand()*120-60,.04+rand()*.14,.08+rand()*.32,'#514c432e');
+ g.restore()
+ }
+ const grain=M.road.map;
+ M.road.map=new T.CanvasTexture(canvas);
+ Object.assign(M.road.map,{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:8});
+ M.road.onBeforeCompile=shader=>{
+ const face='varying float roadTop;\n';
+ shader.uniforms.grainMap={value:grain};
+ shader.uniforms.deckMap={value:M.cement.map};
+ shader.fragmentShader=face+'uniform sampler2D grainMap,deckMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ // Keep the fine aggregate visible at foot level without a larger atlas.
+ if(roadTop>.5)diffuseColor.rgb*=1.+(texture2D(grainMap,vMapUv*vec2(8.,32.)).g-.141)*3.;
+ else diffuseColor.rgb=texture2D(deckMap,vMapUv).rgb;`);
+ shader.vertexShader=face+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ roadTop=normal.y;
+ #if defined(USE_MAP) && defined(USE_INSTANCING)
+ vec3 pavement=(instanceMatrix*vec4(position,1.)).xyz;
+ float lane=floor(pavement.x/40.+.5);
+ if(roadTop>.5)vMapUv=vec2((pavement.x-lane*30.+16.)/32.,(pavement.z+64.)/128.);
+ #endif`)
+ }
+}
+paveRoads();
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -1129,7 +1231,7 @@ function makeMap(){
  for(let j=-58;j<60;j+=4){tree(j,s*(61+rng()*5),1+rng(),rng()<.5,false);tree(s*(61+rng()*6),j,1+rng(),rng()<.5,false);part('rock',s*61,1,j,7,8+rng()*4,8,rng(),rng(),0,ball)}
  }
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
- for(let x of bridges){box('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
+ for(let x of bridges){part('road',x,-.2,0,7.2,.4,20);collider('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
  layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
@@ -2417,18 +2519,36 @@ const shardMat=new T.MeshStandardMaterial({color:0xaee5fa,emissive:0x30545e,side
 const pools={},fxColors={fire:0xffcc3a,smog:0x5e6061,brass:0xf3b54b,dust:0xc3aa8a,spark:0xffe289,blood:0xb1241b,hole:0x27211f,trace:0xffe5a4,wood:0x885735,ember:0xf87716};
 const casing=new T.LatheGeometry([[0,-.5],[.54,-.5],[.54,-.43],[.43,-.42],[.43,-.36],[.5,-.35],[.46,.5],[.35,.5],[.35,.28],[0,.28]].map(([r,y])=>new T.Vector2(r,y)),8);
 const brassMaterial=new T.MeshStandardMaterial({color:fxColors.brass,roughness:.36,metalness:.38,flatShading:true});
-function fx(type,p,v,life,size){
+function fx(type,p,v,life,size,layer=''){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
- let pool=pools[type]??={list:[],i:0,mat:brass?brassMaterial:type==='shard'?shardMat:new T.MeshBasicMaterial({color:fxColors[type]})};
+ let tinted=type==='fire'||type==='smog'||type==='ember';
+ let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
+ type==='smog'?new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}):
+ new T.MeshBasicMaterial({color:tinted?0xffffff:fxColors[type]})};
  if(pool.list.length<cap){
  let geo=brass?casing:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
- if(!pool.batch){pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
+ if(!pool.batch){
+ if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
+ pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
  f={o:new T.Mesh(geo,pool.mat)};pool.list.push(f)
  }else f=pool.list[pool.i++%cap];
- Object.assign(f,{v,life,end:now+life,size});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
+ Object.assign(f,{v,life,end:now+life,size,layer});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
+ if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
+ if(layer){
+ (f.origin??=V()).copy(p);f.variation=o.rotation.y;
+ if(layer==='streak'||layer==='flare')o.lookAt(v.clone().add(p));
+ // Clip fast sparks and expanding puffs against cover once on launch.
+ f.stop=1;
+ if(layer!=='chip'&&layer!=='core'){
+ let distance=v.length();f.stop=trace(p,v.clone().normalize(),distance).t/distance
+ }
+ if(layer==='dust')o.rotation.set(0,o.rotation.y,0);
+ if(type==='smog')f.tint.setHex(layer==='dust'?0xc4a887:0x65534a).multiplyScalar(.6+.72*f.variation);
+ burstPose(f,0)
+ }
  return o
 }
 function tracer(a,b){let o=fx('trace',a.clone().lerp(b,.5),V(),.041,.012);o.scale.z=a.distanceTo(b);o.lookAt(b)}
@@ -2443,9 +2563,62 @@ function impact(p,m,d){
  }
  if(d)fx('hole',p.clone().addScaledVector(d,-.014),V(),28,.072)
 }
+// Fade toward cooler tips along each flame's local Z axis. Small muzzle
+// flashes share this batch and retain their original color.
+function shadeFlame(shader){
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+ #ifdef USE_INSTANCING_COLOR
+ float flame=smoothstep(.18,.42,length(instanceMatrix[0].xyz));
+ float tip=position.z+.5+normal.z*.13;
+ vec3 shade=mix(vec3(1.6,1.85,2.3),vec3(.63,.24,.13),tip);
+ vColor.xyz*=mix(vec3(1.),shade,flame);
+ #endif`)
+}
+// Reuse the existing effect batches and random samples. A blast must not
+// move the random stream for the next shot, even on the first pool fill.
+const heat=[0xfff6cb,0xffbd3a,0xff651c,0xb43114,0x462a22].map(c=>new T.Color(c));
 function explosion(p,r=5){
  sound(61,1,.95,p,1);sound(174,.4,.77,p,1);shake=Math.max(shake,.16/(1+p.distanceTo(me.p)*.18));
- for(let j=0;j<28;j++){let v=V(rand()-.5,rand(),rand()-.5);fx(j%2?'fire':'ember',p,v.clone().multiplyScalar(r),.23+rand()*.28,.8+r*.23);fx('smog',p,v.clone().multiplyScalar(2.5),1+rand()*1.7,1.62);fx('wood',p,v.multiplyScalar(r*2),.8,.128)}
+ let floor=floorAt(p.x,p.z,p.y,0),low=p.y-floor<.8?V(p.x,floor+.08,p.z):null;
+ let motion=opt.reduceMotion?.52:1;
+ for(let j=0;j<28;j++){
+ let v=V(rand()-.5,rand(),rand()-.5),a=j*2.4+v.x,x=Math.cos(a),z=Math.sin(a);
+ let d=V(x,.16+v.y*1.7,z).normalize(),s=r*motion*(.87+v.z*.56);
+ if(j%2){
+ let core=j%4===1;
+ fx('fire',p,d.multiplyScalar(s*(core?.09:.26)),.24+rand()*.14,r*(core?.235:.106),core?'core':'flare')
+ }else fx('ember',p,d.multiplyScalar(s*.64),.22+rand()*.23,r*.011,'streak');
+ if(low&&j%2===0){
+ fx('smog',low,V(x,.015+v.y*.07,z).multiplyScalar(s*.46),.48+rand()*.47,r*.22,'dust')
+ }else fx('smog',p,V(v.x*.36,.18+v.y*.31,v.z*.36).multiplyScalar(s),.7+rand()*.68,r*.24,'soot');
+ let size=.045+.069*v.y;fx('wood',p,v.multiplyScalar(s*1.7),.68,size,'chip')
+ }
+}
+// Travel is evaluated at the current age so the initial kick and deceleration
+// are consistent even if several simulation steps precede the first draw.
+function burstPose(f,t){
+ let {o,layer,v,size,life,tint}=f,u=1-t;
+ o.position.copy(f.origin);
+ if(layer==='chip'){
+ o.position.addScaledVector(v,t*life);o.position.y-=8*(t*life)**2;
+ o.scale.set(size*.6,size,size*.47).multiplyScalar(Math.min(1,4*u));
+ o.rotation.x=14*t;o.rotation.z=9*t;return
+ }
+ let travel=1-u**(layer==='soot'?2:3);
+ if(travel>=f.stop){o.visible=false;return}
+ o.position.addScaledVector(v,travel);
+ let w=size*(.74+.46*f.variation);
+ if(layer==='dust'||layer==='soot'){
+ let dust=layer==='dust';
+ w*=Math.min(1,.1+t*5.5)*Math.min(1,1.8*u);
+ o.scale.set(w,dust?w*.36:w,w);return
+ }
+ let streak=layer==='streak';
+ let k=Math.min(3.99,t*t*4.6+f.variation*.52+(layer==='flare'?.62:0)),i=Math.floor(k);
+ tint.copy(heat[i]).lerp(heat[i+1],k-i);
+ if(opt.darkFlash)tint.multiplyScalar(.38);
+ w*=streak?u:Math.min(1,.54+t*4)*u**.7;
+ o.scale.set(w,w,w*(streak?17*u:layer==='flare'?3.25:1))
 }
 // Share a draw call for all visible effects of each type
 function flushEffects(){
@@ -2455,12 +2628,16 @@ function flushEffects(){
  if(playback){pool.batch.visible=false;continue}
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ if(pool.tinted)batch.setColorAt(n,f.tint);
  o.updateMatrix();batch.setMatrixAt(n++,o.matrix)}
+ if(n&&pool.tinted)batch.instanceColor.needsUpdate=true;
  batch.count=n;batch.visible=!!n;batch.instanceMatrix.needsUpdate=true
  }
 }
 function effects(){
- for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}f.o.position.addScaledVector(f.v,dt);
+ for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}
+ if(f.layer){burstPose(f,clamp(1-(f.end-now)/f.life,0,1));continue}
+ f.o.position.addScaledVector(f.v,dt);
  if(['brass','wood','blood','spark','shard'].includes(type))f.v.y-=dt*12;
  if(type==='brass'||type==='shard'){f.o.rotation.x+=dt*19;f.o.rotation.z+=dt*13}
  if(type==='smog'||type==='ember'||type==='fire')f.o.scale.setScalar(f.size*Math.sin((f.end-now)/f.life*2.78))}
@@ -4065,8 +4242,89 @@ function loadout(){
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
 icons.still='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M1 12h9m4 0h9';
+// Portable profiles contain only playable choices. Presets expose streaks alone.
+const profileSettings=['sens','fov','volume','scale','shadows','darkFlash','toggleAim','reduceMotion','slot','weather','diff','mode','hc','allies','enemies'];
+const kitKeys=Object.keys(defaults(0));
+const sliderStep=(n,step)=>+(Math.round(n/step)*step).toFixed(2);
+function profileData(){
+ const fields=(src,keys)=>Object.fromEntries(keys.map(k=>[k,src[k]]));
+ const settings=fields(opt,profileSettings);
+ // Older saves accept intermediate values. Match the slider's visible step.
+ for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
+ return {format:'dustline',version:1,settings,records:fields(opt,bestKeys),
+ presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
+}
+function readProfile(data){
+ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||data.version!==1)return;
+ const {settings,records,presetStreaks,kits}=data;
+ if(!exact(settings,profileSettings)||!exact(records,bestKeys)||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
+ !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
+ // Use the save reader's range checks on a separate copy. Reject any repair.
+ const next={kits:classes.map((_,i)=>defaults(i))};
+ if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
+ if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
+ // A final blast can beat the team limit by up to nine extra kills. Cyber
+ // allows any number of drawn rounds. Drills award at most 150 per trigger.
+ const ceiling=150*(1+Math.ceil(drillSeconds*Math.max(...W.map(w=>w.rpm))/60));
+ if(next.tdmBest>=C.limit+10||next.drillBest>ceiling||next.swingBest>ceiling)return;
+ return next
+}
+const profileDialog=$('profile'),profileInput=$('profileInput');
+function profileAllowed(){return !playing&&page===2&&!$('menu').hidden&&$('overlay').hidden}
+function openProfile(){
+ if(!profileAllowed())return;
+ profileView();profileDialog.showModal()
+}
+function exportProfile(){
+ if(!profileAllowed()||!profileDialog.open)return;
+ const a=document.createElement('a');
+ a.download='Dustline-profile.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(profileData())],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function profileView(next,message){
+ profileInput.value='';
+ const left=$('profileLeft'),right=$('profileRight');
+ $('profileTitle').textContent=next?'Import profile?':'Move your profile';
+ $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ 'Take your settings, classes and personal bests to another browser or copy of Dustline.';
+ const improved=next&&bestKeys.filter(k=>next[k]>opt[k]).length;
+ $('profileStatus').textContent=message||(next?
+ classes[next.slot]+' / '+W[next.kits[next.slot].w].name+' · '+(improved||'No')+' new best'+(improved===1?'':'s'):
+ canSave?'Local JSON file · No uploads':'Session only · Export before closing');
+ left.textContent=next?'Cancel':'Export file';
+ right.textContent=next?'Replace':'Import file';
+ left.onclick=next?()=>{profileView();right.focus()}:exportProfile;
+ right.onclick=next?()=>{
+ if(!profileAllowed()||!profileDialog.open)return;
+ for(const k of bestKeys)next[k]=Math.max(next[k],opt[k]);
+ Object.assign(opt,next);lighting();resize();menu(2);
+ profileView(null,canSave?'Profile imported · Best scores kept':'Imported for this session only');
+ $('profileClose').focus()
+ }:()=>profileInput.click();
+ if(next)left.focus()
+}
+profileDialog.onclose=()=>{
+ if(profileDialog.open)return;
+ profileView();
+ // Applying a profile redraws Settings, replacing the original opener.
+ if(profileAllowed())document.querySelector('.profileLink').focus()
+};
+profileInput.onchange=async()=>{
+ const file=profileInput.files[0];
+ if(!file||!profileAllowed()||!profileDialog.open)return;
+ let next;
+ if(file.size>0&&file.size<=16384&&/\.json$/i.test(file.name)&&(!file.type||file.type==='application/json')){
+ try{next=readProfile(JSON.parse(await file.text()))}catch{}
+ }
+ // Closing or picking another file while the browser reads cancels this request.
+ if(!profileAllowed()||!profileDialog.open||file!==profileInput.files[0])return;
+ if(next)profileView(next);
+ else profileView(null,'Invalid Dustline JSON file · Nothing changed')
+};
 function settings(){
- let s='<section class="wide"><div class="kicker">System</div><h2>Settings</h2>';
+ let s='<section class="wide"><div class="kicker">System</div><div class="line"><h2>Settings</h2>'+(playing?'':'<button class="profileLink" aria-haspopup="dialog" onclick="openProfile()">Offline profile</button>')+'</div>';
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
 }
@@ -4280,6 +4538,13 @@ window.addEventListener('wheel',e=>{
  if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
+ if(profileDialog.open){
+ if(e.code==='Tab'){
+ const controls=[...profileDialog.querySelectorAll('button')],i=controls.indexOf(document.activeElement);
+ e.preventDefault();controls[(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus()
+ }
+ return
+ }
  let k=e.code;
  if(drill&&k==='KeyT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
  if(e.repeat||keys.KeyT)return;
