@@ -201,6 +201,8 @@ For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around t
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
+Drag the [weapon preview](docs/inspect/turned.jpg) to [inspect it from any side](docs/inspect/rotate.webm). Change attachments to compare them from the same angle. You can also focus the preview with **Tab** and rotate with the **arrow keys**. Double-click or press **Home** to return to the starting angle. The preview panel fits windows at least 760 pixels wide.
+
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
 [Watch the ejection timing](docs/brass/compare.webm) in slow motion. The right side shows brass leaving the [Rift](docs/brass/rift.jpg) with each shot. The [red Bracken hull](docs/brass/after.jpg) comes out as the pump moves. **Reduce camera motion** hides these first-person effects.
@@ -217,6 +219,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 **Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Friendly frags and charges stuck to scenery stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
 
+**Dislodge defenders.** A stationary bot can hear a frag settle and [step away from the blast](docs/frag-escape/compare.webm). On Relay they try to keep a foot in the zone. An opponent in a firefight or defusing the EMP stays focused on that task. A cooked frag gives defenders less time to react.
+
 **Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
 
 ### Squad tactics and resupply
@@ -225,7 +229,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
-**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps or reloads from either team, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
+**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps, reloads and breaking glass, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
 
 [Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
 
@@ -234,7 +238,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 [Listen to footsteps in stereo](docs/steps/after.mp3). The clip starts with a sprint, repeats it with Soft step, then moves from behind a wall into a doorway before a jump and landing. Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
 
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order. Once both allies settle, they can [watch opposite approaches](docs/rally-watch/after.jpg). A recent contact still draws their attention.
-- **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
+- **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps. Even a suppressed shot can [break a window](docs/window-turn/glass.jpg). Window guards and teammates holding a rally can [turn toward the noise](docs/window-turn/compare.webm). They need a clear path within 13 m, just like the Glass caption. Stay out of sight while they look.
 - **At close range**, aim at the nearest opponent and press **V** for a [knife strike](docs/melee/after.jpg). A teammate in the way can block the swing. In Hardcore that teammate can also take damage. You need 0.55 seconds to recover.
 - **Read incoming fire.** The [pointed red arc](docs/crossfire/after.jpg) shows where the latest hit came from. Two thinner arcs can remain for up to 1.5 seconds after other hits. The bearings [turn with your view](docs/crossfire/compare.webm) and stay tied to the impact direction, even if the shooter moves.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.

@@ -1079,7 +1079,7 @@ Twelve matched daylight and dusk views averaged 0.33 more draws and 411 more tri
 
 ## 147 · See your best before deploying
 
-On `codex/lobby-best`, Play shows your best kills, Cyber objectives, time held or radios taken above the selected mode after the first positive result. The arrows and Deploy describe the record to screen readers. A blocked-storage notice stays in the header. A shorter panel keeps the title and controls visible together at 320×300. No changes to scoring or the save format.
+In [#155](https://github.com/jvanschaack/dustline/pull/155), Play shows your best kills, Cyber objectives, time held or radios taken above the selected mode after the first positive result. The arrows and Deploy describe the record to screen readers. A blocked-storage notice stays in the header. A shorter panel keeps the title and controls visible together at 320×300. No changes to scoring or the save format.
 
 The previous lobby hid a saved result until another match ended. Scripted scores, returns to Play, profile import, reload, keyboard focus and blocked storage now pass. The standalone round test also caught the placement of the shared record lookup. Moved it beside scoring. Passed 27 Node checks and 16 Chromium suites. [Before](docs/lobby-best/before.jpg) · [Relay](docs/lobby-best/after.jpg) · [Salvage](docs/lobby-best/salvage.jpg) · [Short screen before](docs/lobby-best/clipped.jpg) and [after](docs/lobby-best/small.jpg)
 
@@ -1088,3 +1088,21 @@ The previous lobby hid a saved result until another match ended. Scripted scores
 Creek run now gives players a reason to retry besides the points total. Keep these comparisons quick and local. A glance in Play is enough for a returning player. Industrial details make the Mill easy to distinguish from the Depot. The next priority is what a player can get defenders to do with a grenade or a breaking window. Preserve opportunities to surprise a distracted squad. Collect more human match feedback before changing timers or scoring.
 
 A separate offline Chrome check at `ddda96c` ran 20 cycles with 80 match starts, 40 round changes, 60 drills and 60 retries. Over the last eight cycles the WebGL counts stayed at 421 buffers, 341 vertex arrays and 67 programs. Post-collection heap changed from 9.28 to 9.44 MiB. No lost contexts or failed resets. Short stepped sessions excluded audio and pointer capture.
+
+## 148 · Move away from a live frag
+
+In [#156](https://github.com/jvanschaack/dustline/pull/156), a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
+
+Ten staged flanking and smoke throws against six Relay defenders caused 21 deaths before and none after. Of 60 exposures, 28 prompted movement and all defenders stayed in the zone, averaging 38 HP afterward. Five short cooks still caused ten deaths. The bridge deck protected all 30 underpass cases. In eight matched pairs of full 6v6 games at 45 Hz, only three evasions started in 197 throws on the new side. Five pairs ended identically. The other three diverged, too few to infer balance. Passed 27 Node checks and 23 Chromium suites. [Before](docs/frag-escape/before.jpg) · [After](docs/frag-escape/after.jpg) · [Blast](docs/frag-escape/blast.jpg) · [Scripted comparison](docs/frag-escape/compare.webm)
+
+## 149 · Hear a window break
+
+In [#157](https://github.com/jvanschaack/dustline/pull/157), idle window guards and rallied teammates can look at a breaking pane within 13 m along a clear path. After their normal reaction delay they glance for up to 1.1 seconds. They keep their post and need sight to engage. The optional Glass caption uses the same proximity and cover checks even with the sound muted.
+
+In 20 staged upstairs Mill encounters, a posted guard initially facing away spotted an exposed player within 1.8 seconds in 0 before and 20 after. Suppressed shots into the wall stayed at 0. Review found that a separate shot could make a posted guard turn without any glass. Limited the change to the pane response and retested unseen gunfire, floors, short orders and a player leaving cover. Passed 27 Node checks and all 103 browser suites. [Before](docs/window-turn/before.jpg) · [After](docs/window-turn/after.jpg) · [Glass](docs/window-turn/glass.jpg) · [Scripted comparison](docs/window-turn/compare.webm)
+
+## 150 · Compare attachments from any angle
+
+On `codex/inspect`, drag the Create-a-Class preview, or focus it and turn in 15° increments with the arrows. Double-click or Home restores the original angle. Switching attachments keeps the angle, leaving the armory resets it. Added preview-only muzzle caps and recessed lenses on the Lodestar. The existing WebGL renderer reuses the model for rotations and stays idle between inputs.
+
+Review reproduced a zero-width drag when shrinking the window below 760 pixels with the mouse held. A layout change now ends that drag. The first integrated run sampled pixels before the native resize handler updated WebGL. Waiting for the resize restored exact image equality in five consecutive runs. Tested shrink and restore, input outside the panel, both pitch limits on all five primaries, attachment changes, saved state, idle rendering, viewport restoration and a paused match. Passed 27 Node checks and 16 Chromium suites. [Old still](docs/try-kit/edit.jpg) · [Turned](docs/inspect/turned.jpg) · [Eyepiece](docs/inspect/rear.jpg) · [Chrome drag](docs/inspect/rotate.webm)
