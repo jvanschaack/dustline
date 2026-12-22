@@ -1372,28 +1372,39 @@ const magRound=rigidPart(add=>{
  add(0xf1c474,0,0,.054,.048,.009,.048,tube,pi/2);
  add(0xbe7640,0,0,-.043,.025,.028,.025,tube,pi/2)
 });
-function buildWeapon(parent,i,k,display=false){
- let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i],stock=shot?'grip':i===3?'sleeve':'poly';
- const b=(m,...v)=>mesh(gun,m,...v);
- b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,-.19);
+// Only the receiver, stock and rails are common to every attachment.
+// Cache one rigid assembly per weapon and keep moving parts independent.
+const receivers=[];
+function buildReceiver(b,i,len){
+ let pistol=i===5,stock=i===4?'grip':i===3?'sleeve':'poly';
+ b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,cube,-.19);
  b('poly',0,.064,-.16,.132,.025,pistol?.29:.455);
  if(!pistol){b(stock,0,-.012,-.41,.114,.119,len*.47);for(let j=0;j<12;j++)b('gun',0,.083,-.03-j*.031,.123,.014,.016);
  for(let j=0;j<7;j++)b('dark',0,0,-.35-j*len*.044,.12,.092,.014)}
  b('gun',0,.009,-len*.76,.054,len*.52,.054,tube,pi/2);
- let diameter=k===2?.082:.072;
- b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
  if(!pistol){
- b('rubber',0,-.057,.257,.143,.194,.036,.06);
+ b('rubber',0,-.057,.257,.143,.194,.036,cube,.06);
  b('gun',0,.03,.15,.112,.044,.18);
- b('dark',0,-.097,-.145,.031,.09,.029,.28);
+ b('dark',0,-.097,-.145,.031,.09,.029,cube,.28);
  b('gun',0,-.146,-.144,.038,.017,.12);
  for(let j of [-1,1]){
- b('slate',j*.068,-.055,.148,.01,.058,.115,-.22);
- b('ochre',j*.068,-.055,.184,.012,.062,.018,-.22);
- b('dark',j*.064,-.181,-.056,.008,.039,.07,-.19)
+ b('slate',j*.068,-.055,.148,.01,.058,.115,cube,-.22);
+ b('ochre',j*.068,-.055,.184,.012,.062,.018,cube,-.22);
+ b('dark',j*.064,-.181,-.056,.008,.039,.07,cube,-.19)
  }
  }
  b('steel',-.064,0,-.18,.007,.04,.13);b('ochre',-.068,.017,-.11,.006,.012,.054);
+}
+function buildWeapon(parent,i,k,display=false){
+ let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i];
+ const b=(m,...v)=>mesh(gun,m,...v);
+ if(display)buildReceiver(b,i,len); // Keep individual bounds for armory framing.
+ else{
+ receivers[i]??=rigidPart(add=>buildReceiver(add,i,len));
+ gun.add(receivers[i].clone())
+ }
+ let diameter=k===2?.082:.072;
+ b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
  let magazine=group(gun);
  if(shot){

@@ -382,10 +382,16 @@ In [#55](https://github.com/jvanschaack/dustline/pull/55), completed matches com
 
 ## 49 · Magazine changes
 
-On `codex/weapon-feel`, the support hand removes and replaces the magazine on five guns. A visible round distinguishes a fresh magazine from an empty one. Partial magazines and Quick Hands use the existing clock. Reduced motion softens the roll. The Bracken still loads individual shells.
+In [#56](https://github.com/jvanschaack/dustline/pull/56), the support hand removes and replaces the magazine on five guns. A visible round distinguishes a fresh magazine from an empty one. Partial magazines and Quick Hands use the existing clock. Reduced motion softens the roll. The Bracken still loads individual shells.
 
 26 Node and 37 Chromium suites passed. The new test covered 20 combinations of weapon, perk and ammo, verified resets on interruption and measured the visible cartridge with both motion settings. Rift 30 has two extra idle draws for the glove and trim. [Before](docs/magazine/previous.jpg) · [After](docs/magazine/reload.jpg) · [All five](docs/magazine/weapons.jpg) · [Reduced motion](docs/magazine/reduced.jpg) · [Scripted comparison with HUD hidden, original on left](docs/magazine/compare.webm).
 
 ### Design review after cycle 49
 
 Match results now reward objectives and round setup is useful. Prioritize smooth combat over another menu or unlock system. First-person weapons alone currently consume 22–50 draws. Investigate batching fixed parts, check map rendering costs and give different surfaces recognizable hit feedback. Keep the existing human playtest questions open. Current parallel branches cover rendering (`shadow-budget`) and hit feedback (`impact-audio`).
+
+## 50 · First-person rendering
+
+On `codex/weapon-batching`, cache one fixed assembly per gun and keep the sight, bolt and reload parts separate. The armory retains its original bounds. Default first-person draw calls fell from 49/48/49/50/49/22 to 22/21/22/24/23/19 for the Rift, Flicker, Rampart, Lodestar, Bracken and Skiff. Combining parts can submit 36 more triangles for an offscreen edge. No hardware frame-rate claim.
+
+Across 52 paired 720×405 weapon passes, the largest individual color change was 3/255. Independent inspection measured 227,808 bytes for all six assemblies and stable geometry counts over repeated swaps. All 26 Node tests and ten browser suites passed. A draw-budget regression checks attachment changes and geometry reuse.
