@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Make Silos easier to recognize, improve fallen poses and show inbound help during Cyber rounds.
+1. Correct one-way sightlines on creek banks, test kits from the armory and let a player take the EMP from an ally.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -904,4 +904,30 @@ The callout reward, reloads and scout marker help players coordinate without ano
 
 ## 121 · Find Silos from either end of the road
 
-On `codex/grain-silos`, red bands and white numerals face both approaches. Silo 1 sits on the barn side and 2 faces the east road. Fill pipes replace ladders that suggested a climb. Distant trees still obscure some views. No changes to collision or paths. At six standing views across day, dusk and rain, draw calls stayed at 110–113 with 1,072 fewer triangles per frame including shadows. Passed 27 Node checks and 14 Chromium suites. [Before](docs/silos/before.jpg) · [Road](docs/silos/road.jpg) · [Dusk](docs/silos/dusk.jpg)
+In [#128](https://github.com/jvanschaack/dustline/pull/128), red bands and white numerals face both approaches. Silo 1 sits on the barn side and 2 faces the east road. Fill pipes replace ladders that suggested a climb. Distant trees still obscure some views. No changes to collision or paths. At six standing views across day, dusk and rain, draw calls stayed at 110–113 with 1,072 fewer triangles per frame including shadows. Passed 27 Node checks and 14 Chromium suites. [Before](docs/silos/before.jpg) · [Road](docs/silos/road.jpg) · [Dusk](docs/silos/dusk.jpg)
+
+## 122 · Let the rifle fall with its owner
+
+In [#129](https://github.com/jvanschaack/dustline/pull/129), the arms and weapon fold toward the road during a fall. A revived soldier can switch to a sidearm while the replay still shows the original rifle. In 1,656 sampled poses across six weapons, three stances and two directions, settled muzzle centers ranged from 40 to 57 mm off flat ground. Nineteen casualties used the same 28 batches as reloads. Slopes, stairs and walls can still intersect a body. Passed 27 Node checks and 14 Chromium suites. [Before](docs/fall/before.jpg) · [After](docs/fall/after.jpg) · [Two falls in slow motion](docs/fall/compare.webm)
+
+## 123 · See help coming
+
+In [#130](https://github.com/jvanschaack/dustline/pull/130), a downed Cyber player can see the assigned rescuer’s name and distance before the four-second revive begins. The first spectator view favors that teammate, even after an indirect kill. Arrow keys still switch freely. Combat, retreat, an enemy plant and short deadlines suppress the notice. Travel time is a straight-line estimate. Detours can still spoil the rescue.
+
+Passed 27 Node checks and 13 Chromium suites. In a staged grenade death with live AI, the view opened on Echo instead of Flint, showed 12 m on approach and switched to the revive timer. [Before](docs/inbound/before.jpg) · [Approach](docs/inbound/after.jpg) · [Revive](docs/inbound/arrived.jpg) · [Comparison](docs/inbound/compare.webm)
+
+## 124 · Share the drop
+
+In [#131](https://github.com/jvanschaack/dustline/pull/131), the crate prompt counts teammates who can use a refill. Opening it gives each living ally within six metres and clear reach up to one spare magazine per weapon. The opener keeps full reserves and the bonus streak. In a staged drop, Flint supplied the player with 30 Rift rounds while the seven in the gun stayed put. The player supplied two allies on the reverse run. A 640×360 test caught a pickup hiding the frag return prompt. The frag now takes priority.
+
+Passed 27 Node checks, 85 Chromium suites and six offline Chrome suites. Scripted Chrome play from the northern opening sent two allies across the map with no change in aim on release. No external requests or console errors. [Before](docs/team-supply/before.jpg) · [Preview](docs/team-supply/hold.jpg) · [Two recipients](docs/team-supply/after.jpg) · [Flint shares](docs/team-supply/receive.jpg)
+
+### Design review
+
+A rally can bring teammates within range of a crate. Warnings at the crate and during a rescue give the player a reason to wait or move. Keep those prompts short and contextual. Next, prioritize reliable cover on the creek banks, a quick way to try equipment and more control over who carries the EMP. Measure sight and damage from both sides of the slope before changing bot accuracy.
+
+## 125 · Keep rifle fire out of the creek bank
+
+On `codex/bank-sight`, a trace now checks every change in creek slope and finds the first crossing between them. Sampling every 78 cm sometimes let a shooter on the road see through the crest while a prone player could not see back. In 34,686 staged probes, hidden detections fell from 661 to zero and one-way detections from 212 to zero. In 96 moving bot trials, 52 through-ground damage events fell to zero. The bot can still advance and fire over the lip.
+
+A batch of 14,336 mixed rays took a median 14.2 ms before and 14.5 ms after. Route batches kept all 3,039 waypoints. Passed 27 Node checks and 17 browser suites including 1,080 two-way sight tests and 72 shots. [Before, 48 HP](docs/bank-sight/before.jpg) · [After, 100 HP](docs/bank-sight/after.jpg)

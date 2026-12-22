@@ -70,6 +70,16 @@ async function run(){
       me.p.set(-16.58,0,13.96);paneFrag.p.set(-16.58,.081,12.33);
       key();check(throwing?.frag===paneFrag&&panes.some(p=>p.broken),'pickup through glass');
 
+      // At 640×360 a second teammate can open a crate during a frag return.
+      const hazard=setup(),draw=label,seen=[];
+      label=(s,...args)=>{seen.push(String(s));draw(s,...args)};
+      popup('AMMO FROM FLINT');
+      hudDraw();
+      check(seen.some(s=>s.includes('THROW BACK'))&&!seen.includes('AMMO FROM FLINT'),'pickup covered prompt');
+      hazard.p.z=5;seen.length=0;hudDraw();
+      check(seen.includes('AMMO FROM FLINT'),'lost fresh pickup after prompt');
+      label=draw;
+
       const near=setup();
       near.p.set(.805,.081,20.62);
       fieldHeld=keys.KeyM=true;
