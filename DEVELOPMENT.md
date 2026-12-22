@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Check the 4× optic during a shot. Measure navigation cost at full team size and improve the lower creek route.
+1. Check the 4× optic during a shot, improve the lower creek route and check end screens after full matches.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -686,6 +686,12 @@ The dry creek gives players a second route through the same fight. Keeping the o
 
 ## 91 · Soldier movement
 
-On `codex/soldier-stride`, boots plant during a step and knees flex as the body moves over them. Stride follows travel direction, even while aiming sideways. Gear rides with the torso, and killcams interpolate recorded movement. [Compare the old and new gait](docs/stride/compare.webm) or inspect the [walk](docs/stride/walk.jpg), [run](docs/stride/run.jpg) and [crouch](docs/stride/crouch.jpg).
+In [#98](https://github.com/jvanschaack/dustline/pull/98), boots plant during a step and knees flex as the body moves over them. Stride follows travel direction, even while aiming sideways. Gear rides with the torso, and killcams interpolate recorded movement. [Compare the old and new gait](docs/stride/compare.webm) or inspect the [walk](docs/stride/walk.jpg), [run](docs/stride/run.jpg) and [crouch](docs/stride/crouch.jpg).
 
 All 27 Node and 12 focused Chromium suites passed, including replays, lighting, melee, optics and bridge travel. On a flat track, the maximum measured slide over 1,031 consecutive planted contacts was 0.083 mm or less. Both feet still use one floor height on slopes. With 19 soldiers visible, the rig uses 12 batches instead of 10 for the same 24,624 triangles.
+
+## 92 · Full-team route planning
+
+On `codex/navigation-cost`, bots reuse their search arrays and remember which adjacent cells have a clear path between them. The cache uses 56,644 bytes across street and upper floors. Each search still checks temporary blockers and both sides of every diagonal. The lower creek retains separate links.
+
+In six paired Chromium runs against #98, every waypoint matched across 11,760 route calls. Each run started in a fresh page at seed 42 with ten players a side and ran 3,600 simulation ticks each of Relay, Hardcore Cyber and Deathmatch. Median combined time in the route search fell from 411.4 to 201.7 ms per run. Timings varied under concurrent load and exclude rendering. The regression check compares 95,356 directed edges to collision geometry, forbids warm queries from repeating those checks, and changes occupancy 80 times.
