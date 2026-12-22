@@ -1,25 +1,31 @@
 # Dustline
 
-**A single-player, first-person shooter for desktop browsers.** Cross the bridge with an AI squad, take the upstairs windows, or follow the dry creek bed behind enemy lines. Every match takes place on Mill Creek, a low-poly farming settlement built in Three.js.
+**A single-player first-person shooter that runs offline in your browser.** Cross the bridge under cover of smoke, take an upstairs window or follow the dry creek bed behind enemy lines. Four match modes and three 30-second drills share one map, Mill Creek.
 
-[Download Dustline](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip) · [How to play](#quick-start) · [Controls](#controls) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
+[**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#steel-drill) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
-![Two blue teammates approach an enemy-held bridge between the farmhouse and red barn at sunset](docs/readme/dusk.jpg)
+![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/mill-creek-guide/dusk.jpg)
 
-*Relay at dusk. The red ring means the other team is scoring. Step inside to stop their clock.*
+*Relay at dusk, staged in-game with the HUD hidden. Red means the enemy is scoring. Get inside the ring to stop their clock.*
 
 ## Quick start
 
-1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
-2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Press **Enter** on [Deploy](docs/entry/after.jpg) or click it. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
-4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. Choose **Rematch** to play again from the same end or **Start north** to switch ends.
+1. Right-click [**Dustline.html**](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as** and open the saved file in Chrome or another desktop browser with WebGL. The game runs offline from this one file (about 1.1 MB). If your browser displays the source, [download the project ZIP](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract it and open **Dustline.html**.
+2. Leave **Team Deathmatch** selected for a 6v6 match. For a quieter start, choose **Recruit**, two allied bots and three enemy bots.
+3. Click [**Deploy**](docs/entry/after.jpg) or press **Enter**. In the briefing, choose **Start match**. Move with **WASD**, look with the mouse, hold the right button to aim and fire with the left.
+4. Press **Esc** to pause. If you lose the horizon, press **Home** during play. If the free mouse bar is visible, press **P** to try mouse capture or hold **X** while moving the pointer back to the center.
 
-To practice first, press **Tab** twice from Deploy and **Enter** to start Steel. Leaving a drill returns the keyboard to Deploy.
+**Practice first.** In [Steel and Swing](#steel-drill), shoot fixed or moving plates from one spot. In [Creek run](#creek-run), sprint between firing rings. From Deploy, press **Tab** twice and **Enter** to start Steel. You can also press **H** in the lobby for controls.
 
-You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**. On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score. In a [short window](docs/small-field/after.jpg), health and ammo share a row so you can see [grenade warnings](docs/small-field/frag.jpg) and [pickup prompts](docs/small-field/swap.jpg) around the sight.
+**Updating an older copy?** [Export your profile](#move-your-profile-between-copies) before switching files or browsers. Your settings, classes and best scores can travel with you.
 
-![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
+### Match setup
+
+Use the arrows on **Play** to change modes. Set 0–9 allied bots and 1–10 enemies, from **Recruit** through **Regular** to **Veteran**. You need a keyboard and mouse. No account, install or match server is required.
+
+On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score. In a [short window](docs/small-field/after.jpg), health and ammo share a row so you can see [grenade warnings](docs/small-field/frag.jpg) and [pickup prompts](docs/small-field/swap.jpg) around the sight.
+
+![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/mill-creek-guide/lobby.jpg)
 
 Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
@@ -38,8 +44,8 @@ A fresh deployment starts Blue in the south. On the briefing map, find [both bri
 | Mode | Win condition | What to watch |
 | --- | --- | --- |
 | Team Deathmatch | 75 kills or the lead after 10 minutes | Four-second respawns. Check upstairs windows before crossing open ground. |
-| Cyber Attack | Win six rounds | Carry the EMP to the opposing data center, defend a plant or revive teammates. |
-| Relay | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
+| [Cyber Attack](#cyber-attack) | Win six rounds | Carry the EMP to the opposing data center, defend a plant or revive teammates. |
+| [Relay](#relay) | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
 | [Salvage](#salvage) | 25 enemy radios or the lead after 10 minutes | Race to recover radios from fallen soldiers. Respawns take four seconds. |
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
@@ -50,22 +56,22 @@ In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) 
 
 ### Cyber Attack
 
-![The yellow and black EMP case on the bridge, with the pickup marker five metres away](docs/readme/cyber.jpg)
+![Flint and Echo covering a yellow and black EMP case five metres ahead on the bridge with Hardcore off](docs/mill-creek-guide/cyber.jpg)
 
 When you hold **F** at a site, the [handheld remote](docs/controller/compare.webm) fills with [amber bars while planting](docs/controller/plant.jpg) or [blue bars while defusing](docs/controller/defuse.jpg). Aiming and firing put it away. Keep holding **F** and stay within reach to finish.
 
-- **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
+- **Secure the case.** Follow the gold marker. Hold **F** as you approach the EMP. You can [sprint through the pickup](docs/running-pickup/compare.webm) if you stay within two metres and in reach for 0.18 seconds. Look for [PLANT](docs/running-pickup/after.jpg) and take the case to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
-- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
+- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority. If the last attacker is a bot, it will [guard the armed EMP](docs/hold-emp/after.jpg) instead of starting a revive more than 8 m from it. A revive already underway can still finish.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
 
 The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
 
 ### Relay
 
-![Rift 30 firing toward the open Bridge zone, with the minimap, rotation timer and available streaks visible](docs/readme/relay.jpg)
+![Rift 30 firing toward the open Bridge zone with 34 seconds left on the rotation and free mouse controls along the bottom](docs/mill-creek-guide/relay.jpg)
 
 Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
 
@@ -122,7 +128,24 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. A custom **Vertical mouse** setting or **Invert mouse Y** needs version 7. To export without those settings, set Vertical mouse to 100% and turn off Invert mouse Y. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
+The latest copy accepts profile versions 1–7. The game exports the lowest version that can carry your settings and records. If the destination is older, update the game there first.
+
+<details>
+<summary>Which settings need a newer copy?</summary>
+
+| Minimum profile version | What the file carries |
+| --- | --- |
+| 1 | Original settings, classes, streaks and records |
+| 2 | A Creek run record |
+| 3 | Rain selected |
+| 4 | Salvage selected or a radio record |
+| 5 | Combat captions enabled |
+| 6 | Creek fog selected |
+| 7 | Vertical mouse other than 100% or Invert mouse Y enabled |
+
+To export for an older copy, change unsupported settings first. A record still needs a copy that supports the mode or drill.
+
+</details>
 
 ## Controls
 
@@ -199,6 +222,8 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 | Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
 
 [Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
+
+**Switch to the Skiff** with **2**. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
 
 | Rampart | Lodestar | Skiff |
 | --- | --- | --- |
@@ -291,7 +316,7 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 
 ## Steel drill
 
-![Lodestar at the firing line with the active swinging plate highlighted in gold at 23 metres](docs/readme/swing.jpg)
+![Lodestar at the firing line with the active swinging plate highlighted in gold at 23 metres](docs/mill-creek-guide/swing.jpg)
 
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
