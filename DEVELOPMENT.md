@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Prevent accidental airstrike calls through overlays and show the three impact areas on the tactical map.
+1. Evaluate Cyber defuse assignments in `dustline-defuse` and smoke visibility in `dustline-smoke`.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -292,8 +292,14 @@ A ship follows exposed targets, skips protected opponents and rotates away from 
 
 ## 38 · Aircraft silhouettes
 
-On `codex/airframes`, original procedural hulls distinguish ochre supplies, a green gunship and swept-wing strike jets. Rigid parts share geometry. A jet takes one draw instead of five, each helicopter three instead of five. Banking moves gunship hit areas with the cockpit, pods and tail. Rotors are cosmetic. Bomb release now uses the selected north–south coordinate even on a late tick.
+In [PR #44](https://github.com/jvanschaack/dustline/pull/44), original procedural hulls distinguish ochre supplies, a green gunship and swept-wing strike jets. Rigid parts share geometry. A jet takes one draw instead of five, each helicopter three instead of five. Banking moves gunship hit areas with the cockpit, pods and tail. Rotors are cosmetic. Bomb release now uses the selected north–south coordinate even on a late tick.
 
 [Gunship before](docs/air/airoldpatrol.jpg) · [After](docs/air/airnewpatrol.jpg) · [Transport before](docs/air/airoldcargo.jpg) · [After](docs/air/airnewcargo.jpg) · [Jet before](docs/air/airoldstrike.jpg) · [After](docs/air/airnewstrike.jpg) · [Formation before](docs/air/airoldtrail.jpg) · [After](docs/air/airnewtrail.jpg) · [Scripted flyover and tracking](docs/air/patrol.webm).
 
 25 Node tests and 26 browser suites passed. Review caught a reversed quarter-turn in an early prototype. The final model retains the original yaw. Checked flight tangents, bank direction, live scoped fire and three impacts at 30, 48, 60 and 144 simulation Hz. Independent probes matched eight angled ground shots to the hull and verified click coordinates at two viewport sizes.
+
+## 39 · Mark and rotate an airstrike
+
+On `codex/strike-map`, R rotates three impact zones before committing the call. Warnings flag nearby self damage, Hardcore teammates or an off-map impact. Rings show maximum blast radius. Roofs, walls and movement can change actual damage. Tab and the map are mutually exclusive. Off-map and middle clicks leave the call pending. Right-click cancels. A restored cursor that has not moved needs one click to reveal the preview. Death and round transitions dismiss targeting without pausing. Press P to return to mouse lock if a transition interrupts targeting.
+
+25 Node checks and 27 Chromium suites passed. Actual pointer lock, deferred unlock, stationary clicks and the free cursor fallback were tested independently. Verified map coordinates against live impacts at 1280×720, 640×360 and 390×650. [Before](docs/strike/mapoldaim.jpg) · [Across](docs/strike/mapnewaim.jpg) · [Rotated](docs/strike/mapnewrotate.jpg) · [Danger close](docs/strike/mapnewdanger.jpg) · [Edge](docs/strike/mapnewedge.jpg) · [Scripted preview](docs/strike/rotate.webm).
