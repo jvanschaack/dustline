@@ -92,31 +92,41 @@ async function run(){
       // The visible floor, footfalls and weapon debris should agree across thresholds.
       // Once a pool fills the next impact wraps to its first slot.
       const latest=({list,i})=>list.at(i?(i-1)%list.length:-1).o;
-      const original=sound;
+      const original=footstep;
       for(const [type,x,z,w,d] of layout){
         const wood=type==='farm'||type==='barn';
         const sample=(z,expected)=>{
           const at=V(x,0,z);
           check(clear(x,0,z,1.8)&&floorAt(x,z,0)===0,'floor seam at '+type);
           let step;
-          sound=f=>{step=f};
+          footstep=(actor,kind)=>{step=kind};
           me.p.copy(at);me.foot=0;me.move.set(0,0,-4);dt=1/60;
           movement(me,dir(0),4);
-          sound=original;
+          footstep=original;
           check(step===expected,'footstep at '+[type,x,z,step,expected]);
         };
         fireAt(x,z,0,-1.4,wood?'wood':'stone');
         const chip=latest(pools[wood?'wood':'dust']);
         check(Math.abs(chip.position.x-x)<.1&&Math.abs(chip.position.z-z)<.5,'missing floor hit at '+type);
         check(chip.position.y>=0&&chip.position.y<.004,'floor debris height at '+type);
-        sample(z,wood?160:330);
-        sample(z+d/2-.5,wood?160:330);
-        sample(z+d/2+.5,82);
+        sample(z,wood?'wood':'stone');
+        sample(z+d/2-.5,wood?'wood':'stone');
+        sample(z+d/2+.5,'soil');
       }
-      for(const pitch of [-1.4,-.65,-.19]){
-        fireAt(0,24,0,pitch,'soil');
+      // Check both back roads, unpaved ground, and the separate bridge colliders.
+      for(const [x,z,kind] of [[40,-24,'stone'],[-40,24,'stone'],[0,3,'stone'],[-39,3,'stone']]){
+        fireAt(x,z,0,-1.4,kind);
+      }
+      check(roomSurface(V(42,0,37),'grass')==='cement','road over shed interior');
+      for(const x of [-40,0,40])for(const sign of [-1,1]){
+        check(roomSurface(V(x,0,sign*10),'grass')==='road','road lip at '+x);
+        check(roomSurface(V(x,0,sign*9.99),'dirt')==='dirt','road in creek at '+x);
+        check(roomSurface(V(x+sign*4,0,24),'grass')==='grass','road shoulder at '+x);
+      }
+      for(const x of [0,5])for(const pitch of [-1.4,-.65,-.19]){
+        fireAt(x,24,0,pitch,x?'soil':'stone');
         const mark=latest(pools.dust).position;
-        check(mark.y>=0&&mark.y<.004,'buried or floating soil at '+pitch);
+        check(mark.y>=0&&mark.y<.004,'buried or floating ground hit at '+[x,pitch]);
         const trail=pools.trace.list.at(-1).o;
         check(Math.abs(trail.position.distanceTo(mark)-trail.scale.z/2)<.005,'tracer missed impact');
       }
