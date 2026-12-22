@@ -1226,6 +1226,88 @@ function paveRoads(){
  }
 }
 paveRoads();
+// Keep the original repeating field tile and a continuous creek in one dirt
+// texture. Painting from -64 m to +64 m leaves a margin beyond each end wall.
+function creekAtlas(tile){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.width=2048;canvas.height=512;
+ let state=268;
+ const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ // Two field repeats with 64 px gutters occupy the first 640 px.
+ g.fillStyle=g.createPattern(tile,'repeat');
+ g.translate(64,0);g.fillRect(-64,0,2048,512);
+ g.beginPath();g.rect(576,0,1408,512);g.clip();
+ g.translate(1280,256);g.scale(11,-22);
+ g.fillStyle='#c7a476ea';g.fillRect(-64,-12,128,24);
+ const bend=x=>1.43*Math.sin(x*.19)+.62*Math.sin(x*.39+.4)+.28*Math.sin(x*.79);
+ function band(center,radius,rough,color){
+ g.beginPath();
+ for(let s of [1,-1])for(let i=-80;i<=80;i++){
+ let x=.8*i*s;
+ g.lineTo(x,center(x)+s*radius(x)+(rand()-.5)*rough)
+ }
+ g.fillStyle=color;g.fill()
+ }
+ // Exposed strata run along each bank. Break up their edges with fans of silt.
+ for(let s of [-1,1]){
+ const edge=x=>s*(7.62+.22*Math.sin(x*.55+s)+.14*Math.sin(x*1.27));
+ band(edge,x=>1.88+.36*Math.sin(x*.31),.65,'#94593576');
+ band(edge,x=>1.26+.31*Math.sin(x*.68),.57,'#81543166');
+ band(x=>edge(x)+s*.82,x=>.25+.23*Math.sin(x*.86),.38,'#ecbd8088');
+ band(x=>edge(x)-s*.62,x=>.16+.12*Math.sin(x*.76),.35,'#633b246e');
+ band(x=>s*(5.6+.24*Math.cos(x*.59)),x=>.4+.32*Math.sin(x*.65),.5,'#95734e77')
+ }
+ // Broad gravel scours and the last, winding ribbon of fine pale sediment.
+ band(bend,x=>2.62+.55*Math.cos(x*.29),.96,'#c5ac8da3');
+ band(bend,x=>1.92+.66*Math.sin(x*.49),.96,'#86797483');
+ band(x=>bend(x)+.62*Math.sin(x*.53),x=>.91+.58*Math.sin(x*.23),.67,'#e4ca99ce');
+ band(x=>bend(x)-1.18*Math.sin(x*.35),x=>.32+.26*Math.cos(x*.65),.42,'#f4dba677');
+ for(let i=0;i<480;i++){
+ let x=rand()*124-62,d=rand()*11-5.5,z=bend(x)+d;
+ let length=.32+rand()*2.7;
+ g.beginPath();g.moveTo(x,z);g.lineTo(x+length*.41,z+.05+rand()*.13);
+ g.lineTo(x+length,z+(bend(x+length)-bend(x))*.7);g.lineTo(x+length*.56,z-.05);
+ g.fillStyle=i%3?'#ffe5b365':'#65432740';g.fill()
+ }
+ // Group the cobbles along the wash and the foot of each slope.
+ const rock=['#867766','#ac997a','#70675d','#baa27a','#998267'];
+ for(let i=0;i<152;i++){
+ let x=rand()*120-60,s=rand()<.5?1:-1;
+ let z=i%3?bend(x)+s*(1.22+rand()*1.24):s*(5.16+rand()*3.94);
+ for(let j=0;j<22;j++){
+ let u=x+(rand()-.5)*3.4,v=z+(rand()-.5)*1.72,r=.045+rand()*(j<5?.19:.062);
+ g.fillStyle=rock[Math.floor(rand()*rock.length)];
+ if(j>=5){g.fillRect(u,v,r*2,r);continue}
+ g.beginPath();g.moveTo(u-r,v);g.lineTo(u-.58*r,v+.61*r);
+ g.lineTo(u+.36*r,v+.72*r);g.lineTo(u+r,v+.1*r);
+ g.lineTo(u+.57*r,v-.8*r);g.lineTo(u-.58*r,v-.66*r);g.fill();
+ g.beginPath();g.moveTo(u-r,v);g.lineTo(u-.58*r,v+.61*r);
+ g.lineTo(u+.36*r,v+.72*r);g.lineTo(u+.7*r,v-.1*r);
+ g.fillStyle='#ffebc368';g.fill()
+ }
+ }
+ return canvas
+}
+M.dirt.map.image=creekAtlas(M.dirt.map.image);
+M.dirt.map.needsUpdate=true;
+M.dirt.onBeforeCompile=shader=>{
+ const tile='varying vec3 soilTile;\n';
+ shader.vertexShader=tile+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ const vec2 atlas=vec2(2048.,512.);
+ soilTile=vec3((vec2(64.,0.)+256.*vMapUv)/atlas,0.);
+ vMapUv=soilTile.xy;
+ #ifdef USE_INSTANCING
+ // Both sloping banks and the channel floor have centres below field level.
+ if(instanceMatrix[3].y<-.5){
+ vec3 soil=(instanceMatrix*vec4(position,1.)).xyz;
+ vMapUv=(vec2(1344.,256.)+soil.xz*vec2(11.,22.))/atlas;
+ soilTile.z=1.;
+ }
+ #endif`);
+ // Reuse the fine field grain at foot level.
+ shader.fragmentShader=tile+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ if(soilTile.z>.5)diffuseColor.rgb*=1.+(texture2D(map,soilTile.xy).g-.3)*1.8;`)
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
