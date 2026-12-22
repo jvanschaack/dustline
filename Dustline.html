@@ -1267,6 +1267,52 @@ function audioOn(){
  }
  audio.resume()?.catch(()=>{});master.gain.value=opt.volume/100
 }
+// The wind uses its own noise so weather never changes ballistics or bot decisions.
+let dustBed=null,dustNoise=null;
+function dustAudio(gust,sheltered){
+ const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
+ if(dustBed&&(!active||dustBed.bus.context!==audio)){
+ const {bus,sources}=dustBed,t=bus.context.currentTime;
+ dustBed=null;
+ // Pausing can stop animation frames immediately. Let the audio clock finish the fade.
+ bus.gain.setTargetAtTime(0,t,.011);
+ for(let source of sources)source.stop(t+.08);
+ sources[0].onended=()=>bus.disconnect()
+ }
+ if(!active)return;
+ if(!dustBed){
+ if(!dustNoise){
+ const rate=24000;
+ dustNoise=audio.createBuffer(2,rate*7,rate);
+ let seed=3127;
+ for(let channel=0;channel<2;channel++){
+ let data=dustNoise.getChannelData(channel);
+ for(let i=0;i<data.length;i++){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ data[i]=seed/2147483648-1
+ }
+ }
+ }
+ const bus=audio.createGain(),sources=[];
+ bus.gain.value=0;bus.connect(master);
+ // Two rates keep the low rush and the finer grains from repeating together.
+ function layer(rate,hz,q,level){
+ let source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+ source.buffer=dustNoise;source.loop=true;source.playbackRate.value=rate;
+ band.type='bandpass';band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
+ source.connect(band).connect(gain).connect(bus);
+ source.start(0,audio.currentTime%dustNoise.duration);sources.push(source);
+ return band.frequency
+ }
+ dustBed={bus,sources,body:layer(.813,205,.86,1),air:layer(1.031,1200,1.35,.105),next:0}
+ }
+ let bed=dustBed,t=audio.currentTime;
+ if(t<bed.next&&sheltered===bed.sheltered)return;
+ bed.next=t+.05;bed.sheltered=sheltered;
+ bed.bus.gain.setTargetAtTime((.034+.046*gust)*(sheltered?.32:1),t,.16);
+ bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
+ bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
+}
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
  let t=audio.currentTime,volume=audio.createGain(),pan=audio.createStereoPanner(),l=pos&&me?pos.distanceTo((watch||me).p):0;
