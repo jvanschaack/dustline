@@ -1059,8 +1059,14 @@ In Chrome at 960×540 on a Radeon RX 7900 XTX, three frozen 10v10 firefights sub
 
 ## 144 · Stick a charge and rip it off
 
-On `codex/moving-charge`, a live charge can stick to an opponent who crosses its path. It follows their stance and facing or falls where they go down. Teammates and protected spawns are skipped. The striped casing reuses the hand model. Tap E facing open ground to shove one off before handling a nearby frag. The original fuse and thrower remain. Hardcore shows contact even when muted, without direction or countdown. Bots can throw these charges but do not remove them.
+In [#152](https://github.com/jvanschaack/dustline/pull/152), a live charge can stick to an opponent who crosses its path. It follows their stance and facing or falls where they go down. Teammates and protected spawns are skipped. The striped casing reuses the hand model. Tap E facing open ground to shove one off before handling a nearby frag. The original fuse and thrower remain. Hardcore shows contact even when muted, without direction or countdown. Bots can throw these charges but do not remove them.
 
 In one staged crossing the charge used to pass through the target, leaving 59 HP. It now followed them until a lethal hit at 2.2 seconds. A 14 m bot lob left 0.8 seconds at contact. A quarter-second response on level ground worked standing, crouched and prone in standard and Hardcore play at 45, 60 and 144 Hz. Review caught a lethal prone release and a sprint turn that cancelled the shove. Both are fixed. Running into the blast, throwing at a wall or reacting late can still be fatal. Passed 27 Node checks and 22 browser suites including cover, two live explosives, death and respawn. Human reaction times remain untested.
 
 [Before](docs/moving-charge/before.jpg) · [Direct hit](docs/moving-charge/after.jpg) · [Contact](docs/moving-charge/contact.jpg) · [Muted Hardcore](docs/moving-charge/hardcore.jpg) · [Scripted escape](docs/moving-charge/escape.webm)
+
+## 145 · Race the last finish
+
+On `codex/creek-pace`, Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
+
+A scripted pair of runs finished in 9.20 and 8.88 seconds for 1,400 and 1,410 points, unchanged from the baseline. The second was 0.15 ahead at Road and 0.25 behind at Truck. The tip correctly found a 0.40-second loss on that leg. Passed 27 Node checks and 14 browser suites including first-shot misses, ties, eight layouts and repeated restarts. [Before](docs/pace/before.jpg) · [Live gap](docs/pace/moving.jpg) · [Report](docs/pace/after.jpg) · [320×300](docs/pace/compact.jpg)
