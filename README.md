@@ -13,7 +13,7 @@
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
 3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
-4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
+4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. Choose **Rematch** to play again from the same end or **Start north** to switch ends.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
@@ -29,7 +29,7 @@ In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/pu
 
 ![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
 
-Blue starts in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
+A fresh deployment starts Blue in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
 
 | Mode | Win condition | What to watch |
 | --- | --- | --- |
@@ -38,6 +38,8 @@ Blue starts in the south. On the briefing map, find [both bridges](docs/brief/te
 | Relay | 90 seconds of control or the lead after 10 minutes | Fight over one moving objective. Respawns take four seconds. |
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
+
+A final multi-kill can take a Deathmatch score past 75 because all kills on the last simulation step count.
 
 In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) when a teammate crosses their sights. Give them a clear lane. Stray shots and explosives can still hurt allies.
 
@@ -64,6 +66,12 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
+
+### Switch ends
+
+From the [match report](docs/rematch/result.jpg), **Start north** puts Blue near the mill and barn. Choose **Rematch** to keep that opening position or **Start south** to return to the farmhouse and depot. A fresh match from the lobby always starts in the south. Bot counts, colors, kits and difficulty stay the same.
+
+In Cyber Attack, [defend the north site](docs/rematch/map.jpg) on the first two rounds of a northern start. The teams still change ends every two rounds.
 
 ### Personal records
 
@@ -126,7 +134,7 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg).
 
-**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/west-door/walk.webm) to the upper windows.
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
@@ -172,7 +180,7 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. **Dark flashbangs** also dims the glow of [explosions](docs/blasts/compare.webm).
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
 
 **Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Stickies and friendly grenades stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
 
@@ -227,7 +235,7 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 
 | If you notice… | Try this |
 | --- | --- |
-| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
+| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. If you reposition the cursor with **X**, use the map or leave the window while looking up, [compare the return stroke](docs/steep/compare.webm). The corrected view is on the right. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
 | A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to reposition the pointer without aiming. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |

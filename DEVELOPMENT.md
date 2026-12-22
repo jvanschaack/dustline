@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, fight for rotating Relay sites or guide two squadmates to a crossing on the field map. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
-The creek, fuel station, bridge markings and evening lighting help players read the terrain. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Identify weapons across the lane, check their muzzle positions and make the blocked west doors usable.
+1. Test alternate Relay approaches, reward useful callouts and make nearby reloads audible.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -842,6 +842,34 @@ In a frozen 960 × 540 view of all 19 other soldiers cycling through six weapon 
 
 ## 112 · Enter beside the stairs
 
-On `codex/west-door`, the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
+In [#119](https://github.com/jvanschaack/dustline/pull/119), the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
 
 From three metres outside, routes to the foot of the stairs went from 20–23 grid steps to 5–6. Passed 27 Node checks and all 81 browser suites using isolated pages in shared Chromium processes. An offline Chrome Relay run included a two-ally rally, stable aim after closing the map, firing, reloading and throwing. All 24 standing crossings and four upper-floor rallies passed. In eight seeded 90-second Deathmatch openings, combined scores changed from 163–156 to 156–161. That sample cannot establish balance. [Before](docs/west-door/before.jpg) · [After](docs/west-door/after.jpg) · [Steps](docs/west-door/steps.jpg) · [Scripted walk upstairs](docs/west-door/walk.webm)
+
+## 113 · See where the shot came from
+
+In [#120](https://github.com/jvanschaack/dustline/pull/120), all visible third-person muzzle flashes share the first-person falloff texture in a single batch. The light follows a moving barrel for 54 ms, leaving the tracer and smoke at the original shot. Suppressors remove the flash. The Dark flashbangs setting dims gunfire in both views. Replay continues to hide live effects.
+
+Review caught a random sequence change on suppressed shots and a flash trailing the barrel during a strafe. Fixed both. The same seeded shot kept its ray and random draws. The dim option cut the measured increase in pixel brightness to about 45% of normal in a fixed view. Passed 27 Node checks and 13 Chromium suites, then repeated the four most relevant suites for strafe tracking and swaps. [Before](docs/field-flash/before.jpg) · [After](docs/field-flash/after.jpg) · [Dimmed](docs/field-flash/dim.jpg) · [Suppressed](docs/field-flash/quiet.jpg) · [Slow motion](docs/field-flash/compare.webm)
+
+## 114 · Find the upper floor
+
+In [#121](https://github.com/jvanschaack/dustline/pull/121), timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
+
+At 32 fixed day and dusk viewpoints draw counts stayed flat and triangle counts rose 1.8% on average. A scripted walk through the west farmhouse entrance reached the 3.30 m floor without jumping. Passed 27 Node checks and 13 Chromium suites including route, glass, mantle and lighting coverage. [Before](docs/treads/before.jpg) · [Farmhouse](docs/treads/farm.jpg) · [Dusk](docs/treads/dusk.jpg) · [Climb comparison](docs/treads/compare.webm)
+
+## 115 · Play the other end
+
+In [#122](https://github.com/jvanschaack/dustline/pull/122), Start north and Start south let Blue change its opening side on the report. Rematch repeats that side. Lobby starts and drills still open in the south. Cyber rotates every two rounds with the data centers in the right places. This choice stays out of saved profiles.
+
+Independent simulation caught north-start Deathmatch sentries heading to the far buildings. With window assignments keyed to the current end, all 31 assignments targeted home windows and 12 sentries reached them, up from zero. All 1,305 spawns faced the right way across nine scripted matches. Passed 27 Node checks and 83 Chromium suites, including five menu sizes, all 20 players and keyboard operation. In an offline Chrome run, switching ends opened Relay at z = −56. Closing the map after a two-ally order preserved yaw and pitch exactly. Firing, reloading and throwing produced no JavaScript or WebGL errors. [Before](docs/rematch/before.jpg) · [Compact report](docs/rematch/small.jpg) · [Scripted 6v6 result](docs/rematch/result.jpg) · [Northern defense](docs/rematch/map.jpg)
+
+### Design review
+
+West doors, recognizable weapons and a choice of opening end make it easier to try different approaches with the same kit. The next question is how often the opposing squad can meet you at a site. In 24 scripted Relay matches, both teams entered only 35 of 61 complete rotations after the opening Bridge. At Windmill, many runners died on the far bank. Test another route and a second chance to send a scout before changing scores or weapon damage. Look for ways to reward helping a teammate without adding more controls.
+
+## 116 · Keep steep aim after closing the map
+
+On `codex/steep-aim`, the free cursor uses the same reversible vertical curve when looking sharply up or down. Repositioning with X, the map, the scoreboard or a window exit could previously discard the stroke origin above 69°. The first move after a change of zoom or keyboard aim now starts from the new angle. Within one pixel of the hard limit, an outward push lets the next inward motion take effect immediately. A full pullback after that push can reach level without swinging to the opposite limit. Captured mouse input keeps its existing gain.
+
+In an offline scripted Chrome run at 1280 × 720 and sensitivity 3, the same cursor return went from +73.94° to −77.19° before and returned to +73.94° after. At default sensitivity in a 1080-pixel-high window, a 109° error also fell to zero. Passed 27 Node checks, 10 Chromium suites and an offline Chrome mouse suite on the portable copy. Added both signs, exact edges, the final pixel, 48 return strokes, keyboard aim and the Lodestar. An independent sweep covered 900 simulated input sequences. Physical mouse feel still needs a player retest. [Before](docs/steep/before.jpg) · [After](docs/steep/after.jpg) · [Same inputs, corrected view on the right](docs/steep/compare.webm)

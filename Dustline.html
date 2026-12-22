@@ -109,6 +109,15 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions{display:flex;gap:14px}
 .boardActions button{width:50%;height:48px;font-size:17px}
 #board .boardActions button{margin:0}
+.matchActions{display:grid;grid-template-columns:.8fr 1fr 1.14fr}
+.matchActions button{width:auto;padding-inline:7%}
+.matchActions button:last-child{background:#354a59;color:white}
+.matchActions button:last-child:is(:focus-visible,:hover){outline:2px solid white;outline-offset:-4px}
+@media(max-width:780px){
+ .matchActions{gap:6px}
+ #board .matchActions button{font-size:clamp(10px,2.25vw,14px);letter-spacing:.4px;padding:0 4px;justify-content:center}
+ .matchActions svg{display:none}
+}
 #board:has(.drillActions){overflow-y:auto}
 .splits th,.splits td{padding:6px 14px}
 .splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
@@ -719,6 +728,36 @@ function workLight(x,y,z,w,d,channel){
  g.addColorStop(1,'#000000');
  c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
 }
+function staircase(type,sx,z){
+ const home=type==='farm',shop=type==='mill'||type==='depot';
+ const frame=home?'trim':shop?'slate':'bark',rail=shop?'ochre':home?'wood':'crate';
+ const rise=3.3/16,run=.375,slope=rise/run;
+ // Only the original wood steps collide. The trim shares existing scenery batches.
+ for(let i=0;i<16;i++){
+ let h=(i+1)*rise,front=z+3-i*run,end=i===0||i===15;
+ box('wood',sx,h/2,front-run/2,2.4,h,run);
+ if(home||shop)part(frame,sx,h-rise/2,front,2.39,rise,.014);
+ // The loading bays reserve safety yellow for the first and last step.
+ let edge=shop&&!end?'cement':rail;
+ part(edge,sx,h-.014,front-.019,2.4,.04,.07)
+ }
+ // Sloped stringer and a handrail on the open side, with each upright
+ // planted on a tread. The farmhouse has painted posts and capped ends.
+ const x=sx+1.15,pitch=Math.atan(slope),span=Math.hypot(6,3.3);
+ part(frame,sx+1.2,1.61,z,.068,.18,span,pitch);
+ part(rail,x,2.6,z,.104,.11,span,pitch);
+ for(let i of home?[0,3,6,9,12,15]:[0,5,10,15]){
+ let end=i===0||i===15,v=(7.5-i)*run,base=(i+1)*rise,top=2.6-slope*v;
+ let size=end?.125:home?.062:.081;
+ part(frame,x,(base+top)/2,z+v,size,top-base+.02,size);
+ if(end)part(frame,x,base+.048,z+v,.17,.1,.17);
+ if(end&&home)part('trim',x,top-.1,z+v,.155,.06,.155)
+ }
+ // Frame the two exposed edges of the stairwell from the floor above.
+ let lip=shop?'ochre':home?'trim':'crate';
+ part(lip,sx+1.44,3.284,z,.09,.046,6);
+ part(lip,sx,3.284,z+3.04,2.8,.046,.09)
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -778,8 +817,8 @@ function building([type,x,z,w,d,m]){
  if(two){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
- for(let i=0;i<16;i++){let h=(i+1)*3.3/16;box('wood',sx,h/2,z+3-(i+.5)*.375,2.4,h,.375)}
- stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});part('wood',sx+1.18,2.6,z,.11,.13,6.9,.5);
+ staircase(type,sx,z);
+ stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
  let ax=x+k*2.55;
@@ -2129,7 +2168,9 @@ function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
-const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+// Which end Blue defended at the start of this match. A fresh lobby always starts south.
+let openingSide=1;
+const side=t=>openingSide*(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function issueKit(a){
  a.kit=kit(a);
  let w=a.weapon=a.kit.w;
@@ -2365,7 +2406,12 @@ function fire(a){
  start=o.clone().addScaledVector(d,.78);start.y-=.13;start.addScaledVector(dir(a.yaw+pi/2),.21*(1-ads))
  }else start=fieldOrigin(a,o);
  // The player's flash is attached to the view model. Keep world effects out of the optic.
- if(!player){fx('fire',start,V(),.054,quiet?.064:.18);fx('smog',start,V(0,.7,0),.29,.085)}
+ if(!player){
+ // Keep the same pool allocation and random draws before shot spread.
+ let flare=fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42);
+ flare.visible=!quiet;Object.assign(flare.userData,{shooter:a.id,shot:now,weapon:i});
+ fx('smog',start,V(0,.7,0),.29,.085)
+ }
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
@@ -2907,7 +2953,7 @@ function viewModel(){
  muzzle.visible=flash>0&&(i===5||a.kit.a!==2);
  if(muzzle.visible){
  muzzle.scale.setScalar((i===5?.16:i===4?.42:.32)*(.6+.4*flash));
- flashMaterial.rotation=a.count*2.4;flashMaterial.opacity=flash*(1-ads*.5)
+ flashMaterial.rotation=a.count*2.4;flashMaterial.opacity=flash*(1-ads*.5)*(opt.darkFlash?.38:1)
  }
 }
 // Web Audio and transient effects
@@ -3395,10 +3441,11 @@ function fx(type,p,v,life,size,layer=''){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
  let tinted=type==='fire'||type==='smog'||type==='ember';
  let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
+ type==='flash'?new T.MeshBasicMaterial({map:flashMaterial.map,blending:T.AdditiveBlending,transparent:true,depthWrite:false}):
  type==='smog'?new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}):
  new T.MeshBasicMaterial({color:tinted?0xffffff:fxColors[type]})};
  if(pool.list.length<cap){
- let geo=brass?casing:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
+ let geo=brass?casing:type==='flash'?shadePlane:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
  if(!pool.batch){
  if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
  pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
@@ -3408,6 +3455,7 @@ function fx(type,p,v,life,size,layer=''){
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
+ if(type==='flash'){f.spin=o.rotation.x*TAU;o.userData.shooter=-1}
  if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
  if(layer){
  (f.origin??=V()).copy(p);f.variation=o.rotation.y;
@@ -3499,8 +3547,21 @@ function flushEffects(){
  replayTrace.visible=playback&&now<replay.traceUntil;
  for(let pool of Object.values(pools)){
  if(playback){pool.batch.visible=false;continue}
+ if(pool===pools.flash)pool.mat.opacity=opt.darkFlash?.38:1;
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ // Face the current camera even if a render occurs without a simulation tick.
+ if(pool===pools.flash){
+ // A strafe can carry the muzzle past the glow before it expires.
+ // Keep only the light attached. Smoke and tracer retain their origins.
+ let source=o.userData,a=units[source.shooter];
+ if(a){
+ if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload){o.visible=false;continue}
+ o.position.copy(fieldOrigin(a,eye(a)))
+ }
+ o.quaternion.copy(camera.quaternion);o.rotateZ(f.spin);
+ o.scale.setScalar(f.size*Math.sqrt(Math.max(0,(f.end-now)/f.life)))
+ }
  if(pool.tinted)batch.setColorAt(n,f.tint);
  o.updateMatrix();batch.setMatrixAt(n++,o.matrix)}
  if(n&&pool.tinted)batch.instanceColor.needsUpdate=true;
@@ -4402,7 +4463,8 @@ function newRound(){
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
-function start(practice=false){
+function start(practice=false,opening=1){
+ openingSide=practice?1:opening;
  drill=practice?{run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
@@ -4460,7 +4522,7 @@ let pathBudget=1;
 const rallyDuration=14,atRally=(a,p)=>a.p.distanceTo(p)<1.2;
 let rally=null,nextCall=0;
 // Creek-facing upper windows in the farmhouse, depot, mill and barn.
-const windowsByTeam=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
+const windowsByEnd=[[V(-16.05,3.3,14.4),V(17.38,3.3,17.4)],[V(-14.72,3.3,-16.4),V(14.05,3.3,-14.9)]];
 let nextPost=[0,0];
 function assignPost(team){
  if(now<nextPost[team])return;
@@ -4471,7 +4533,7 @@ function assignPost(team){
  for(let a of squad){
  if(a===me||![0,2,3].includes(a.weapon)||!a.ammo[a.weapon]&&!a.reserve[a.weapon]||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
  if(!a.grounded||a.p.y>.5||a.p.z*side(team)<28)continue;
- for(let p of windowsByTeam[team]){
+ for(let p of windowsByEnd[side(team)<0?1:0]){
  let cost=dist(a.p,p)-(a.weapon===3?8:0);
  if(cost<best){best=cost;guard=a;point=p}
  }
@@ -5596,10 +5658,10 @@ world.addEventListener('click',()=>{
  if(!tryCanvasClick||mapPress||paused||targetingActive()||captured())return;
  tryCanvasClick=false;requestCapture()
 });
-function enterMatch(practice=false){
+function enterMatch(practice=false,opening=1){
  if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
- if(!playing)start(practice);
+ if(!playing)start(practice,opening);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
  if(!drill)first=false;
  paused=false;startFPS=performance.now();countFrames=0;
@@ -5628,8 +5690,9 @@ function pauseSession(){
 }
 onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
+function mouseGain(){return .002*opt.sens*mix(1,scoped(me)?.22:.67,ads)}
 function turn(dx,dy){
- let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
+ let k=mouseGain();
  me.yaw+=dx*k;me.pitch=clamp(me.pitch-dy*k,-1.51,1.51);aim=clamp(aim-dx*.0001,-.032,.032)
 }
 // Some pointer-lock transitions report a screen-sized delta. Reject an
@@ -5668,17 +5731,23 @@ function freeLook(){
 function pitchTravel(y,origin,k){
  let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
  let room=(1.51+Math.sign(d)*origin.pitch)/k;
- if(span<=room||room*k<.3)return d;
+ // After pushing against a hard stop, a full pullback can level the view without flipping it.
+ if(origin.overrun)room=Math.min(room,1.51/k);
+ // Preserve a reversible stroke after a map or window transition. Less than one
+ // pixel of headroom counts as the stop, including the last addressable row.
+ if(span<=room||room<1)return d;
  let direct=Math.min(.5/k,room*.5);
  if(Math.abs(d)<=direct)return d;
  return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
 }
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now();
- if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
- const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
- cursorPoint={x,y,origin};
+ const old=cursorPoint,t=performance.now(),gain=mouseGain();
+ if(keys.KeyX||!old){cursorPoint={x,y,gain,pitch:me.pitch,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ // Zoom and keyboard aim can change the relationship between cursor height and pitch.
+ // Start the next stroke at the current angle without moving the camera.
+ let origin=old.gain===gain&&old.pitch===me.pitch?old.origin:{y:old.y,pitch:me.pitch};
+ const k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -5687,8 +5756,9 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
- // Re-entering the window while already near a stop must not create a dead zone.
- if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
+ cursorPoint={x,y,gain,pitch:me.pitch,origin};
+ // An outward stroke that starts at the stop must not eat the first inward pixel.
+ if(Math.abs(me.pitch)===1.51&&Math.abs(me.pitch-origin.pitch)<k&&me.pitch*dy<0)cursorPoint.origin={y,pitch:me.pitch,overrun:true};
  // Re-entering at the side, levelling the view or closing a map can
  // leave the pointer in the band. Only a push outward starts a spin.
  edgeX=!backX&&(dx*nextX>0||edgeX*nextX>0)?nextX:0
@@ -5841,9 +5911,11 @@ onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.co
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
-function rematch(changePlates=false){
+function rematch(change=false){
  if(!finished||graphicsLost)return;
- playing=false;enterMatch(!drill?false:drill.run?(changePlates?true:'run'):drill.moving!==changePlates?'swing':true)
+ playing=false;
+ if(!drill)enterMatch(false,change?-openingSide:openingSide);
+ else enterMatch(drill.run?(change?true:'run'):drill.moving!==change?'swing':true)
 }
 function recordSummary({mode,value,previous}){
  let best=value>previous,format=n=>mode===2?timeStr(n):n;
@@ -5903,7 +5975,9 @@ function scoreboard(end=false){
  s+='</tbody></table>'
  }
  let scroll=board.hidden||end?0:board.querySelector('.rosters')?.scrollTop||0;
- board.innerHTML=s+'</div>'+(end?'<div class="boardActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+'</div>':'');
+ let other=openingSide===1?'north':'south';
+ board.innerHTML=s+'</div>'+(end?'<div class="boardActions matchActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+
+ '<button class="primary" title="Rematch with Blue starting in the '+other+'" onclick="rematch(true)">Start '+other+icon('go')+'</button></div>':'');
  board.hidden=false;
  if(scroll)board.querySelector('.rosters').scrollTop=scroll;
  if(end)board.querySelector('button').focus({preventScroll:true})
