@@ -2399,18 +2399,36 @@ const shardMat=new T.MeshStandardMaterial({color:0xaee5fa,emissive:0x30545e,side
 const pools={},fxColors={fire:0xffcc3a,smog:0x5e6061,brass:0xf3b54b,dust:0xc3aa8a,spark:0xffe289,blood:0xb1241b,hole:0x27211f,trace:0xffe5a4,wood:0x885735,ember:0xf87716};
 const casing=new T.LatheGeometry([[0,-.5],[.54,-.5],[.54,-.43],[.43,-.42],[.43,-.36],[.5,-.35],[.46,.5],[.35,.5],[.35,.28],[0,.28]].map(([r,y])=>new T.Vector2(r,y)),8);
 const brassMaterial=new T.MeshStandardMaterial({color:fxColors.brass,roughness:.36,metalness:.38,flatShading:true});
-function fx(type,p,v,life,size){
+function fx(type,p,v,life,size,layer=''){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
- let pool=pools[type]??={list:[],i:0,mat:brass?brassMaterial:type==='shard'?shardMat:new T.MeshBasicMaterial({color:fxColors[type]})};
+ let tinted=type==='fire'||type==='smog'||type==='ember';
+ let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
+ type==='smog'?new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}):
+ new T.MeshBasicMaterial({color:tinted?0xffffff:fxColors[type]})};
  if(pool.list.length<cap){
  let geo=brass?casing:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
- if(!pool.batch){pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
+ if(!pool.batch){
+ if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
+ pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
  f={o:new T.Mesh(geo,pool.mat)};pool.list.push(f)
  }else f=pool.list[pool.i++%cap];
- Object.assign(f,{v,life,end:now+life,size});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
+ Object.assign(f,{v,life,end:now+life,size,layer});let o=f.o;o.visible=true;o.position.copy(p);o.scale.setScalar(size);
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
+ if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
+ if(layer){
+ (f.origin??=V()).copy(p);f.variation=o.rotation.y;
+ if(layer==='streak'||layer==='flare')o.lookAt(v.clone().add(p));
+ // Clip fast sparks and expanding puffs against cover once on launch.
+ f.stop=1;
+ if(layer!=='chip'&&layer!=='core'){
+ let distance=v.length();f.stop=trace(p,v.clone().normalize(),distance).t/distance
+ }
+ if(layer==='dust')o.rotation.set(0,o.rotation.y,0);
+ if(type==='smog')f.tint.setHex(layer==='dust'?0xc4a887:0x65534a).multiplyScalar(.6+.72*f.variation);
+ burstPose(f,0)
+ }
  return o
 }
 function tracer(a,b){let o=fx('trace',a.clone().lerp(b,.5),V(),.041,.012);o.scale.z=a.distanceTo(b);o.lookAt(b)}
@@ -2425,9 +2443,62 @@ function impact(p,m,d){
  }
  if(d)fx('hole',p.clone().addScaledVector(d,-.014),V(),28,.072)
 }
+// Fade toward cooler tips along each flame's local Z axis. Small muzzle
+// flashes share this batch and retain their original color.
+function shadeFlame(shader){
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+ #ifdef USE_INSTANCING_COLOR
+ float flame=smoothstep(.18,.42,length(instanceMatrix[0].xyz));
+ float tip=position.z+.5+normal.z*.13;
+ vec3 shade=mix(vec3(1.6,1.85,2.3),vec3(.63,.24,.13),tip);
+ vColor.xyz*=mix(vec3(1.),shade,flame);
+ #endif`)
+}
+// Reuse the existing effect batches and random samples. A blast must not
+// move the random stream for the next shot, even on the first pool fill.
+const heat=[0xfff6cb,0xffbd3a,0xff651c,0xb43114,0x462a22].map(c=>new T.Color(c));
 function explosion(p,r=5){
  sound(61,1,.95,p,1);sound(174,.4,.77,p,1);shake=Math.max(shake,.16/(1+p.distanceTo(me.p)*.18));
- for(let j=0;j<28;j++){let v=V(rand()-.5,rand(),rand()-.5);fx(j%2?'fire':'ember',p,v.clone().multiplyScalar(r),.23+rand()*.28,.8+r*.23);fx('smog',p,v.clone().multiplyScalar(2.5),1+rand()*1.7,1.62);fx('wood',p,v.multiplyScalar(r*2),.8,.128)}
+ let floor=floorAt(p.x,p.z,p.y,0),low=p.y-floor<.8?V(p.x,floor+.08,p.z):null;
+ let motion=opt.reduceMotion?.52:1;
+ for(let j=0;j<28;j++){
+ let v=V(rand()-.5,rand(),rand()-.5),a=j*2.4+v.x,x=Math.cos(a),z=Math.sin(a);
+ let d=V(x,.16+v.y*1.7,z).normalize(),s=r*motion*(.87+v.z*.56);
+ if(j%2){
+ let core=j%4===1;
+ fx('fire',p,d.multiplyScalar(s*(core?.09:.26)),.24+rand()*.14,r*(core?.235:.106),core?'core':'flare')
+ }else fx('ember',p,d.multiplyScalar(s*.64),.22+rand()*.23,r*.011,'streak');
+ if(low&&j%2===0){
+ fx('smog',low,V(x,.015+v.y*.07,z).multiplyScalar(s*.46),.48+rand()*.47,r*.22,'dust')
+ }else fx('smog',p,V(v.x*.36,.18+v.y*.31,v.z*.36).multiplyScalar(s),.7+rand()*.68,r*.24,'soot');
+ let size=.045+.069*v.y;fx('wood',p,v.multiplyScalar(s*1.7),.68,size,'chip')
+ }
+}
+// Travel is evaluated at the current age so the initial kick and deceleration
+// are consistent even if several simulation steps precede the first draw.
+function burstPose(f,t){
+ let {o,layer,v,size,life,tint}=f,u=1-t;
+ o.position.copy(f.origin);
+ if(layer==='chip'){
+ o.position.addScaledVector(v,t*life);o.position.y-=8*(t*life)**2;
+ o.scale.set(size*.6,size,size*.47).multiplyScalar(Math.min(1,4*u));
+ o.rotation.x=14*t;o.rotation.z=9*t;return
+ }
+ let travel=1-u**(layer==='soot'?2:3);
+ if(travel>=f.stop){o.visible=false;return}
+ o.position.addScaledVector(v,travel);
+ let w=size*(.74+.46*f.variation);
+ if(layer==='dust'||layer==='soot'){
+ let dust=layer==='dust';
+ w*=Math.min(1,.1+t*5.5)*Math.min(1,1.8*u);
+ o.scale.set(w,dust?w*.36:w,w);return
+ }
+ let streak=layer==='streak';
+ let k=Math.min(3.99,t*t*4.6+f.variation*.52+(layer==='flare'?.62:0)),i=Math.floor(k);
+ tint.copy(heat[i]).lerp(heat[i+1],k-i);
+ if(opt.darkFlash)tint.multiplyScalar(.38);
+ w*=streak?u:Math.min(1,.54+t*4)*u**.7;
+ o.scale.set(w,w,w*(streak?17*u:layer==='flare'?3.25:1))
 }
 // Share a draw call for all visible effects of each type
 function flushEffects(){
@@ -2437,12 +2508,16 @@ function flushEffects(){
  if(playback){pool.batch.visible=false;continue}
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ if(pool.tinted)batch.setColorAt(n,f.tint);
  o.updateMatrix();batch.setMatrixAt(n++,o.matrix)}
+ if(n&&pool.tinted)batch.instanceColor.needsUpdate=true;
  batch.count=n;batch.visible=!!n;batch.instanceMatrix.needsUpdate=true
  }
 }
 function effects(){
- for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}f.o.position.addScaledVector(f.v,dt);
+ for(let type in pools)for(let f of pools[type].list)if(f.o.visible){if(f.end<now){f.o.visible=false;continue}
+ if(f.layer){burstPose(f,clamp(1-(f.end-now)/f.life,0,1));continue}
+ f.o.position.addScaledVector(f.v,dt);
  if(['brass','wood','blood','spark','shard'].includes(type))f.v.y-=dt*12;
  if(type==='brass'||type==='shard'){f.o.rotation.x+=dt*19;f.o.rotation.z+=dt*13}
  if(type==='smog'||type==='ember'||type==='fire')f.o.scale.setScalar(f.size*Math.sin((f.end-now)/f.life*2.78))}

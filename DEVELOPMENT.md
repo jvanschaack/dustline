@@ -608,10 +608,16 @@ In [#86](https://github.com/jvanschaack/dustline/pull/86), use the bracket keys 
 
 ## 80 · Teammates in the sight
 
-On `codex/squad-visibility`, a hostile could stand under two blue names. Living teammates now need a clear view past intervening bodies. The nearest visible tags get space first, clear of the reticle and inside the lens. A visible torso still qualifies if its head is above the lens. The check uses hit volumes, so a sliver of uniform may go unmarked. Downed allies keep their rescue markers.
+In [#87](https://github.com/jvanschaack/dustline/pull/87), a hostile could stand under two blue names. Living teammates now need a clear view past intervening bodies. The nearest visible tags get space first, clear of the reticle and inside the lens. A visible torso still qualifies if its head is above the lens. The check uses hit volumes, so a sliver of uniform may go unmarked. Downed allies keep their rescue markers.
 
 Across 572 staged views of eight allies and two enemies at 1280×720, labels outside the lens fell from 864 to zero, reticle intrusions from 226 to zero and overlaps from 1,430 to zero. Fewer labels fit (1,436 vs 4,140). The 640×360 sweep also finished with zero conflicts. Passed 27 Node checks and 14 focused browser tests. [Before](docs/sights/before.jpg) · [After](docs/sights/after.jpg) · [Close ally](docs/sights/close.jpg) · [Group](docs/sights/stack.jpg)
 
 ### Design review
 
 Sending allies to a crossing gives their movement a purpose. Losing sight of the enemy behind friendly tags undermined that decision. Keep the cleaner sight and the short class switch during downtime. The next route improvement should be visible in the world so players can spend less time holding the map. Portable saves would make the existing records more useful across builds. Keep human balance questions open until players can report how these changes feel.
+
+## 81 · Dust and debris
+
+On `codex/blast-effects`, a short burst of sparks and hot fragments kicks up ground dust. Soot fades within 1.38 seconds. Reduced motion roughly halves the spread and dark flashbangs leave 38% of the glow. Bot muzzle smoke shares the translucent material. Damage and visibility rules stay the same.
+
+Six matched blasts kept the same random sequence. Four draws hold up to 56 instances each. In a 500-blast stress run beside the farmhouse wall, CPU time per burst including effect updates rose from about 0.03 to 0.13 ms on this machine. Passed 27 Node checks and 14 focused Chromium tests, including hit direction. [Before and after at 30 fps](docs/blasts/compare.webm) · [First 100 ms](docs/blasts/after.jpg) · [400 ms](docs/blasts/dust.jpg) · [Both comfort settings](docs/blasts/comfort.jpg) · [Dusk airstrike](docs/blasts/air.jpg)
