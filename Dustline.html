@@ -1123,7 +1123,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead){
  }
  }
  feed.unshift({a,b,weapon,head,time:now});feed.length=Math.min(feed.length,6);
- if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;if(targetingActive()){targeting=-1;menu()}throwing=null;beginReplay(a,weapon,head)}
+ if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;targeting=-1;throwing=null;beginReplay(a,weapon,head)}
 }
 // First person weapon assemblies (shared geometries and materials)
 let gun,magazine,bolt,muzzle,arms,blade;
@@ -1919,11 +1919,11 @@ function start(practice=false){
  newRound()
 }
 function finish(){
- menuDirty=true;
+ menuDirty=true;targeting=-1;
  finished=true;paused=true;phase='over';winner=score[0]===score[1]?'Draw':score[0]>score[1]?'Blue victory':'Red victory';document.exitPointerLock?.();scoreboard(true)
 }
 function result(t,reason){
- if(phase!=='live')return;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
+ if(phase!=='live')return;targeting=-1;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
 }
 function standing(team){return units.some(a=>a.team===team&&!a.dead)}
 function roundLogic(){
@@ -2407,13 +2407,24 @@ function gunshipHit(origin,ray,f){
  slab(o,d,-.24,.3,4.4,.24,.81,6.34),
  slab(o,d,-.13,.81,5.9,.13,1.45,6.56))
 }
-function activate(a,j,p){
+const strikeSpacing=7,strikeRadius=9;
+let strikeCursor=null,strikeVertical=false,mapUnlock=false;
+function strikeOffset(n,vertical){
+ let v=(n-1)*strikeSpacing;
+ return vertical?V(0,0,v):V(v,0,0)
+}
+function activate(a,j,p,vertical=false){
  let k=a.awards.indexOf(j);if(k<0)return;
  if(j===0&&uav[a.team]>now){
  if(a===me)announce('UAV active · '+Math.ceil(uav[a.team]-now)+'s');
  return
  }
- if(j===2&&!p){if(throwing)return;me.aiming=me.reloadQueued=me.shellTap=false;targeting=j;document.exitPointerLock?.();return}
+ if(j===2&&!p){
+ if(throwing||tab||!$('board').hidden)return;
+ resetKeys();targeting=j;strikeCursor=null;strikeVertical=false;
+ mapUnlock=hadLock||captured();if(captured())document.exitPointerLock?.();
+ return
+ }
  let center=j===1?supplyLanding(a):(p||V()).clone();
  if(!center){if(a===me)announce('Move to open ground');return}
  a.awards.splice(k,1);if(a.bonus===j&&!a.awards.includes(j))a.bonus=null;announce((a.team?'Enemy ':'Friendly ')+streak[j]);
@@ -2426,7 +2437,8 @@ function activate(a,j,p){
  o.add(rotor,tail)
  }
  o.visible=false;dynamic.add(o);
- aircraft.push({o,rotor,tail,p:o.position,center,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
+ let drop=j===2?center.clone().add(strikeOffset(n,vertical)):center;
+ aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
  }
 }
 function gunshipTarget(f){
@@ -2468,9 +2480,11 @@ function air(){
  f.next=now+(b?.dead?1.65:.24)
  }
  }else{
- p.copy(f.center).add(V(j===2?(f.n-1)*7:0,24,(2.5-t)*(j===2?37:18)));f.o.rotation.y=0;
+ let travel=(2.5-t)*(j===2?37:18);
+ p.copy(f.center);p.y+=24;
+ if(f.vertical){p.x-=travel;f.o.rotation.y=-pi/2}else p.z+=travel;
  if(t>=2.5&&!f.dropped){f.dropped=true;let pack=j===1;
- let o=pack?cargo.clone():mesh(dynamic,'dark',p.x,p.y,f.center.z,.26,.66,.26);
+ let o=pack?cargo.clone():mesh(dynamic,'dark',f.center.x,p.y,f.center.z,.26,.66,.26);
  let chute=null;
  if(pack){
  o.position.copy(f.center);o.position.y+=24;
@@ -2495,7 +2509,7 @@ function air(){
  let shadow=new T.Mesh(tube,contactMat);
  shadow.position.y=-.548;shadow.scale.set(1.89,.012,1.65);b.o.add(shadow);
  packages.push({o:b.o,p,chute:b.chute,landed:now});sound(91,.37,.6,p,.75);announce('Supply crate landed')
- }else{blast(p,b.owner,9,'Airstrike');dynamic.remove(b.o)}return false})
+ }else{blast(p,b.owner,strikeRadius,'Airstrike');dynamic.remove(b.o)}return false})
 }
 
 // Front end and input
@@ -2627,8 +2641,9 @@ document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();
  if(hadLock)tryCanvasClick=false;
- if(hadLock&&(paused||targetingActive()))document.exitPointerLock?.();
- if(lost){resetKeys();if(!paused&&!finished&&!targetingActive())menu()}
+ if(hadLock&&(paused||targetingActive())){mapUnlock=targetingActive();document.exitPointerLock?.()}
+ if(lost){resetKeys();if(!mapUnlock&&!paused&&!finished&&!targetingActive())menu()}
+ if(!captured())mapUnlock=false;
 });
 onblur=()=>{resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}};
 oncontextmenu=e=>e.preventDefault();
@@ -2673,11 +2688,13 @@ function freeCursor(x,y){
  edgeY=backY?0:nextY
 }
 onmousemove=e=>{
- if(paused||targetingActive()||!me||me.dead)return;
+ if(paused||!me||me.dead)return;
+ if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
  if(captured()){turn(e.movementX,e.movementY);return}
  freeCursor(e.clientX,e.clientY)
 };
 world.addEventListener('mouseleave',e=>{
+ strikeCursor=null;
  if(captured()||paused||targetingActive())return;
  mouse.fill(false);
  if(e.clientX<=1||e.clientX>=innerWidth-1){
@@ -2687,8 +2704,18 @@ world.addEventListener('mouseleave',e=>{
 world.addEventListener('mouseenter',()=>{if(leaveUntil)resetCursor()});
 onmousedown=e=>{
  if(paused||!me||me.dead||phase!=='live')return;
- if(targetingActive()){let {x,y,s}=tacticalMap(),u=(e.clientX-x)/s,v=(e.clientY-y)/s;
- if(e.button===0&&Math.abs(u)<.5&&Math.abs(v)<.5)activate(me,targeting,V(u*120,0,v*120));targeting=-1;requestCapture();return}
+ if(targetingActive()){
+ if(tab||!$('board').hidden||captured())return;
+ if(e.button===0){
+ let p=strikePoint(e.clientX,e.clientY);
+ if(!p)return;
+ // Unlock can restore a stationary OS cursor without a mousemove.
+ // Establish the preview on that first click instead of calling a blind strike.
+ if(!strikeCursor){strikeCursor={x:e.clientX,y:e.clientY};return}
+ activate(me,targeting,p,strikeVertical)
+ }else if(e.button!==2)return;
+ targeting=-1;resetKeys();requestCapture();return
+ }
  if(e.button===2&&opt.toggleAim&&!me.dead&&phase==='live'&&!throwing&&!me.reload&&me.knife<=now)me.aiming=!me.aiming;
  mouse[e.button]=true;if(!e.button)tap=true
 };
@@ -2722,7 +2749,12 @@ onkeydown=e=>{
  }
  return
  }
- if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys[k]=true;
+ if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
+ if(targetingActive()&&k!=='Escape'){
+ if(k==='KeyR')strikeVertical=!strikeVertical;
+ return
+ }
+ keys[k]=true;
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
  if(k==='Tab'&&!drill)tab=true;if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
@@ -2786,6 +2818,44 @@ function label(s,x,y,size=15,c=white,align='center',font='Arial Narrow',maxWidth
 }
 function timeStr(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function tacticalMap(){return {x:innerWidth/2,y:innerHeight/2,s:Math.min(innerHeight*.74,innerWidth*.78)}}
+function strikePoint(px,py){
+ let {x,y,s}=tacticalMap(),u=(px-x)*120/s,v=(py-y)*120/s;
+ return Math.abs(u)<60&&Math.abs(v)<60?V(u,0,v):null
+}
+function strikeMap(w,h){
+ let {x,y,s}=tacticalMap(),scale=s/120,left=x-s/2,top=y-s/2;
+ let p=strikeCursor&&strikePoint(strikeCursor.x,strikeCursor.y);
+ let status=strikeVertical?'N–S':'W–E',warning='';
+ paint(0,0,w,h,'#071015e6');
+ map(x,y,s,true);
+ if(p){
+ let centers=[0,1,2].map(i=>strikeOffset(i,strikeVertical).add(p));
+ let atRisk=a=>centers.some(q=>dist(a.p,q)<strikeRadius);
+ if(atRisk(me))warning='DANGER CLOSE';
+ else if(opt.hc&&units.some(a=>!a.dead&&a.team===me.team&&atRisk(a)))warning='ALLY IN AREA';
+ else if(centers.some(q=>Math.max(Math.abs(q.x),Math.abs(q.z))>60))warning='1 OFF MAP';
+ let tint=warning?red:gold;
+ ctx.save();ctx.beginPath();ctx.rect(left,top,s,s);ctx.clip();
+ let cx=x+p.x*scale,cy=y+p.z*scale;
+ ctx.setLineDash([5,5]);
+ line(left,cy,left+s,cy,'#ffffff70');line(cx,top,cx,top+s,'#ffffff70');
+ ctx.setLineDash([]);
+ for(let q of centers){
+ let u=x+q.x*scale,v=y+q.z*scale;
+ circle(u,v,strikeRadius*scale,tint+'20');
+ circle(u,v,strikeRadius*scale,'#071015b0',3);
+ circle(u,v,strikeRadius*scale,tint,1.4);
+ circle(u,v,3.6,'#11191d');circle(u,v,2.1,white)
+ }
+ ctx.restore()
+ }
+ let compact=h<460||s<325,bar=compact?29:36;
+ paint(left,top-bar,s,bar,ink);paint(left,top-bar,3,bar,gold);
+ label('AIRSTRIKE',left+12,top-bar/2,compact?16:20,white,'left','Impact',s*.45);
+ label(warning||status,left+s-10,top-bar/2,compact?12:14,warning?red:gold,'right','Consolas',s*.46);
+ paint(left,top+s,s,bar,ink);
+ label(compact?'LMB  Mark    R  Rotate    RMB  Cancel':'CLICK  Mark      R  Rotate      RIGHT CLICK  Cancel',x,top+s+bar/2,compact?13:15,white,'center','Arial Narrow',s-12)
+}
 function map(x,y,s,full=false){
  ctx.save();ctx.translate(x,y);paint(-s/2,-s/2,s,s,'#0d1b20e8');ctx.beginPath();ctx.rect(-s/2,-s/2,s,s);ctx.clip();
  let scale=full?s/120:s/74;
@@ -3111,7 +3181,7 @@ function hudDraw(){
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
  if(phase!=='live'){paint(x-225,y-43,450,86,ink);label(phase==='warm'?'ROUND '+round+' STARTS IN '+Math.ceil(ends-now):winner.toUpperCase(),x,y-8,29,white,'center','Impact');label(phase==='warm'?'SECURE THE EMP  /  FIRST TO SIX':'NEXT ROUND  '+timeStr(ends-now),x,y+22,14,gold)}
- if(targetingActive()){paint(0,0,w,h,'#071015dc');let {s}=tacticalMap();map(x,y,s,true);label('MARK AIRSTRIKE  /  RIGHT CLICK TO CANCEL',x,y-s/2-28,21,gold)}
+ if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
  let hint=w<700?'Aim at edges to turn   •   P to lock':(captureStatus||'Free mouse')+'    /    Move to edge to turn    •    Hold X to reposition    •    P to retry';
