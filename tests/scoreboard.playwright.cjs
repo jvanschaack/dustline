@@ -11,7 +11,7 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => {window.requestAnimationFrame=()=>0;});
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
-    for (const mode of [0,1]) {
+    for (const mode of [0,1,2]) {
       await page.evaluate(mode => {
         Object.assign(opt,{mode,allies:9,enemies:10});
         start(); paused=false; $('menu').hidden=true;
@@ -25,7 +25,8 @@ async function run() {
       const board=page.locator('#board');
       assert.equal(await board.locator('tbody tr').count(),20);
       assert.equal(await board.locator('.self').count(),1);
-      assert.equal(await board.locator('th').filter({hasText:'Plant'}).count(),2*mode);
+      assert.equal(await board.locator('th').filter({hasText:'Plant'}).count(),mode===1?2:0);
+      assert.equal(await board.locator('th').filter({hasText:'Zone time'}).count(),mode===2?2:0);
       assert.equal(await board.locator('button').count(),0);
       await page.setViewportSize({width:600,height:400});
       await page.keyboard.down('Tab');
@@ -41,20 +42,20 @@ async function run() {
       await page.setViewportSize({width:640,height:480});
       await page.evaluate(() => {lastShift=now;finish();});
       assert.deepEqual(await board.locator('.report b').allTextContents(),
-        ['250','2','1','YOU · 250']);
+        ['250',mode===2?'0:00':'2','1','YOU · 250']);
       assert.ok(await board.locator('.rosters').evaluate(el =>
         el.scrollHeight<=el.clientHeight && el.scrollWidth<=el.clientWidth));
       await page.getByRole('button',{name:'Rematch'}).click();
       assert.deepEqual(await page.evaluate(() => [
         playing,paused,finished,round,score,units.length,phase,me.best,me.headshots,
         me.score,me.kills,me.deaths,me.awards.length,me.dead,lastShift
-      ]), [true,false,false,1,[0,0],20,mode?'warm':'live',0,0,0,0,0,0,0,-9]);
+      ]), [true,false,false,1,[0,0],20,mode===1?'warm':'live',0,0,0,0,0,0,0,-9]);
       await page.evaluate(() => finish());
       await page.getByRole('button',{name:'Lobby'}).click();
       assert.ok(await page.locator('#menu').isVisible());
     }
     assert.deepEqual(errors,[]);
-    console.log('Both modes, 20 players, streaks, headshots, match reset and lobby passed');
+    console.log('Three modes, 20 players, streaks, headshots, match reset and lobby passed');
   } finally {
     await browser.close();
   }
