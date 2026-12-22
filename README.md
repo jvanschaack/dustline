@@ -207,6 +207,10 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 ### Grenades
 
+![A round frag, a blue-banded flashbang and an orange-banded smoke canister in flight over the road](docs/field-equipment/after.jpg)
+
+*From left to right in this staged view, a frag, a flashbang and smoke. [Watch them bounce](docs/field-equipment/compare.webm) or check the [markings at dusk](docs/field-equipment/dusk.jpg).*
+
 Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
