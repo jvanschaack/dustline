@@ -2666,20 +2666,16 @@ function audioOn(){
  }
  master.gain.value=opt.volume/100;audio.resume()?.catch(()=>{})
 }
-// The wind uses its own noise so weather never changes ballistics or bot decisions.
-let dustBed=null,dustNoise=null;
-function dustAudio(gust,sheltered){
- const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
- if(dustBed&&(!active||dustBed.bus.context!==audio)){
- const {bus,sources}=dustBed,t=bus.context.currentTime;
- dustBed=null;
+// Both weather effects share a lazy stereo noise tile, independent of game RNG.
+let dustBed=null,dustNoise=null,rainBed=null,rainTaps=null;
+function stopWeatherBed({bus,sources}){
+ const t=bus.context.currentTime;
  // Pausing can stop animation frames immediately. Let the audio clock finish the fade.
  bus.gain.setTargetAtTime(0,t,.011);
  for(let source of sources)source.stop(t+.08);
  sources[0].onended=()=>bus.disconnect()
- }
- if(!active)return;
- if(!dustBed){
+}
+function weatherBed(){
  if(!dustNoise){
  const rate=24000;
  dustNoise=audio.createBuffer(2,rate*7,rate);
@@ -2694,16 +2690,25 @@ function dustAudio(gust,sheltered){
  }
  const bus=audio.createGain(),sources=[];
  bus.gain.value=0;bus.connect(master);
- // Two rates keep the low rush and the finer grains from repeating together.
- function layer(rate,hz,q,level){
+ function layer(rate,hz,q,level,buffer=dustNoise,type='bandpass'){
  let source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
- source.buffer=dustNoise;source.loop=true;source.playbackRate.value=rate;
- band.type='bandpass';band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
+ source.buffer=buffer;source.loop=true;source.playbackRate.value=rate;
+ band.type=type;band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
  source.connect(band).connect(gain).connect(bus);
- source.start(0,audio.currentTime%dustNoise.duration);sources.push(source);
- return band.frequency
+ source.start(0,audio.currentTime%buffer.duration);sources.push(source);
+ return {frequency:band.frequency,level:gain.gain}
  }
- dustBed={bus,sources,body:layer(.813,205,.86,1),air:layer(1.031,1200,1.35,.105),next:0}
+ return {bus,sources,layer,next:0}
+}
+function dustAudio(gust,sheltered){
+ const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
+ if(dustBed&&(!active||dustBed.bus.context!==audio)){stopWeatherBed(dustBed);dustBed=null}
+ if(!active)return;
+ if(!dustBed){
+ // Two rates keep the low rush and the finer grains from repeating together.
+ dustBed=weatherBed();
+ dustBed.body=dustBed.layer(.813,205,.86,1).frequency;
+ dustBed.air=dustBed.layer(1.031,1200,1.35,.105).frequency
  }
  let bed=dustBed,t=audio.currentTime;
  if(t<bed.next&&sheltered===bed.sheltered)return;
@@ -2711,6 +2716,48 @@ function dustAudio(gust,sheltered){
  bed.bus.gain.setTargetAtTime((.034+.046*gust)*(sheltered?.32:1),t,.16);
  bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
  bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
+}
+// Bake scattered drops once per page. Their tails wrap across the loop seam.
+function rainClip(){
+ if(rainTaps)return rainTaps;
+ const rate=dustNoise.sampleRate,n=rate*5;
+ rainTaps=audio.createBuffer(2,n,rate);
+ for(let channel=0;channel<2;channel++){
+ let data=rainTaps.getChannelData(channel),white=dustNoise.getChannelData(channel);
+ for(let i=0;i<n;i+=Math.round(rate*(.018+.016*white[i]))){
+ let span=Math.round(rate*(.026+.012*white[i+1])),fade=Math.exp(-5/span);
+ let level=(.45+.31*white[i+2])**2,pitch=TAU*(1650+1050*white[i+3])/rate;
+ for(let j=0;j<span;j++){
+ data[(i+j)%n]+=level*Math.min(1,j/28)*(white[i+j]+.23*Math.sin(pitch*j));
+ level*=fade
+ }
+ }
+ }
+ return rainTaps
+}
+function rainAudio(){
+ const active=opt.weather===4&&playing&&!paused&&opt.volume>0&&audio&&audio.state!=='closed';
+ if(rainBed&&(!active||rainBed.bus.context!==audio)){stopWeatherBed(rainBed);rainBed=null}
+ if(!active)return;
+ let t=audio.currentTime;
+ if(!rainBed){
+ rainBed=weatherBed();
+ rainBed.wash=rainBed.layer(.93,1850,.72,0);
+ rainBed.taps=rainBed.layer(1,5200,-3,0,rainClip(),'lowpass');
+ rainBed.bus.gain.setTargetAtTime(1,t,.08)
+ }
+ let bed=rainBed;
+ if(t<bed.next)return;
+ bed.next=t+.05;
+ // Follow the camera through a replay or a spectator change. Under a roof
+ // the outside hiss recedes and the closer, lower taps become distinct.
+ let roof=rainSheltered(camera.position);
+ if(roof===bed.roof)return;
+ bed.roof=roof;
+ bed.wash.frequency.setTargetAtTime(roof?660:1850,t,.09);
+ bed.wash.level.setTargetAtTime(roof?.0115:.014,t,.09);
+ bed.taps.frequency.setTargetAtTime(roof?1750:5200,t,.09);
+ bed.taps.level.setTargetAtTime(roof?.091:.05,t,.09)
 }
 // Eight turns of the four-blade rotor at the model's 23 rad/s. Run the
 // filters through the end first so even the low wash loops without a click.
@@ -5088,6 +5135,7 @@ function menu(p=0){
  menuDirty=true;
  // A hidden tab may not receive another animation frame after losing focus.
  if(dustBed)dustAudio(null,false);
+ if(rainBed){stopWeatherBed(rainBed);rainBed=null}
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
@@ -6325,6 +6373,7 @@ function loop(ms){
  }
  fieldWind();
  rotorAudio();
+ rainAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
  if(!paused&&drawOpenMap()){
