@@ -4,11 +4,11 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home. Smoke and dust change sight lines, a defender commits to the EMP under fire, and Deathmatch patrols search lanes without reading hidden positions.
 
 ## Current priorities
 
-1. Evaluate a new field condition for Mill Creek and audit live bot combat for avoidable sight or targeting advantages.
+1. Finish short-window menus, Cyber breaks and guard positioning. Check magazine reload readability and personal records at match end.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -336,8 +336,32 @@ In a five-metre approach with 1.2 s spare and a visible idle attacker, defuses r
 
 ## 43 · Dust storm
 
-On `codex/dust-front`, select Dust storm under Conditions. Gusts shorten AI sight from 45 to about 25 m as distant figures fade. A lower gunship orbit lets it find exposed targets between gusts. Stereo wind drops indoors and fades on pause. Reduce camera motion slows the dust. The storm adds one particle draw call.
+In [#50](https://github.com/jvanschaack/dustline/pull/50), select Dust storm under Conditions. Gusts shorten AI sight from 45 to about 25 m as distant figures fade. A lower gunship orbit lets it find exposed targets between gusts. Stereo wind drops indoors and fades on pause. Reduce camera motion slows the dust. The storm adds one particle draw call.
 
 Independent rendering checks found distant targets showing through the edges of wide views and nearby long walls disappearing. Per-pixel radial fog corrected both. A regression samples a 122 m wall and compares the same target at 33 m straight ahead and 54° off axis. The gunship engaged in all ten timing probes. Offline wind RMS was 0.00385 in a lull, 0.01118 at peak and 0.00329 indoors. 25 Node and 32 Chromium suites passed. The extra pixel assertions passed in a focused rerun. Real hardware and player readability remain unmeasured.
 
 [Day](docs/dust/dustday.jpg) · [Lull](docs/dust/dustlull.jpg) · [Gust](docs/dust/dustgust.jpg) · [Barn](docs/dust/dustbarn.jpg) · [Lobby](docs/dust/dustmenu.jpg) · [Scripted gust with synthesized wind](docs/dust/gust.webm).
+
+## 44 · Flanking and patrols
+
+In [#51](https://github.com/jvanschaack/dustline/pull/51), Deathmatch bots search the creek approaches and back roads without sampling unseen enemies. Strikes require a recent sighting, sound, direct enemy hit or UAV report. An independent review caught friendly fire overwriting a valid report and blasts revealing remote operators. Damage still counts. [Silent flank comparison](docs/patrol/flank.jpg) · [Half-speed recording](docs/patrol/flank.webm), previous behavior on the left, scripted with HUD hidden.
+
+In the two-second rear-flank setup, detection fell from 40/40 to 0/40. UAVs still found 40/40 ordinary players. All 1,470 sampled patrol legs had routes. Across eight seeded 100 s Regular Deathmatch runs at 60 Hz, 6v6 total kills averaged 43.625 before and 43.5 after. Mean first contact held at 5.375 s. A hidden idle player in 1v1 saw fewer deaths, 4.5 to 1.25. The active bridge route still had first sight at 6.75 s. Automated scenarios cannot establish player satisfaction. All 25 Node tests and 33 Chromium suites passed.
+
+### Design review after cycle 44
+
+Cover, wind and squad behavior now support a deliberate flank. Keep rewards tied to the match and avoid adding more buttons to combat. The largest remaining interruptions are twenty seconds between Cyber rounds and unclear magazine changes. Make setup productive, fix overlapping EMP guard posts and try local bests that recognize the mode's objective. Keep human balance questions open. Active branches are `compact-menu`, `field-review`, `guard-posts`, `weapon-feel` and `match-records` under `codex/`.
+
+## 45 · Compact menus
+
+In [#52](https://github.com/jvanschaack/dustline/pull/52), Play, Create-a-Class, Settings and the guide fit short desktop windows. The focused action scrolls into view after resizing. At 640×360, Deploy went from 6.6 px behind the footer to 21.2 px clear of it. At 854×360, the armory button went from 93 px below the limit to 18 px inside. At 480×320 the armory and guide can still scroll.
+
+The initial Chromium sweep covered 286 viewport pairs. After integration, verified eight keyboard layouts, resize with a custom class, the storm menu, all 25 Node tests and eight browser suites. [Before](docs/compact/before.jpg) · [Play](docs/compact/play.jpg) · [Armory](docs/compact/class.jpg) · [Settings](docs/compact/settings.jpg) · [Field guide](docs/compact/guide.jpg).
+
+## 46 · Cyber round breaks
+
+On `codex/field-review`, later rounds have five seconds for the recap and five for setup. The first setup stays at 15 s. Review personal stats, side changes and match point, then use the bracket keys or the armory to equip a class immediately. A sixth win now leads to the match report.
+
+A 60 Hz scripted match measured 10.00–10.033 s breaks, previously 20.00–20.033 s. A free cursor left at the right edge rotated the camera 1,067° during the recap and 1,049° into setup. Both measured 0° after clearing the turn. Home also levels the view in setup. All 25 Node tests and eleven focused browser suites passed after integration, including death replay, input, scoreboard, rounds, drills and custom equipment.
+
+[Previous result](docs/intermission/before-result.jpg) · [Recap](docs/intermission/recap.jpg) · [Previous setup](docs/intermission/before-setup.jpg) · [Setup](docs/intermission/setup.jpg) · [Compact final](docs/intermission/compact.jpg).
