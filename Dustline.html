@@ -2785,7 +2785,36 @@ function prime(key){
  me.aiming=false;cancelReload(me);throwing={key,i,start:now,end:i===0?now+C.frag:Infinity}
 }
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
-function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);gun.userData.thrown=now;throwing=null}
+// Grab only a bounced enemy frag. grenadeThreat already requires a clear
+// path to the eye. The same object and original deadline survive the pickup.
+function canReturn(g){
+ return g&&g.i===0&&g.a.team!==me.team&&g.bounced&&g.end>now&&
+ !throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now&&me.blind<=now&&
+ g.p.y>=me.p.y-.45&&g.p.y<=me.p.y+me.h&&dist(me.p,g.p)<=1.65
+}
+function takeFrag(){
+ let g=grenadeThreat(true);
+ if(!g)return;
+ let reach=eye(me).sub(g.p),length=reach.length();
+ if(length>0)breakAlong(g.p,reach.normalize(),length);
+ me.aiming=false;me.safe=0;cancelReload(me);
+ throwing={key:'KeyE',i:0,start:now,end:g.end,frag:g};
+ // If the holder dies, the live frag simply falls with its original owner.
+ g.stuck=false;g.v.set(0,0,0);g.p.copy(eye(me));g.last=now;g.o.visible=false;
+ sound(456,.11,.25,me.p,.6)
+}
+function releaseGrenade(){
+ let {i,end,frag}=throwing;
+ if(!frag)launch(me,i,throwVelocity(me),end);
+ else{
+ frag.p.copy(eye(me));frag.last=now;
+ if(now<end){
+ frag.a=me;frag.life=me.deaths;frag.v.copy(throwVelocity(me));
+ frag.warned=frag.bounced=false;sound(252,.23,.2,me.p,.8)
+ }
+ }
+ gun.userData.thrown=now;throwing=null
+}
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
@@ -2811,10 +2840,11 @@ function blast(p,a,r,name,life){
  let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null,p)
  }
 }
-function grenadeThreat(){
+function grenadeThreat(forReturn=false){
  let threat=null;
  for(let g of grenades){
- if(g.i>1||g.end<=now||g.end>=(threat?.end??Infinity))continue;
+ if(g===throwing?.frag||g.i>1||g.end<=now||g.end>=(threat?.end??Infinity))continue;
+ if(forReturn&&!canReturn(g))continue;
  if(g.a!==me&&(!opt.hc&&g.a.team===me.team||me.safe>g.end))continue;
  // Ignore a fresh throw leaving our hand, but warn about a short cook or a rebound.
  if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>=0)continue;
@@ -2952,6 +2982,7 @@ function grenadeStep(p,v,h,live){
  return {n,left:h*(1-t)}
 }
 function moveGrenade(g){
+ if(throwing?.frag===g){g.p.copy(eye(me));g.last=now;return}
  // Launch and equipment run in the same tick. Never travel before release
  // or past a cooked fuse, even at the lowest simulation rate.
  let left=Math.min(dt,Math.min(now,g.end)-g.last);g.last=now;
@@ -3300,6 +3331,7 @@ function outOfAmmo(a){
  return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
 }
 function interact(a,assigned){
+ if(a===me&&throwing?.frag){a.action=null;actionHint='';return false}
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
@@ -4460,8 +4492,8 @@ function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
+ let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -4713,6 +4745,7 @@ onkeydown=e=>{
  if(drill&&k==='KeyM'){switchPlates();return}
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k))return;
  if(k==='Space')jump();
+ if(k==='KeyE'&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey)takeFrag();
  if(k==='KeyT')callSquad();
  if(k.startsWith('Shift')&&!wantsAim()){if(now-lastShift<.31&&(!me.tac||now>me.tac+1))me.tac=now+C.tacTime;lastShift=now}
  if(k==='KeyC'||k==='ControlLeft')changeStance(1);
@@ -5122,10 +5155,11 @@ function squadNames(scoping){
  label(b.name,x,y,14,blue)
  }
 }
-function warningPosition(g,x,y){
+function warningPosition(g,x,y,returning){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
+ if(v>y+10&&Math.abs(u-x)<113&&(returning||throwing?.frag))v=Math.max(v,y+(returning?87:105));
  if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
  return {u,v,angleTo}
 }
@@ -5188,7 +5222,7 @@ function weaponHint(a,x,y){
  if(throwing?.i===0){
  let left=Math.max(0,throwing.end-now),c=left<=1?red:gold;
  paint(x-82,y-16,164,32,ink);
- label('FRAG    '+left.toFixed(1)+'s',x,y-2,16,c);
+ label((throwing.frag?'RELEASE E   ':'FRAG    ')+left.toFixed(1)+'s',x,y-2,16,c);
  paint(x-82,y+12,164*left/C.frag,4,c);
  return
  }
@@ -5308,7 +5342,9 @@ function hudDraw(){
  markerSpace.right=(small?60:66)+recent.length*row;
  markerSpace.bottom=hc&&a.bonus==null?h-125:h-(small?212:258);
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
- markerSpace.danger=threat&&!hc&&!targetingActive()&&!tab?warningPosition(threat,x,y):null;
+ let danger=threat&&!hc&&!targetingActive()&&!tab;
+ let nearby=danger&&(canReturn(threat)?threat:grenadeThreat(true));
+ markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
  ctx.clearRect(0,0,w,h);
  if(emp&&(phase==='warm'||phase==='result'&&!killcamActive())){
  if(tab)scoreboard();else cyberBreak(w,h);
@@ -5357,7 +5393,10 @@ function hudDraw(){
  }
  if(!drill)squadNames(scoping);
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
- weaponHint(a,x,y+64);
+ if(nearby){
+ paint(x-88,y+33,176,28,ink);
+ label('[E]  THROW BACK   '+(nearby.end-now).toFixed(1)+'s',x,y+47,15,nearby.end-now<=1?red:gold)
+ }else weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
  let scoreX=x+47;

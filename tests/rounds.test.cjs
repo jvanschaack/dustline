@@ -15,7 +15,7 @@ function game() {
     })),
     emp: {p: {distanceTo: () => 1}, beep: Infinity, end: 45},
     dist: () => 0, inReach: () => true, sound() {}, explosion() {}, announce() {},
-    keys: {KeyF: true}, packages: [], document: {}, scoreboard() {}
+    keys: {KeyF: true}, throwing: null, packages: [], document: {}, scoreboard() {}
   };
   g.me = g.units[0];
   const radius = html.slice(html.indexOf('const plantRadius='), html.indexOf('const terminals='));
