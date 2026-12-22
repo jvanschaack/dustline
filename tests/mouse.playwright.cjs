@@ -102,6 +102,13 @@ async function run(){
         freeCursor(400,innerHeight-y);freeCursor(400,y);
         freeCursor(400,y+sign*20);
         if(Math.abs(me.pitch-sign*1.39)>1e-6)throw Error('dead zone after reentry');
+        freeCursor(400,innerHeight-y);
+        if(me.pitch*sign<0||Math.abs(me.pitch)>.1)throw Error('opposite stop on pullback');
+        for(const margin of [Number.EPSILON,.003]){
+          resetCursor();me.pitch=sign*(1.51-margin);
+          freeCursor(400,innerHeight-y);freeCursor(400,y);freeCursor(400,y+sign*20);
+          if(Math.abs(me.pitch-sign*1.39)>1e-6)throw Error('subpixel movement at limit');
+        }
       }
       // Replay both signs at each sensitivity without relying on host pointer-lock permissions.
       for(const sens of [.2,1,3])for(const side of [-1,1]){
@@ -118,6 +125,49 @@ async function run(){
       if(Math.abs(me.yaw-3.36)>1e-6||Math.abs(me.pitch+.288)>1e-6)throw Error('fast sustained turn');
       resetCursor();lockedLook(0,-900,200);
       if(Math.abs(me.pitch+.288)>1e-6)throw Error('lock transition');
+    });
+    // Re-enter with a steep pitch after a map, scoreboard, free cursor move or window exit.
+    for(const [height,sens,up] of [[720,3,134],[720,1,68],[1080,1,134]]){
+      await page.setViewportSize({width:1280,height});
+      await page.waitForFunction(h=>hud.height===h,height,{polling:20});
+      for(const sign of [1,-1])for(const key of ['x','m','Tab','exit']){
+        const y=v=>sign>0?v:height-1-v;
+        await page.evaluate(s=>{opt.sens=s;me.pitch=me.yaw=ads=0;resetKeys()},sens);
+        await page.mouse.move(640,y(height-20));
+        await page.mouse.move(640,y(up));
+        if(key==='exit'){
+          await page.mouse.move(-9,y(up));await page.mouse.move(640,y(height-40));
+        }else{
+          await page.keyboard.down(key);await page.mouse.move(640,y(height-40));
+          await page.evaluate(()=>freeLook());await page.keyboard.up(key)
+        }
+        await page.mouse.move(640,y(height-41));
+        const [heading,pitch]=await orientation();
+        assert.ok(pitch*sign>1.21&&pitch*sign<1.5,'steep setup '+key);
+        for(const edge of [2,0]){
+          await page.mouse.move(640,y(edge),{steps:3});
+          assert.ok((await orientation())[1]*sign>pitch*sign,'stalled '+key);
+          await page.mouse.move(640,y(height-41),{steps:3});
+          const [yaw,end]=await orientation();
+          assert.ok(yaw===heading&&Math.abs(end-pitch)<1e-6,[height,sens,key,sign,pitch,end].join(' '));
+        }
+      }
+    }
+    await page.evaluate(()=>{
+      opt.sens=3;me.weapon=3;
+      for(const sign of [1,-1]){
+        const y=v=>sign>0?v:innerHeight-1-v;
+        resetKeys();me.pitch=me.yaw=ads=0;
+        freeCursor(640,540);freeCursor(640,y(2));
+        ads=1;freeCursor(640,y(1077));ads=0;
+        const start=me.pitch;
+        if(start*sign<.6)throw Error('lost scope gain');
+        freeCursor(640,y(134));freeCursor(640,y(1077));
+        if(Math.abs(me.pitch-start)>1e-6)throw Error('return after scope');
+        me.pitch=sign*1.35;
+        freeCursor(640,y(0));freeCursor(640,y(1077));
+        if(Math.abs(me.pitch-sign*1.35)>1e-6)throw Error('return after keyboard aim');
+      }
     });
     assert.deepEqual(errors,[]);
     console.log('Mouse edge dwell, full return, drag, resize, Tab, level view, locked jumps and fast turns passed');
