@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, fight for rotating Relay sites or guide two squadmates to a crossing on the field map. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Test alternate Relay approaches, reward useful callouts and make nearby reloads audible.
+1. Make Silos easier to recognize, improve fallen poses and show inbound help during Cyber rounds.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -888,6 +888,16 @@ A staged bridge fight with live bot aim produced the same lethal shot 1.1 second
 
 ## 119 · Show who is heading to the next Relay site
 
-On `codex/relay-scout`, a squad with no scout at the rotation warning gets one more chance at 7.5 seconds. This still needs at least three living bots and leaves defenders on a potentially deciding site. Hold M to see the runner’s name and a pair of chevrons pointing toward the next ring. The marker disappears on a rally, death or rotation and stays hidden in Hardcore.
+In [#126](https://github.com/jvanschaack/dustline/pull/126), a squad with no scout at the rotation warning gets one more chance at 7.5 seconds. This still needs at least three living bots and leaves defenders on a potentially deciding site. Hold M to see the runner’s name and a pair of chevrons pointing toward the next ring. The marker disappears on a rally, death or rotation and stays hidden in Hardcore.
 
 In 72 paired 45 Hz simulations with 5 or 9 bots per team and an idle Blue player, 21 of 52 late runners led their side into the next site. Both sides entered 105 of 181 complete rotations after Bridge before and 122 of 187 after. Simultaneous contests rose from 43 to 56. Sites were empty about 0.4 seconds longer on average. Three forced western routes failed to get any designated large-team runners to Windmill. Dropped those variants and kept human pacing open in [#30](https://github.com/jvanschaack/dustline/issues/30). Passed 27 Node checks and 12 browser suites. The Relay test passed standalone after an initial page-load timeout. [Before](docs/scout/before.jpg) · [Flint heading to Station](docs/scout/station.jpg) · [Compact map](docs/scout/small.jpg)
+
+## 120 · Break the view across the creek
+
+On `codex/windmill-bank`, three bales screen part of Windmill from the mill bank. Rifles can still penetrate the hay. A direct sprint from Windmill to Silos took 10.17 seconds instead of 9.75, so that crossing gets a 13-second preview. Other sites keep ten. All 19 Windmill posts fit. Sixteen of 779 distant initial route searches exhausted their budget. All 16 recovered on the approach and reached the point without jumping.
+
+In 48 matched simulations with five or nine bots per side and an idle Blue player, simultaneous Windmill contests rose from 2 to 15. On 14 full Silos visits shared by three builds, south arrival averaged 10.8 seconds before, 29.2 with hay and 17.3 with hay plus warning. Misses counted as 40. In 24 paired 2v2s, a scripted medium pilot reached 100/118 sites before and 92/114 after. A faster pilot won all 24 on each version. These results depend on play style. Passed 27 Node checks and 84 Chromium suites. [Before](docs/windmill-bank/before.jpg) · [From the bridge](docs/windmill-bank/crossing.jpg) · [Early warning](docs/windmill-bank/holding.jpg)
+
+### Design review
+
+The callout reward, reloads and scout marker help players coordinate without another command. The new bank offers a closer fight at Windmill but the next crossing still favors the north in some simulations. Keep [#30](https://github.com/jvanschaack/dustline/issues/30) open for human 2v2 and 6v6 results before further balance changes. Prioritize readable landmarks and better information while awaiting a revive. Protect the free-cursor return tests when adding shortcuts or overlays.

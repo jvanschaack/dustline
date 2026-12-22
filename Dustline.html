@@ -1583,7 +1583,10 @@ function makeMap(){
  if(v<.34){crate(x,z,1.75);crate(x+1.65,z,1.42);crate(x,z,1.27,y+1.75)}
  else if(v<.65){box('cement',x,y+.61,z,5,1.22,.62);for(let i=0;i<4;i++)part('ochre',x-1.8+i*.43,y+.7,z,.21,1.08,.65,0,0,-.36)}
  else{collider('bag',x,y+.6,z,4.6,1.2,.94);for(let j=0;j<4;j++)for(let i=0;i<5;i++)part('bag',x-1.85+i*.91+j%2*.17,y+.16+j*.3,z,.89,.31,.87,0,rng()*.15)}}
- for(let [x,z] of [[-6,21],[31,32],[-42,42],[46,25],[-24,12],[8,15],[-51,23],[13,43]]){
+ let stacks=[[-6,21],[31,32],[-42,42],[46,25],[-24,12],[8,15],[-51,23],[13,43]];
+ // Break the long view from Windmill to the mill doors while leaving a lane next to the bridge.
+ if(s>0)stacks.unshift([-31,11.4]);
+ for(let [x,z] of stacks){
  for(let i=0;i<3;i++){let a=x*s+(i===2?0:i*2-1),b=z*s,h=i===2?2.64:1;
  part('hay',a,h,b,2,2.26,2,pi/2,0,0,tube);collider('hay',a,h,b,1.82,1.77,2.2,true);for(let j of [-1,1])part('wood',a,h,b+j*.74,2.04,.08,2.04,pi/2,0,0,tube)}}
  for(let [x,z] of [[-34,19],[33,13],[-6,27],[33,41],[-49,12],[7,32]]){
@@ -4430,7 +4433,9 @@ function relayLogic(){
  let needed=r.owner===0||r.owner===1?relayLimit-r.held[r.owner]:Infinity;
  r.final=r.until>=ends-1e-7;
  r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
- r.warned=left<=10&&!r.final&&!r.winIn;
+ // The Windmill to Silos sprint crosses both banks and most of the width of the map.
+ let warning=r.name==='Windmill'?13:10;
+ r.warned=left<=warning&&!r.final&&!r.winIn;
  // One more chance to send an uncommitted scout if nobody was free at the warning.
  if(r.warned&&(!r.alerted||!r.rechecked&&left<=7.5)){
  r.rechecked=left<=7.5;
@@ -5968,7 +5973,7 @@ function matchTip(){
  const {zones,reached,contested}=stats;
  if(!zones)return '';
  if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
- return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker in the last 10 seconds.')
+ return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker. Leave Windmill early for Silos.')
 }
 function scoreboard(end=false){
  const board=$('board');
