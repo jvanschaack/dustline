@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Profile long sessions, then revisit objective clarity and combat feedback.
+1. Evaluate the distance-based grass prototype in the `dustline-grass` worktree, then improve air support silhouettes and feedback.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -262,8 +262,14 @@ In [PR #39](https://github.com/jvanschaack/dustline/pull/39), bots no longer gen
 
 ## 34 · Cyber field equipment
 
-On `codex/emp-stations`, the EMP is an original hard case with a beacon that pulses with the fuse tone. The case appears on the carrier's pack, including in replays. A segmented floor marking follows the 2.65 m interaction radius. Team terminals sit against existing solid walls, clearing a freestanding visual obstruction that provided no cover. The same reach and obstruction checks apply.
+In [PR #40](https://github.com/jvanschaack/dustline/pull/40), the EMP is an original hard case with a beacon that pulses with the fuse tone. The case appears on the carrier's pack, including in replays. A segmented floor marking follows the 2.65 m interaction radius. Team terminals sit against existing solid walls, clearing a freestanding visual obstruction that provided no cover. The same reach and obstruction checks apply.
 
 Independent review found that a drop on a cab could strand the case above bots and a drop 3.51 m from a bridge center could send bots into the creek. Elevated props now shed the case onto nearby walkable ground. Deck and rail drops stay on the bridge. 25 Node checks and 23 Chromium suites passed, including 144 indoor recovery routes, 20 outdoor recoveries, side changes, replay visibility, defuse and range boundaries.
 
 [Old block](docs/cyber-gear/empoldtake.jpg) · [Case](docs/cyber-gear/empnewtake.jpg) · [Carrier](docs/cyber-gear/empnewescort.jpg) · [Site before](docs/cyber-gear/empoldplant.jpg) · [After](docs/cyber-gear/empnewplant.jpg) · [Armed](docs/cyber-gear/plant044.jpg) · [Scripted plant at dusk](docs/cyber-gear/plant.webm).
+
+## 35 · Supply parachutes
+
+On `codex/supply-chutes`, friendly drops signal the landing, descend on a procedural twelve-panel canopy and fold on impact. Calls from buildings go to outdoor ground. The landing search prefers the caller's side of cover, checks tree crowns and separates concurrent drops. Captured crates leave the active list. [Before](docs/supply/supplyolddrop.jpg) · [Descent](docs/supply/supplynewdrop.jpg) · [Landing](docs/supply/supplynewlanding.jpg) · [Crate](docs/supply/supplynewcrate.jpg) · [Scripted tracking](docs/supply/descent.webm).
+
+25 Node tests and 23 browser suites passed. Independent review found that bots forgot crates during detours, drops crossed bridge rails and a pine could hide a crate. Ten indoor bot routes passed after the fix. Ammo and last-round tests passed again after the cover and foliage refinements. A sweep of 1,380 open player positions found clear landing columns for all of them. A separate 305-start audit found stable renderer resource counts with 116 geometries, 21 textures and 23 programs after warm-up. No accumulating leak was observed in that sample.
