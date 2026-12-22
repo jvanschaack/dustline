@@ -1189,10 +1189,18 @@ Passed 27 Node checks and 27 Chromium suites. [Before](docs/reflex/before.jpg) �
 
 ## 161 · Hear a strike pass overhead
 
-On `codex/strike-audio`, a synthesized flyby follows the middle jet. Pitch drops as the formation passes. Walls reduce the sound. A single optional Jets caption gives its bearing even when muted. The sound uses the moving plane and gives no team or target location. Only the nearest two formations play at once.
+In [#169](https://github.com/jvanschaack/dustline/pull/169), a synthesized flyby follows the middle jet. Pitch drops as the formation passes. Walls reduce the sound. A single optional Jets caption gives its bearing even when muted. The sound uses the moving plane and gives no team or target location. Only the nearest two formations play at once.
 
 In a staged seven-second offline mix, RMS went from 0.0407 to 0.0423 and peak from 0.780 to 0.768. One shared 96 kB buffer took about 4 ms to synthesize in a local sample. Subsequent updates took about 2.4 ms total over 208 frames. Heard a downmix and checked stereo channels numerically. Live headphone balance remains unverified. Passed 27 Node checks and 20 Chromium suites including overlap, caption side, listener changes, replay, pause and cleanup. [Before](docs/strike-audio/before.mp3) · [With jets](docs/strike-audio/mix.mp3) · [Isolated pass](docs/strike-audio/solo.mp3) · [Caption](docs/strike-audio/caption.jpg)
 
 ### Design review
 
 Creek gives the mill and farmhouse a reason to fight indoors and makes the approach shorter, but one side can miss a whole rotation. Keep Classic as the default and show players where each match turned before tuning spawns. Keep a shared record while we compare the routes. The compact score strip, clearer tree cover and brighter sight picture help in the same crossing without another control. The M map still prints building names directly under indoor rings, obscuring marks at small sizes. Clear those while giving players a way to react to visible flashbangs using their existing aim controls. Watch short startup costs as more procedural sounds arrive.
+
+## 162 · Review a Relay match by rotation
+
+On `codex/zone-report`, Zone report switches the final roster to hold times for Blue, Red and you. It shows who scored first and how long it took both teams to occupy the ring together. A dash can mean the sides scored in separate visits. Repeated sites get separate rows. A shortened last rotation shows its duration. Rematch clears the report and no history is saved.
+
+Two scripted 6v6 matches at 45 Hz with the player idle ended 21–90 on Classic and 0–90 on Creek. Per-zone time, team and player totals agreed with each match clock and the existing counters. Neither match had simultaneous occupation, even in Mill Yard where each team scored over 16 seconds. For [#30](https://github.com/jvanschaack/dustline/issues/30), check both teams' time as well as the first contest before drawing conclusions about access. These samples cannot establish balance.
+
+Passed 27 Node checks and 26 Chromium suites including keyboard, narrow windows, timeout, split ticks and repeated rotations. [Roster](docs/zone-report/before.jpg) · [Report](docs/zone-report/after.jpg) · [Compact](docs/zone-report/short.jpg) · [Creek](docs/zone-report/creek.jpg)
