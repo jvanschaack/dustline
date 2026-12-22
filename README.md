@@ -261,7 +261,11 @@ Watch the other soldiers. They lower their weapon for an [overhand throw](docs/f
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
+**Check the bounce.** Gold dots trace the throw to the first impact. Cyan diamonds show where a frag, [flashbang](docs/bank-guide/dusk.jpg) or [smoke canister](docs/bank-guide/compact.jpg) will head next. Both parts shorten as the [fuse runs down](docs/bank-guide/short.jpg). A [sticky](docs/bank-guide/sticky.jpg) stops at the wall.
+
+![A frag aimed at a concrete bridge rail with cyan diamonds showing it bouncing back to the left](docs/bank-guide/bridge.jpg)
+
+A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
 
 **Watch where the flash lands.** A [blue FLASH cue](docs/turn-flash/warning.jpg) means a live flashbang is in view and close to going off. It may still fly past you. Face away from the burst to shorten the glare and ringing. [Compare the same flash](docs/turn-flash/compare.webm) with **Dark flashbangs** on. The player on the right turns before the burst. Cover and smoke can block the effect entirely. Hardcore hides the warning.
 
