@@ -142,6 +142,7 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
 | The game does not load | Check that the saved filename ends in `.html`. Open it directly in a desktop browser with WebGL and hardware acceleration enabled. If you see source text, download and extract the ZIP instead. |
+| [Waiting for graphics to recover](docs/recovery/paused.png) | The browser interrupted 3D rendering. The match is paused. Wait until the message clears, then select **Resume**. Reloading the page ends the current match. |
 
 Settings, custom classes, match records and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
 
