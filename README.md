@@ -12,16 +12,24 @@
 
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Select **Deploy**. On your first deployment, read the field guide and select **Start match**. Use **WASD** to move, the mouse to look, and the left button to fire.
+3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+
+![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
+
+In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/puddles.jpg). [Step outside the farmhouse](docs/rain/door.webm) or [listen to the rain change under cover](docs/rain/cover.mp3). The audio moves indoors, returns outside and ends with a landing and gunfire. Visibility works as it does in Overcast. **Reduce camera motion** thins the rain and stops the ripples.
 
 ## Match modes
+
+![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
+
+Blue starts in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
 
 | Mode | Win condition | What to watch |
 | --- | --- | --- |
@@ -73,7 +81,9 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 ![Profile confirmation showing Custom 04 with the Lodestar and three improved records](docs/profile/preview.jpg)
 
-You keep the higher score for each match mode and each drill. A copy with **Creek run** can read older profiles. Once you set a Creek run score, import your file into another copy that also has Creek run. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to an earlier copy, switch to another condition first.
 
 ## Controls
 
@@ -141,6 +151,8 @@ In Team Deathmatch and Relay, use **[** and **]** during the [four-second countd
 | Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
 
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
+
+For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around the dot to disappear. The scope opens just before the weapon finishes coming up. The marks stay still with reduced motion and are hidden in Hardcore matches. Recoil eases as the weapon rises.
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
