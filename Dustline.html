@@ -5869,8 +5869,11 @@ function planRescues(){
  let active=rescuer(b);
  if(active&&active!==me)active.aid=b
  }
+ // Keep existing holds. The last attacker can start a rescue near the
+ // armed device, but shouldn't leave it unguarded for a distant teammate.
+ let solo=emp.planted&&down.length&&units.filter(a=>!a.dead&&a.team===emp.team).length===1;
  for(let b of down){
- if(rescuer(b))continue;
+ if(rescuer(b)||solo&&dist(b.p,emp.p)>8)continue;
  let best=null,cost=Infinity;
  for(let a of units){
  if(a===me||a.dead||a.aid||a.target||a.action||a.hide>now||!canRescue(a,b))continue;
