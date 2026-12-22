@@ -4,11 +4,11 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home. Smoke and dust change sight lines, a defender commits to the EMP under fire, and Deathmatch patrols search lanes without reading hidden positions.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home. Smoke and dust change sight lines, a defender commits to the EMP under fire, and Deathmatch patrols search lanes without reading hidden positions. Shorter Cyber breaks include round stats and class selection. Full squads guard separate posts, match records reward playing the objective, and magazine reloads show the hand seating a fresh magazine.
 
 ## Current priorities
 
-1. Finish short-window menus, Cyber breaks and guard positioning. Check magazine reload readability and personal records at match end.
+1. Check magazine reload readability, material impact feedback and rendering cost during busy matches.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -368,8 +368,46 @@ A 60 Hz scripted match measured 10.00–10.033 s breaks, previously 20.00–20.0
 
 ## 47 · Guarding the planted EMP
 
-On `codex/guard-posts`, guards take distinct posts and watch the device. Blocked guards can settle nearby with sight of the EMP. They leave extra space for three seconds to avoid blocking entrances. Assignments reset on replant.
+In [#54](https://github.com/jvanschaack/dustline/pull/54), guards take distinct posts and watch the device. Blocked guards can settle nearby with sight of the EMP. They leave extra space for three seconds to avoid blocking entrances. Assignments reset on replant.
 
 The old four posts produced 910 jumps over twelve controlled nine-guard scenarios in the final ten seconds. Review caught the tenth enemy missing an assignment in the first fix. Tests now cover 36 full-roster arrivals, both sites, both sides, three formations and 30/60/120 Hz. In 216 simulations with six seeds all 2,052 guards arrived. The three-second spacing rule reduced guards within a metre of a teammate from 935 to 321 against the initial fix. A single late jump was still possible. Unopposed tests isolate positioning and do not measure defense balance.
 
 25 Node tests and ten focused browser suites passed, including four rerun with the spacing rule. [Before](docs/guard/before.jpg) · [After](docs/guard/posts.jpg) · [Scripted overhead comparison, previous on left](docs/guard/compare.webm).
+
+## 48 · Personal match records
+
+In [#55](https://github.com/jvanschaack/dustline/pull/55), completed matches compare personal contributions against a best for each mode. Deathmatch counts kills. Cyber combines plants, defuses and revives. Relay counts whole seconds personally holding the zone. Records share a browser across team sizes and difficulty. Exiting early, finishing twice, a tie and a zero debut cannot set a new best.
+
+26 Node tests and eight targeted browser suites passed after integration, including old and damaged saves, blocked storage, 20 players and a 320×300 board. Scripted matches used seeded previous bests. [Deathmatch](docs/records/deathmatch.jpg) · [Cyber](docs/records/cyber.jpg) · [Relay](docs/records/relay.jpg).
+
+## 49 · Magazine changes
+
+In [#56](https://github.com/jvanschaack/dustline/pull/56), the support hand removes and replaces the magazine on five guns. A visible round distinguishes a fresh magazine from an empty one. Partial magazines and Quick Hands use the existing clock. Reduced motion softens the roll. The Bracken still loads individual shells.
+
+26 Node and 37 Chromium suites passed. The new test covered 20 combinations of weapon, perk and ammo, verified resets on interruption and measured the visible cartridge with both motion settings. Rift 30 has two extra idle draws for the glove and trim. [Before](docs/magazine/previous.jpg) · [After](docs/magazine/reload.jpg) · [All five](docs/magazine/weapons.jpg) · [Reduced motion](docs/magazine/reduced.jpg) · [Scripted comparison with HUD hidden, original on left](docs/magazine/compare.webm).
+
+### Design review after cycle 49
+
+Match results now reward objectives and round setup is useful. Prioritize smooth combat over another menu or unlock system. First-person weapons alone currently consume 22–50 draws. Investigate batching fixed parts, check map rendering costs and give different surfaces recognizable hit feedback. Keep the existing human playtest questions open. Current parallel branches cover rendering (`shadow-budget`) and hit feedback (`impact-audio`).
+
+## 50 · First-person rendering
+
+In [#57](https://github.com/jvanschaack/dustline/pull/57), cache one fixed assembly per gun and keep the sight, bolt and reload parts separate. The armory retains its original bounds. Default first-person draw calls fell from 49/48/49/50/49/22 to 22/21/22/24/23/19 for the Rift, Flicker, Rampart, Lodestar, Bracken and Skiff. Combining parts can submit 36 more triangles for an offscreen edge. No hardware frame-rate claim.
+
+Across 52 paired 720×405 weapon passes, the largest individual color change was 3/255. Independent inspection measured 227,808 bytes for all six assemblies and stable geometry counts over repeated swaps. All 26 Node tests and ten browser suites passed. A draw-budget regression checks attachment changes and geometry reuse.
+
+## 51 · Visibility and map rendering
+
+On `codex/shadow-budget`, group opaque scenery by geometry and material and submit instances in view. Preserve original transforms for shadow refresh. Glass order, broken pane indices and animated grass stay separate. First-turn tests caught a stale matrix upload immediately after shadow refresh. Retaining casters through the cached frame fixed it.
+
+Paired 960×540 dusk views with 20 players, against `6c1ace1` before both rendering changes and magazine detail. Calls include the first-person weapon when visible. The scripted comparison hides the HUD.
+
+| View | Draws before / after | Triangles before / after |
+|---|---|---|
+| Spawn | 334 / 110 | 132,044 / 115,644 |
+| Bridge | 271 / 107 | 116,267 / 91,563 |
+| Scoped | 132 / 68 | 91,786 / 56,854 |
+| Creek | 233 / 89 | 89,138 / 64,458 |
+| Station | 149 / 64 | 36,408 / 24,696 |
+
+Measured 0.098 ms median per turn across 25 batches of 50 camera turns in Chromium for the visibility loop alone. It holds bounds for 4,662 objects and 317,016 bytes of source and index arrays. A shadow refresh can submit more triangles once. GPU timings on real hardware remain open. All 26 Node tests and twelve browser suites passed. [Bridge before](docs/render/combinedbeforebridge.jpg) · [After](docs/render/combinedafterbridge.jpg) · [Magnified](docs/render/combinedafterscope.jpg).

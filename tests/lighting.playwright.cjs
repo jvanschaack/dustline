@@ -38,7 +38,7 @@ async function run() {
       if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
       const trucks=solids.filter(b=>b.thin&&(b.m==='truck'||b.m==='rust'));
       const bodies=scene.children.filter(o=>o.material===M.fleet);
-      if(trucks.length!==8||bodies.reduce((n,o)=>n+o.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
+      if(trucks.length!==8||bodies.reduce((n,o)=>n+o.instanceMatrix.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
         throw Error('Expected eight trucks sharing two models');
       for(const b of trucks){
         const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
@@ -92,6 +92,29 @@ async function run() {
     });
     assert.deepEqual(errors, []);
     assert.equal(samples, 18);
+    // Measure just the weapon pass after a complete draw, including the
+    // visible magazine and hands. Changing sights must reuse the receiver.
+    const weaponCalls=await page.evaluate(()=>{
+      const counts=[];
+      for(let i=0;i<6;i++){
+        opt.slot=i===5?0:i;start(true);paused=false;now=5;
+        if(i===5){swap(5);now++}
+        const draw=()=>{
+          pov();viewModel();renderer.clear();renderer.render(hands,handCam);
+          const {calls,triangles}=renderer.info.render;
+          if(!calls||calls>26||triangles<500)throw Error('Weapon '+i+' draws '+calls+' triangles '+triangles);
+          return calls
+        };
+        counts.push(draw());
+        const geometry=receivers[i].children[0].geometry;
+        if(i!==5)me.kit.a=(me.kit.a+1)%5;
+        makeGun();draw();
+        if(!gun.children.some(o=>o.isGroup&&o.children[0]?.geometry===geometry))
+          throw Error('Rebuilt receiver for '+i)
+      }
+      return counts
+    });
+    console.log('First-person draw calls',weaponCalls);
     const firing=await page.evaluate(()=>{
       for(const slot of [0,1,2,4]) {
         opt.slot=slot;
