@@ -19,7 +19,7 @@ You need a keyboard, mouse and a browser with WebGL. There is no install, build 
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ## Match modes
 

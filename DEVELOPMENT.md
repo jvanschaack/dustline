@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Verify occupied cover and field map orders. Revisit the look and readability of combat around dusk.
+1. Check incoming damage direction, prone movement under obstacles and blast readability. Revisit close-range ally identification.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -572,6 +572,18 @@ In [#81](https://github.com/jvanschaack/dustline/pull/81), wounded and reloading
 
 ## 75 · Forward rallies
 
-On `codex/forward-rally`, point on the live field map and press T to send up to two available allies to reachable ground within 50 m. The order respects route length, cover, casualties, the EMP carrier and the 14-second limit. It works with mouse capture and a free cursor. Plain T still calls allies to your position. A hazard interrupt cannot turn a map order into a local rally.
+In [#82](https://github.com/jvanschaack/dustline/pull/82), point on the live field map and press T to send up to two available allies to reachable ground within 50 m. The order respects route length, cover, casualties, the EMP carrier and the 14-second limit. It works with mouse capture and a free cursor. Plain T still calls allies to your position. A hazard interrupt cannot turn a map order into a local rally.
 
 [Mark](docs/orders/mark.jpg) · [Send](docs/orders/sent.jpg) · [Arrival](docs/orders/arrived.jpg) · [Scripted crossing](docs/orders/bridge.webm). In 160 controlled attempts, 43 marks were too far and 11 were blocked. Both assigned allies arrived at all 106 valid marks without combat. Chrome and Chromium pointer lock passed. After merging the cover changes, 27 Node tests and 14 Chromium suites passed. Combat can still interrupt a route.
+
+## 76 · Dusk work lights
+
+On `codex/dusk-lights`, a procedural 512×512 light map lights entrances, interiors and the station apron at dusk. Three color channels distinguish ceiling strips, door lights and elevated canopy lights. Door fixtures have housings. No additional light passes or random layout changes.
+
+| View | Before | After |
+| --- | --- | --- |
+| Depot | [Unlit](docs/dusk/depot-before.jpg) | [Entrance](docs/dusk/depot.jpg) |
+| Farm | [Unlit](docs/dusk/farm-before.jpg) | [Ceiling strips](docs/dusk/farm.jpg) |
+| Station | [Unlit](docs/dusk/canopy-before.jpg) | [Canopy](docs/dusk/canopy.jpg) |
+
+At 960×540 with 20 players, Chrome on AMD D3D11 kept 101, 64 and 95 draws at depot, station and bridge. Median frozen redraws with readback across 35 warm samples changed from 2.0/1.4/1.6 ms to 1.8/1.3/1.7 ms. Small timing differences include noise. 27 Node tests and 15 browser suites passed. Framebuffer checks isolate the lights using a blank map, check the depot upper story, switch to day and back, and check for shader errors.

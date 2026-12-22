@@ -615,6 +615,21 @@ function finishFloor(type,x,z,w,d){
  part(key,x,0,z,w,1,d,0,0,0,decking);
  return boards?'wood':'cement'
 }
+// Bake fixed lamp footprints once. RGB separates ceiling strips, door lights
+// and the higher canopy fixtures so each fades below its own roof.
+const lightPlan=document.createElement('canvas');
+lightPlan.width=lightPlan.height=512;
+function workLight(x,y,z,w,d,channel){
+ part('lamp',x,y,z,w,.05,d);
+ let c=lightPlan.getContext('2d'),r=[4.3,3.5,5.65][channel];
+ c.save();c.scale(4,4);c.translate(64+x,64+z);
+ c.globalCompositeOperation='lighter';
+ let g=c.createRadialGradient(0,0,0,0,0,r);
+ g.addColorStop(0,['#f00000','#00ef00','#0000fb'][channel]);
+ g.addColorStop(.54,['#760000','#005700','#00008a'][channel]);
+ g.addColorStop(1,'#000000');
+ c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -673,7 +688,7 @@ function building([type,x,z,w,d,m]){
  for(let k of [-1,1]){
  let ax=x+k*2.55;
  part('dark',ax,3.04,z,1.6,.13,.53);
- part('lamp',ax,2.965,z,1.47,.05,.42)
+ workLight(ax,2.965,z,1.47,.42,0)
  }
  if(type==='farm'){box('brick',x+w*.32,4.8,z-2,1,9.6,1);part('dark',x+w*.32,9.65,z-2,1.3,.26,1.3)}
  }
@@ -691,7 +706,12 @@ function building([type,x,z,w,d,m]){
  if(two){for(let k of [-1,1])part('trim',x+k*1.12,H+1,v,.15,2.18,.37);part('trim',x,H+2.1,v,2.4,.17,.38);box('wood',x,H+.25,v-1.3*s,3,.16,2.7);for(let i=0;i<12;i++)box('wood',x+.1,3.44+i*.28,v-s*(6.15-i*.36),1.55,.22,.4)}
  }
  }
- for(let i of [-1,1]){crate(x+i*2.7,z+1,1.3);part('lamp',x,2.93,z+i*d/2,.54,.12,.57)}
+ for(let i of [-1,1]){
+ crate(x+i*2.7,z+1,1.3);
+ let u=z+i*(d/2+.41);
+ part('dark',x,3.09,u,.81,.15,.66);
+ workLight(x,3,u,.72,.56,1)
+ }
 }
 function crate(x,z,a=1.5,y=ground(x,z)){
  box('crate',x,y+a/2,z,a,a,a,true);for(let s of [-1,1]){part('wood',x,y+a/2,z+s*a*.51,a*1.32,.12,.06,0,0,s*pi/4);for(let k of [-1,1]){part('wood',x,y+a/2,z+k*a*.46,a+.07,a,.09);part('wood',x,y+a/2+k*a*.425,z,a+.1,.12,a+.1)}}
@@ -1032,7 +1052,7 @@ function fuelStation(){
  part('dark',44+s*5,4.41,18,.22,.18,12.7);
  for(let dx of [-3.7,3.7]){
  part('dark',44+dx,4.455,18+s*2.7,1.73,.14,.44);
- part('lamp',44+dx,4.37,18+s*2.7,1.56,.05,.33)
+ workLight(44+dx,4.37,18+s*2.7,1.56,.33,2)
  }
  }
  for(let x of [39,49])for(let z of [14,22]){
@@ -1144,6 +1164,18 @@ function makeMap(){
  batch()
 }
 makeMap();lighting();
+const duskLight=new T.CanvasTexture(lightPlan);
+duskLight.flipY=false;
+const lightSpill=`
+ vec3 site=cameraPosition+stormView*mat3(viewMatrix);
+ vec3 pools=texture2D(lampPlan,(site.xz+64.)/128.).rgb;
+ float up=(normal*mat3(viewMatrix)).y;
+ float door=pools.g*smoothstep(-.14,.24,pools.g-.22*site.y);
+ float low=(pools.r+door)*(1.-smoothstep(2.92,3.16,site.y));
+ float high=pools.b*(1.-smoothstep(4.28,4.64,site.y));
+ vec3 spill=low*vec3(1.15,.68,.27)+high*vec3(.93,.78,.5);
+ outgoingLight+=spill*diffuseColor.rgb*(.47+.53*max(0.,up));
+#include <opaque_fragment>`;
 // At level tile seams SwiftShader can rasterize a whole triangle over the
 // foreground when a vertex lies on the eye plane (clip w = 0). Keep those
 // vertices 1 mm behind the eye, still well outside the 35 mm near plane.
@@ -1156,7 +1188,7 @@ gl_Position =`);
 // Use radial distance for storm materials and retain the grass animation hook.
 for(let mat of Object.values(M)){
  let build=mat.onBeforeCompile,key=mat.customProgramCacheKey();
- mat.customProgramCacheKey=()=>key+'-dust';
+ mat.customProgramCacheKey=()=>key+(opt.weather===1?'-lit-dusk':'-dust');
  mat.onBeforeCompile=function(shader,renderer){
  build.call(this,shader,renderer);
  shader.uniforms.stormHaze=atmosphere.dust;
@@ -1167,6 +1199,10 @@ for(let mat of Object.values(M)){
  '#include <fog_vertex>\n stormView=mvPosition.xyz;');
  let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
  '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
+ if(opt.weather===1&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
+ shader.uniforms.lampPlan={value:duskLight};
+ shader.fragmentShader='uniform sampler2D lampPlan;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightSpill)
+ }
  shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
  }
 }
