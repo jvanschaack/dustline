@@ -1127,11 +1127,28 @@ function crate(x,z,a=1.5,y=ground(x,z)){
 const treeCrowns=[];
 function tree(x,z,k=1,pine=false,solid=true){
  if(solid)treeCrowns.push({x,z,r:(pine?1.8:3.5)*k});
- let y=bank(z);part('bark',x,y+2.3*k,z,.5*k,4.6*k,.5*k);if(solid)collider('wood',x,y+2*k,z,.5*k,4*k,.5*k);
+ // Clear the view down from the loft even on the shortest trees. Match
+ // the trunk's full visible height so a high shot hits the wood it crosses.
+ let y=bank(z),height=solid?Math.max(5.25,4.6*k):4.6*k;
+ part('bark',x,y+height/2,z,.5*k,height,.5*k);
+ if(solid)collider('wood',x,y+height/2,z,.5*k,height,.5*k);
+ y+=height-4.6*k;
+ // Only trunks block sight and shots. Limb up the playable trees and
+ // keep the dense perimeter stands behind the wall down to the ground.
  for(let i=0;i<5;i++){
- let t=i*2.4,r=k*(1.25-i*.22),a=3.6-i*.32;
- if(pine)part(i<3?'pine':'olive',x,y+(2.4+i*1.15)*k,z,a*k,4.2*k,a*k,0,t,0,cone);
- else part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+(3.7+i*.63)*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,r,t,.2,ball)}
+ let t=i*2.4;
+ if(pine){
+ // Overlap the tip of the trunk and keep five tiers.
+ let a=(3.6-i*.32)*k,h=(solid?2.8:4.2)*k;
+ let center=solid?5.4+i*.75:2.4+i*1.15;
+ part(i<3?'pine':'olive',x,y+center*k,z,a,h,a,0,t,0,cone)
+ }else{
+ // Lean the lower lobe inward so it meets the stem on short trees too.
+ if(solid)t-=pi/2;
+ let r=k*(1.25-i*.22),center=solid?6.2+i*.34:3.7+i*.63;
+ part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+center*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,solid?-.5*r:r,t,.2,ball)
+ }
+ }
 }
 // Bake the pickups once per paint color.
 const fieldGear=M.fleet=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
@@ -1877,7 +1894,13 @@ function makeMap(){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
  for(let k=-7;k<=7;k++)part('dirt',k*8,-1.36,s*8,8,.3,4.67,-s*Math.atan(.6));
  box('cement',0,2,s*60,122,6,1);box('cement',s*60,1,0,1,9,120);
- for(let j=-58;j<60;j+=4){tree(j,s*(61+rng()*5),1+rng(),rng()<.5,false);tree(s*(61+rng()*6),j,1+rng(),rng()<.5,false);part('rock',s*61,1,j,7,8+rng()*4,8,rng(),rng(),0,ball)}
+ // Keep the low boughs and boulders behind the wall. Neither stops shots.
+ for(let j=-58;j<60;j+=4){
+ tree(j,s*(64+rng()*5),1+rng(),rng()<.5,false);
+ tree(s*(64+rng()*6),j,1+rng(),rng()<.5,false);
+ let height=8+rng()*4;
+ part('rock',s*(59.6+height/2),1,j,7,height,8,rng(),rng(),0,ball)
+ }
  }
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
  for(let x of bridges){

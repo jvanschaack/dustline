@@ -1157,6 +1157,14 @@ The same shapes now connect a class preview, a visible throw and a grenade in fl
 
 ## 157 · Keep the sight clear in small windows
 
-On `codex/small-field`, the live HUD moves the score beside the radar below 600 pixels wide. In very short windows the weapon, grenades and health share a row. When space runs out, a grenade warning takes priority over a streak label, compass or elimination.
+In [#165](https://github.com/jvanschaack/dustline/pull/165), the live HUD moves the score beside the radar below 600 pixels wide. In very short windows the weapon, grenades and health share a row. When space runs out, a grenade warning takes priority over a streak label, compass or elimination.
 
 Independent review found a reload hiding the Relay marker above a pouch, rear grenades covering the reload and Hardcore notices across the score. Moved those elements apart and added overlapping-event cases. Verified all four modes at eight sizes including 320 × 300 and 390 × 844. Passed 27 Node checks and 28 Chromium suites. [Before](docs/small-field/before.jpg) · [After](docs/small-field/after.jpg) · [Stacked timers](docs/small-field/stack.jpg) · [Rear grenade](docs/small-field/rear.jpg) · [Hardcore](docs/small-field/hardcore.jpg) · [Tall](docs/small-field/tall.jpg)
+
+## 158 · Clear the lanes under the trees
+
+On `codex/low-branches`, an enemy behind the depot pine was completely hidden from the player even though both soldiers had a clear shot. Raised and reshaped all 26 playable crowns and moved decorative rocks and trees behind the perimeter wall. Ground footprints, five foliage batches, 130 crown pieces and supply exclusion radii stay the same.
+
+Tested transformed triangles against sightlines the simulation considered clear. Foliage crossed 441 of 1,011 standing lines and 727 of 1,005 with one endpoint raised 1.2 m before the change. Both dropped to zero. From upper-floor edges to outdoor targets, 800 of 5,399 were obstructed. Eight still crossed a short tree after the first pass. Giving short trunks more height and matching the wood collider to the full visible trunk removed the last overlaps in that sample. Four lines now hit actual wood. None of the 5,395 clear lines crossed foliage. This is sampled coverage.
+
+Passed 27 Node checks and 22 Chromium suites. [Pine before](docs/low-branches/before.jpg) · [After](docs/low-branches/after.jpg) · [Staged sidestep during the first pass](docs/low-branches/compare.webm) · [Wall before](docs/low-branches/rock.jpg) · [After](docs/low-branches/edge.jpg) · [Loft before](docs/low-branches/barn.jpg) · [After](docs/low-branches/loft.jpg)
