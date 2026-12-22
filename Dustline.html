@@ -1394,7 +1394,21 @@ for(let s of stairs){
 }
 function closest(p,walkable=grid){
  let n=node(p.x,p.z);
- if(p.y<-.4&&lowerNode[n]&&walkable!==upstairs)return lowerNode[n];
+ if(p.y<-.4&&walkable!==upstairs&&Math.abs(p.z)<5&&bridges.some(x=>Math.abs(x-p.x)<5)){
+ if(lowerNode[n])return lowerNode[n];
+ // A crate can block the rounded creek cell while leaving the road
+ // directly above it open. Search for a nearby approach on this level.
+ let best,range=Infinity;
+ for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+ let cell=n+i+j*N,slot=lowerNode[cell]||cell;
+ if(slot===cell&&!walkable[cell])continue;
+ let q=pos(slot);if(slot===cell)q.y=ground(q.x,q.z);
+ let d=dist(q,p);
+ if(q.y>=-.4||d>=range||!inReach({p:q,h:C.height[0]},p))continue;
+ best=slot;range=d
+ }
+ if(best!=null)return best
+ }
  if(walkable[n])return n;
  for(let r=1;r<=12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
  let a=n+i+j*N;if(walkable[a])return a

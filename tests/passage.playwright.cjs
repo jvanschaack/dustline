@@ -89,7 +89,22 @@ async function run(){
           if(task==='case')recoveries++;else rescues++
         }
       }
-      return {walks,paths,recoveries,rescues}
+      let corners=0;
+      // Nearest whole metre is inside a crate. Replanning must keep the
+      // carrier in the creek rather than sending it to the road overhead.
+      for(const [x,z] of [[-36.4,1.6],[-36.4,2.7],[-36.4,3.7],[-36.2,1.6],[-36.2,2.7],[-36.2,3.7],[-35.5,1.6]]){
+        for(const startX of [-45,-33]){
+          setup(1);
+          const ally=units[1],drop=V(x,-2.4,z);
+          check(clear(x,-2.4,z,1.8),'corner blocked '+[x,z]);
+          me.p.set(-39,0,0);ally.p.set(startX,-2.4,0);ally.checkpoint=true;
+          emp.p=caseLanding(drop);check(emp.p.equals(drop),'moved corner drop');
+          for(let i=0;i<600&&!emp.carrier;i++){now+=dt;pathBudget=1;bot(ally)}
+          check(emp.carrier===ally,'corner pickup '+[x,z,startX,ally.p.toArray()]);
+          corners++
+        }
+      }
+      return {walks,paths,recoveries,rescues,corners}
     });
     assert.deepEqual(errors,[]);
     console.log('Bridge deck separation, headroom, underpass routes, rally and Cyber passed',stats);

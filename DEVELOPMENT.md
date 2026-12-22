@@ -678,7 +678,7 @@ Across 96 seeded Cyber rounds, overlaps fell from 25 of 259 revives to 1 of 299.
 
 On `codex/creek-passage`, both visible openings blocked movement. Walkers now use the true bank and stand on the deck only within step height. The slopes behind the abutments are closed to prevent trapped objectives. Both teams can route through striped entrances under either bridge. A 12 m crossing previously sent bots 30.8 m around the bank. Local rallies, dropped cases and revives stay on the chosen floor. Map orders on the bridge still target the road.
 
-Passed 27 Node and 17 browser tests, including 36 traversals, 246 path endpoints, four EMP pickups and four rescues. Review found a prone jump could contest Relay from below. Bridge scoring now requires deck height and repeated jumps at 30, 45, 60 and 144 Hz earned zero time. [Matched run before and after](docs/passage/compare.webm) · [Old entrance](docs/passage/before.jpg) · [New entrance](docs/passage/entry.jpg) · [Relay](docs/passage/relay.jpg) · [Cyber](docs/passage/emp.jpg)
+Passed 27 Node and 17 browser tests, including 36 traversals, 246 path endpoints, four EMP pickups and four rescues. Review found a prone jump could contest Relay from below. Bridge scoring now requires deck height and repeated jumps at 30, 45, 60 and 144 Hz earned zero time. A crate beside the west entrance also made the nearest grid point fall on the deck. A lower approach now keeps the case reachable. Rechecked 12 browser tests, recovered all 14 difficult drops and 387 of 387 additional seeded placements. [Matched run before and after](docs/passage/compare.webm) · [Old entrance](docs/passage/before.jpg) · [New entrance](docs/passage/entry.jpg) · [Relay](docs/passage/relay.jpg) · [Cyber](docs/passage/emp.jpg)
 
 ### Design review
 
