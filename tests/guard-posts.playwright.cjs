@@ -20,9 +20,10 @@ async function run(){
       // Simulate the maximum attacking squad without a defender interrupting the hold.
       for(const hz of [30,60,120])for(const team of [0,1])for(const rnd of [1,3])for(const formation of [0,1,2]){
         window.reseed();
-        Object.assign(opt,{mode:1,hc:true,allies:team?5:9,enemies:team?9:1,diff:1});
+        Object.assign(opt,{mode:1,hc:true,allies:options.allies.at(-1),enemies:options.enemies.at(-1),diff:1});
         start();round=rnd;phase='live';now=50;ends=350;paused=false;dt=1/hz;
         const s=side(team),guards=units.filter(a=>a.team===team&&a!==me);
+        check(guards.length===(team?10:9),'maximum roster missing guards');
         Object.assign(emp,{planted:true,team,end:now+35,p:V(0,0,-s*42)});
         for(const a of units){a.nextThink=999;a.p.set(20+a.id,0,10);a.yaw=s===1?0:pi}
         // Line at the site, tight cluster around the planter, and a wave approaching from the creek.
@@ -32,7 +33,7 @@ async function run(){
           a.p.set(x,0,-s*z);
         }
         const posts=guards.map(a=>orders(a));
-        check(new Set(posts.map(p=>node(p.x,p.z))).size===9,'guards sharing a post');
+        check(new Set(posts.map(p=>node(p.x,p.z))).size===guards.length,'guards sharing a post');
         for(const p of posts){
           check(grid[node(p.x,p.z)]&&route(emp.p,p).length,'unreachable post');
           check(visible(p.clone().add(V(0,1.62,0)),emp.p.clone().add(V(0,1.4,0))),'blind post');
@@ -46,8 +47,12 @@ async function run(){
         }
         for(const a of guards){
           check(a.p.distanceTo(orders(a))<.75,'guard failed to arrive');
+          check(guards.every(b=>a===b||orders(a).distanceTo(orders(b))>.6),'duplicate fallback post');
           check(Math.abs(wrap(a.yaw-angle(a.p,emp.p)))<.1,'guard facing away from device');
         }
+        const [first,second]=guards,assigned=orders(first);
+        first.p.copy(orders(second));first.stuck=.35;
+        check(orders(first)===assigned,'blocked guard claimed a teammate’s post');
       }
 
       // A blocked guard can settle nearby. A successful defuse and replant must replace those orders.
@@ -69,7 +74,7 @@ async function run(){
       check(emp.planted&&orders(blue).distanceTo(emp.p)<11&&orders(red)===emp.p,'stale posts after replant');
     });
     assert.deepEqual(errors,[]);
-    console.log('Cyber guard posts, 36 squad arrivals at 30/60/120 Hz, occupied approaches and replant passed');
+    console.log('Cyber 10v10 guard posts, 36 squad arrivals at 30/60/120 Hz, occupied approaches and replant passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
