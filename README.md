@@ -124,7 +124,7 @@ If you spot someone behind a teammate, aim down sights and press **B** or click 
 
 The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.
 
-**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route.
+**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg).
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 

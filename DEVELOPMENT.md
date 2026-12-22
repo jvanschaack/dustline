@@ -812,6 +812,12 @@ In a fixed 20-player view at 960 × 540 without shadows, the rain pass cost one 
 
 ## 108 · Read the last part of a scoped shot
 
-On `codex/settle`, four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
+In [#115](https://github.com/jvanschaack/dustline/pull/115), four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
 
 In 10,000 simulated Lodestar attempts per condition at 50 m, a shot immediately after the first scoped frame at 144 Hz hit a centered head 44.49% of the time. Waiting until 380 ms hit 100%. At 30 Hz that first response already landed after 380 ms. The cue explains the timing difference. The fully raised view matched the previous capture. Passed 27 Node tests and 12 Chromium suites, including 20–240 Hz and 2,160 sight projections. [Before](docs/settle/before.jpg) · [Settling](docs/settle/after.jpg) · [640 × 360](docs/settle/small.jpg)
+
+## 109 · Let a squad take cover below the bridge
+
+On `codex/creek-cover`, Deathmatch bots can sprint behind a support when wounded or reloading. Previously their cover search used the road height even when standing on gravel underneath. The search now checks the creek bed below road level. It still rejects a dash off the deck.
+
+In 100 staged reload trials per bridge, sight breaks rose from 0 to 96 on each. Checked 88 deck dashes. In ten paired, unrendered 45 Hz matches with 6–10 per side, mixed difficulties and one idle human slot, every match reached 75 kills. The change produced five new center-bridge escapes across three matches. All five bots reached the destination and four broke sight within 1.3 seconds. No natural west underpass visits in this sample. Mean match length moved from 213 to 211 seconds. The sample cannot establish team balance. Passed 27 Node checks and 14 Chromium suites. [Exposed](docs/creek-cover/before.jpg) · [Behind the support](docs/creek-cover/after.jpg)
