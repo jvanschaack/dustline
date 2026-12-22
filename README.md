@@ -259,7 +259,9 @@ Hit gold for **100 points** or the red center for **150**. Each hit lights the n
 
 After the first shot, the clock panel shows the [active plate’s distance](docs/practice/range.jpg). The report groups shots by the distance to the gold plate. Hitting a different plate counts as a miss. Check **Next run** for a practice tip based on your shots.
 
-![Swing drill report showing five misses from 20–24 metres and a tip to track the gold plate through its swing](docs/practice/swing.jpg)
+**Check your aim.** On the report, choose **All ranges** to cycle through the [distances you fired at](docs/shot-group/filter.jpg). The diagram centers the gold plate at the moment you fired. White dots show aim on the plate, amber dots show aim outside it, and arrows point toward shots beyond the diagram. A shot facing away has no mark. The plot shows your aim before weapon spread, so the hit total can differ. Each shotgun shell adds just one mark.
+
+![Swing drill with 20 hits from 25 shots, four misses to the right and the target diagram beside the range scores](docs/shot-group/after.jpg)
 
 To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 
