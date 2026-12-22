@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve Cyber Attack spectator controls and revive feedback.
-2. Evaluate reload timing, movement feedback and keyboard response.
+1. Fix early reload inputs and keep grenade fuse warnings visible.
+2. Investigate squads clustering around one casualty instead of covering a rescue.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -162,6 +162,12 @@ The bridge and upper floors now provide more readable crossfire. New art still f
 
 ## 21 · Sprint recovery and slides
 
-On `codex/sprint-input`, pulling the trigger during a sprint raises the weapon and preserves a quick tap until recovery. The weapon stays up for recoil. Sliding requires forward movement and follows actual momentum. Z queues a prone exit, shown on the HUD. Low ceilings block standing. Releasing controls on pause clears the tactical sprint double tap.
+In [PR #25](https://github.com/jvanschaack/dustline/pull/25), pulling the trigger during a sprint raises the weapon and preserves a quick tap until recovery. The weapon stays up for recoil. Sliding requires forward movement and follows actual momentum. Z queues a prone exit, shown on the HUD. Low ceilings block standing. Releasing controls on pause clears the tactical sprint double tap.
 
 Before the fix, W and S together allowed a stationary slide of 5.6 m. Pistol taps disappeared at 45, 60, 120 and 240 Hz. Review also reproduced stray shots after warmup and revival. All 25 Node tests and fourteen Chromium suites passed, including cancellation and low cover. [Slide HUD](docs/sprint/slide.jpg) · [Scripted bridge run](docs/sprint/bridge.webm) at 15 simulated frames per second.
+
+## 22 · Spectating and rescue
+
+On `codex/spectate-rescue`, arrows switch between living allies. A rescue in progress gets initial camera priority and a named progress bar that clears on interruption. Ally markers show bleed time and a smaller feed keeps the score visible at 640×400. A valid hold stays on the original casualty when another squadmate falls. New holds need four seconds left to succeed.
+
+All 25 Node checks and fifteen browser suites passed. Independent simulation sampled 1,729 spectator frames. New checks cover interrupted holds, death of the watched ally, last-second rescue, solo play and overlapping EMP and rescue captions. Squadmates can still duplicate a rescue effort, with one reward. [Before](docs/rescue/before1080.jpg) · [After](docs/rescue/after1080.jpg) · [Compact](docs/rescue/after640.jpg) · [Teammate view](docs/rescue/live640.jpg).
