@@ -30,7 +30,8 @@ If **Save repaired** appears, Dustline kept the valid settings and reset damaged
 | Shift / double-tap Shift | Sprint / tactical sprint |
 | Shift while scoped | Steady aim |
 | Space | Jump or mantle |
-| C / Z | Crouch or slide while sprinting / go prone |
+| C or left Ctrl | Crouch or slide while sprinting forward |
+| Z | Go prone, including at the end of a slide |
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Swap weapons |
 | G / Q | Lethal / tactical grenade |
@@ -41,6 +42,8 @@ If **Save repaired** appears, Dustline kept the valid settings and reset damaged
 | Arrow keys | Aim when mouse capture is unavailable |
 | Tab / Esc | Scoreboard / pause |
 | Space during a killcam | Skip to spectating without changing respawn or bleed-out time |
+
+**Sprinting** ends when you fire. A quick tap fires once as soon as the weapon comes back up. During a slide, press **Z** to finish prone or press it again to cancel.
 
 **Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
 

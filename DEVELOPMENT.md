@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Test sprint, slide, crouch and prone transitions in confined spaces.
+1. Improve Cyber Attack spectator controls and revive feedback.
 2. Evaluate reload timing, movement feedback and keyboard response.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -152,10 +152,16 @@ In [PR #23](https://github.com/jvanschaack/dustline/pull/23), new silhouettes us
 
 ## 20 · Killcam playback
 
-On `codex/killcam-playback`, the replay captures the fatal shot between regular samples, interpolates movement and reconstructs historical recoil, stride, grounding and glint. Space skips to spectating while redeploy and bleed-out timers keep running. Indirect kills show the cause without an unrelated shooter view. Flash effects no longer cover the skip prompt. The replay covers player poses and shooter traces. It does not rewind the environment or record explosives.
+In [PR #24](https://github.com/jvanschaack/dustline/pull/24), the replay captures the fatal shot between regular samples, interpolates movement and reconstructs historical recoil, stride, grounding and glint. Space skips to spectating while redeploy and bleed-out timers keep running. Indirect kills show the cause without an unrelated shooter view. Flash effects no longer cover the skip prompt. The replay covers player poses and shooter traces. It does not rewind the environment or record explosives.
 
 All 25 Node tests and thirteen Chromium suites passed. Checks include a yaw crossing ±π, lethal pellet, one recorded shot cue, skip, revive, exact respawn timing and a sniper switching to the pistol. [Before](docs/replay/before.jpg) · [After](docs/replay/impact.jpg) · [Staged three-second replay](docs/replay/killcam.webm). The scene uses scripted unit positions and a real simulated hit on a one-health player.
 
 ### Design review after twenty cycles
 
 The bridge and upper floors now provide more readable crossfire. New art still fits the procedural game and avoids extra dependencies. Current priorities shift back to inputs and movement. Keep player timing changes separate from difficulty tuning. The only open issue is [#19](https://github.com/jvanschaack/dustline/issues/19) for human evaluation of depot pressure. No owner decision is blocking work. Resume from synchronized main after merging the replay branch.
+
+## 21 · Sprint recovery and slides
+
+On `codex/sprint-input`, pulling the trigger during a sprint raises the weapon and preserves a quick tap until recovery. The weapon stays up for recoil. Sliding requires forward movement and follows actual momentum. Z queues a prone exit, shown on the HUD. Low ceilings block standing. Releasing controls on pause clears the tactical sprint double tap.
+
+Before the fix, W and S together allowed a stationary slide of 5.6 m. Pistol taps disappeared at 45, 60, 120 and 240 Hz. Review also reproduced stray shots after warmup and revival. All 25 Node tests and fourteen Chromium suites passed, including cancellation and low cover. [Slide HUD](docs/sprint/slide.jpg) · [Scripted bridge run](docs/sprint/bridge.webm) at 15 simulated frames per second.
