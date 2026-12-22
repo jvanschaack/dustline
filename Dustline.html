@@ -965,16 +965,50 @@ function millFloor(x,z){
  part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
  }
 }
-// Each wall segment used to stretch its own tile across the gaps between
-// openings. All brick boxes are axis aligned. Carry the bond around a jamb
-// and through adjoining segments at 24 courses per floor.
-M.brick.onBeforeCompile=shader=>{
+// Axis-aligned brickwork and clapboards share a 2.2 m tile. Keep courses
+// level across all wall segments, including the slivers in the gables.
+M.brick.onBeforeCompile=M.white.onBeforeCompile=shader=>{
  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
  #if defined(USE_MAP) && defined(USE_INSTANCING)
-   vec3 brick=(instanceMatrix*vec4(position,1.)).xyz;
-   vMapUv=(abs(normal.y)>.5?brick.xz:abs(normal.x)>.5?brick.zy:brick.xy)/2.2;
+   vec3 wall=(instanceMatrix*vec4(position,1.)).xyz;
+   vMapUv=(abs(normal.y)>.5?wall.xz:abs(normal.x)>.5?wall.zy:wall.xy)/2.2;
  #endif`)
 };
+function farmhousePaint(){
+ // Turn the original wood grain across the wall and wash it with lime.
+ // The dark lip of each overlapping board catches the midday shadow.
+ const wood=M.white.map.image,paint=wood.getContext('2d');
+ paint.save();paint.translate(256,0);paint.rotate(pi/2);paint.drawImage(wood,0,0);paint.restore();
+ for(let y=0;y<256;y+=32){
+ let wash=paint.createLinearGradient(0,y,0,y+32);
+ wash.addColorStop(0,'#443424c9');wash.addColorStop(.07,'#69584285');
+ wash.addColorStop(.11,'#c8baa581');wash.addColorStop(.94,'#fff9e6b0');wash.addColorStop(1,'#ffffecdf');
+ paint.fillStyle=wash;paint.fillRect(0,y,256,32)
+ }
+ // One painted shutter face, with recessed louvers and a raised lower panel.
+ const panel=document.createElement('canvas'),g=panel.getContext('2d');
+ panel.width=128;panel.height=192;
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ rect(0,0,128,192,'#162e28');
+ rect(2,1,124,187,'#8caa8a');
+ rect(4,4,121,182,'#37604d');
+ rect(15,16,98,89,'#152c24');
+ for(let y=20;y<104;y+=9){
+ rect(17,y,94,7,'#426e58');
+ rect(17,y+5,94,2,'#62846a')
+ }
+ rect(15,119,98,54,'#192e27');rect(18,123,95,51,'#6b906e');
+ rect(21,126,87,43,'#284d3d');rect(26,131,77,34,'#406d52');
+ let n=175;
+ const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<1200;i++)rect(next()*128,next()*192,1,next()*7,i%2?'#e0d4a724':'#120e0c32');
+ for(let x of [8,117])for(let y of [10,109,179]){
+ rect(x,y,4,4,'#192824');rect(x,y,3,1,'#9f946c')
+ }
+ const map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ M.shutter=new T.MeshStandardMaterial({map,roughness:.88})
+}
+farmhousePaint();
 function millFront(x,z,w,d){
  // Painted metal with brass rivets, wheat ears and a chipped porcelain edge.
  const panel=document.createElement('canvas'),g=panel.getContext('2d');
@@ -1049,6 +1083,11 @@ function building([type,x,z,w,d,m]){
  for(let v of [a,b])segment(v-.065,v+.065,base+sill,top-sill,'trim',false,.38);
  for(let v of [sill,top])if(v)segment(a-.15,b+.15,base+v-.07,.14,'trim',false,.4);
  if(!door){
+ if(type==='farm')for(let k of [-1,1]){
+ // Folded back onto the siding, clear of trim and breakable glass.
+ let u=mid+k*(wide+.57),v=offset+s*.164;
+ part('shutter',x+(side?v:u),base+(sill+top)/2,z+(side?u:v),.98,1,top-sill-.14,pi/2,0,side?-s*pi/2:s>0?0:pi,decking)
+ }
  segment(a,mid,base+sill,top-sill,'glass',false,.035);segment(mid,b,base+sill,top-sill,'glass',false,.035);
  segment(mid-.035,mid+.035,base+sill,top-sill,'dark',false,.08)
  }
