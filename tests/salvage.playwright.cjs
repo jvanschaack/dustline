@@ -84,7 +84,48 @@ async function run(){
         }
         check(blue.taken===1,'missed deck radio '+[x,sign,blue.p.toArray()]);
       }
+      // These three recoveries stalled at the nearest grid cell for
+      // 16 seconds. It was across the wall or underneath the bridge.
+      for(let [x,y,z,rx,rz] of [[-2.57,-2.4,4.34,-2.56,5.125],[6.07,0,31.55,6.56,32.46],[-12.47,0,-21.04,-11.54,-21.43]]){
+        [blue,spare,red,enemy]=setup();
+        blue.p.set(x,y,z);dropAmmo(red,0);units=[blue];
+        const point=pouches[0].p.set(rx,0,rz);
+        check(!inReach(blue,point),'unblocked pickup fixture');
+        for(let i=0;i<360&&!blue.taken;i++){now+=dt;pathBudget=1;salvageOrders();bot(blue);collectAmmo()}
+        check(blue.taken===1&&inReach(blue,point),'wrong side of cover '+[x,z]);
+      }
+      // Floor labels must match the actual walk to a radio.
       [blue,spare,red,enemy]=setup();
+      red.p.set(-13,3.3,-30);red.yaw=0;kill(red,me);
+      const upstairs=pouches[0].p;
+      me.p.copy(upstairs).setY(0);
+      let lines=[],draw=ctx.fillText;
+      ctx.fillText=function(...args){lines.push(args[0]);return draw.apply(this,args)};
+      loop(last);
+      check(lines.includes('TAKE ABOVE  3m'),'upstairs distance '+lines.filter(s=>String(s).includes('TAKE')));
+      me.p.y=3.3;upstairs.y=0;lines=[];loop(last);
+      ctx.fillText=draw;
+      check(lines.includes('TAKE BELOW  3m'),'downstairs distance');
+      // Only live streaks survive the change of ends. Clear old actions,
+      // cover damage, drops and support, freeze play and preserve time.
+      [blue,spare,red,enemy]=setup();
+      const weapon=me.kit,award=weapon.s[0],deadline=ends;
+      me.awards.push(award);me.streak=3;me.saved=2;me.taken=4;
+      now=121;blue.awards.push(0);kill(blue,red);
+      score=[9,11];red.p.copy(pouches[0].p);collectAmmo();
+      check(score[1]===12,'opening score');
+      keys.KeyM=tab=mouse[0]=true;uav[1]=now+20;dropAmmo(blue,1);
+      roundLogic();loop(last);
+      check(phase==='warm'&&round===2&&score.join()==='9,12'&&side(0)===-1&&openingSide===1,'side switch');
+      check(units.every(a=>!a.dead&&a.p.z*side(a.team)>50)&&!tab&&!keys.KeyM&&!mouse[0]&&!uav[1]&&!pouches.length,'dirty half');
+      check(me.kit===weapon&&me.streak===3&&me.awards[0]===award&&me.saved===2&&me.taken===4&&!blue.awards.length,'rewards');
+      const old=me.p.clone();
+      keys.KeyW=true;tick();check(me.p.equals(old),'moved at halftime');
+      now=ends;roundLogic();
+      check(phase==='live'&&Math.abs(ends-deadline-C.ready)<1e-6,'clock spent at halftime');
+      now+=1;roundLogic();check(round===2,'second switch');
+      resetKeys();start(false,-1);now=ends-C.time/2;me.dead=now;roundLogic();
+      check(round===2&&side(0)===1&&openingSide===-1&&!me.dead,'timed change while dead');
       // Fill both team batches. The killcam must hide drops from the live world.
       [blue,spare,red,enemy]=setup();
       for(let i=0;i<30;i++){red.p.set(0,0,7+i*.1);dropAmmo(red,i%2);now+=.01}

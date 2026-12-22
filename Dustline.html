@@ -446,7 +446,8 @@ att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[[
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
 let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
-const relayLimit=90,salvageLimit=25;
+const relayLimit=90,salvageLimit=25,salvageSwitch=12;
+let salvageRemaining=0;
 opt.runBest=opt.salvageBest=0;
 const oldBestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
 const runBestKeys=[...oldBestKeys,'runBest'],bestKeys=[...runBestKeys,'salvageBest'];
@@ -2283,16 +2284,16 @@ function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
 // Which end Blue defended at the start of this match. A fresh lobby always starts south.
 let openingSide=1;
-const side=t=>openingSide*(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
-function issueKit(a){
- a.kit=kit(a);
+const side=t=>openingSide*(t? -1:1)*((opt.mode===1&&Math.floor((round-1)/2)%2)||(opt.mode===3&&round===2)?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+function issueKit(a,loadout=kit(a)){
+ a.kit=loadout;
  let w=a.weapon=a.kit.w;
  a.ammo={[w]:mag(a,w),5:12};
  a.reserve={[w]:reserveCap(a,w),5:reserveCap(a,5)};
  a.lethal=1+(a.kit.p===2);a.tactical=1
 }
-function spawn(a){
- issueKit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
+function spawn(a,loadout){
+ issueKit(a,loadout);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  // A pressured lane can outweigh any fixed spacing penalty. On redeploy,
  // prefer an empty, sheltered spot and try the other end of each wall if needed.
  let returning=a.deaths>0&&opt.mode!==1,bestRank=-1,exit=1;
@@ -3813,7 +3814,7 @@ function dropAmmo(b,team){
  if(opt.mode===3)for(let a of units)if(a.radio===f){
  a.radio=null;a.path=[];a.nextPath=0
  }
- f.team=team;f.until=now+pouchLife;f.o.visible=opt.mode===3||team===me.team;f.o.rotation.y=b.yaw;
+ f.approach=null;f.team=team;f.until=now+pouchLife;f.o.visible=opt.mode===3||team===me.team;f.o.rotation.y=b.yaw;
  // Place beside the body, or at the feet if against a wall or ledge.
  let p=f.p.copy(b.p);
  if(opt.mode===3){
@@ -3857,7 +3858,7 @@ function collectAmmo(){
  if(now>=f.until){f.until=0;f.o.visible=false;continue}
  if(opt.mode===3){
  recoverRadio(f);
- if(Math.max(...score)>=salvageLimit)break;
+ if(Math.max(...score)>=(round===1?salvageSwitch:salvageLimit))break;
  continue
  }
  for(let a of units){
@@ -4729,6 +4730,10 @@ function relayLogic(){
 }
 const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
+ // Switch banks once in Salvage. Keep living players' kits and unspent
+ // rewards together, so the same keys still activate the same support.
+ let switching=!drill&&opt.mode===3&&round===1;
+ if(switching){salvageRemaining=ends-now;resetKeys()}
  stopCombatAudio();
  restorePanes();
  pouches.length=0;nextSearch=0;
@@ -4736,6 +4741,8 @@ function newRound(){
  rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?(round===1?C.warm:C.ready):C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
+ if(switching){phase='warm';ends=now+C.ready}
+ let carry=switching?units.map(a=>a.dead?null:{kit:a.kit,streak:a.streak,awards:a.awards,bonus:a.bonus}):[];
  for(let a of units)a.dead=now;
  if(drill){
  phase='live';soldier(me);spawn(me);setupDrill();return
@@ -4754,7 +4761,10 @@ function newRound(){
  emp.opening=roundStats.map(k=>me[k]);
  dynamic.add(o,emp.light);updateCase()
  }
- units.forEach(a=>{soldier(a);spawn(a)});watch=me
+ units.forEach((a,i)=>{
+ soldier(a);spawn(a,carry[i]?.kit);
+ if(carry[i])Object.assign(a,carry[i])
+ });watch=me
 }
 function start(practice=false,opening=1,testSlot){
  openingSide=practice?1:opening;
@@ -4788,11 +4798,20 @@ function result(t,reason){
 }
 function standing(team){return units.some(a=>a.team===team&&!a.dead)}
 function roundLogic(){
- if(phase==='warm'&&now>=ends){phase='live';ends=now+C.round;announce('Secure the EMP')}
+ if(phase==='warm'&&now>=ends){
+ phase='live';
+ if(opt.mode===3){ends+=salvageRemaining;announce('Second half · First to '+salvageLimit)}
+ else{ends=now+C.round;announce('Secure the EMP')}
+ }
  if(phase==='result'&&now>=ends){if(Math.max(...score)>=C.wins)finish();else newRound();return}
  if(phase!=='live')return;
  if(opt.mode===2){relayLogic();return}
- if(!opt.mode||opt.mode===3){if(Math.max(...score)>=(opt.mode===3?salvageLimit:C.limit)||now>=ends)finish();return}
+ if(!opt.mode||opt.mode===3){
+ let lead=Math.max(...score);
+ if(lead>=(opt.mode===3?salvageLimit:C.limit)||now>=ends)finish();
+ else if(opt.mode===3&&round===1&&(lead>=salvageSwitch||ends-now<=C.time/2))newRound();
+ return
+ }
  if(emp.planted){
  let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.ping=now;emp.beep=now+clamp(left/22,.17,.92)}
  if(left<=0){
@@ -5039,6 +5058,23 @@ function patrol(a){
 // Send at most one free runner per team to a radio. The rest continue
 // patrolling and can still pick up a radio they pass in combat.
 let nextSearch=0;
+// Rounding a drop against a wall can send a runner to the opposite
+// room or the creek below. Route to a cell that can actually collect it.
+function radioApproach(p){
+ if(onSteps(p))return p;
+ let high=upperFloor(p),surface=high?upstairs:grid;
+ if(surface[node(p.x,p.z)])return p;
+ let best=p,range=1.45**2;
+ for(let x=Math.ceil(p.x-1.45);x<=p.x+1.45;x++)
+ for(let z=Math.ceil(p.z-1.45);z<=p.z+1.45;z++){
+ let n=node(x,z),lower=p.y<-.4&&lowerNode[n];
+ if(!lower&&!surface[n])continue;
+ let q=lower?pos(lower):V(x,high?3.3:ground(x,z),z);
+ let d=p.distanceToSquared(q);
+ if(d<range&&inReach({p:q,h:C.height[0]},p)){best=q;range=d}
+ }
+ return best
+}
 function salvageOrders(){
  if(now<nextSearch)return;
  nextSearch=now+.4;
@@ -5082,7 +5118,10 @@ function orders(a){
  }
  if(rally?.goals.has(a))return rally.goals.get(a);
  if(a.post)return a.post.point;
- if(opt.mode===3&&a.radio?.until>now)return a.radio.p;
+ if(opt.mode===3&&a.radio?.until>now){
+ a.radio.approach??=radioApproach(a.radio.p);
+ return a.radio.approach
+ }
  if(relay)return relay.scouts.includes(a)?relay.next:relay.spots[a.id%relay.spots.length];
  // A detour to the stairs can briefly take a bot outside discovery range.
  if(a.supplyGoal?.taken||now>=a.supplyUntil)a.supplyGoal=null;
@@ -5953,7 +5992,7 @@ function briefing(){
  'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
  'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
  'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.',
- 'Run over red radios to score. Recover blue radios to deny the other team. Drops last up to 30s. First to '+salvageLimit+' wins.'
+ 'Run over red radios to score. Save blue to deny points. Switch ends at '+salvageSwitch+' or five minutes. First to '+salvageLimit+' wins.'
  ][opt.mode];
  let keys=[['W A S D','Move'],['Mouse','Look'],['Left click','Fire'],['Right click','Aim'],['R','Reload'],['Hold M','Field map'],['P','Lock mouse'],['Home','Level view']];
  let rules=(opt.allies+1)+' vs '+opt.enemies+' &nbsp; / &nbsp; '+(opt.hc?'Hardcore · '+C.hc+' HP · Friendly fire':opt.mode===1?'Revives · No respawns':C.respawn+' second respawn');
@@ -6311,9 +6350,10 @@ function matchTip(){
  'Carry the case to the enemy site and hold F to arm it.':'Hold F near the dropped EMP to pick it up.');
  return tip(done+' / '+total+' '+name.toLowerCase()+(total===1?'':'s')+' completed',done<total?retry:success)
  }
- if(opt.mode===3)return tip(me.taken+' taken · '+me.saved+' saved',me.taken?
+ if(opt.mode===3)return tip(me.taken+' taken · '+me.saved+' saved',!me.taken?
+ 'Cross a red radio to score. Kills alone don’t earn team points.':me.saved<me.taken?
  'Watch the map for blue radios. Recover them before the enemy gets there.':
- 'Cross a red radio to score. Kills alone don’t earn team points.');
+ 'Cover a teammate on the way to a red radio. Only one of you needs to cross it.');
  const {zones,reached,contested}=stats;
  if(!zones)return '';
  if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
@@ -6635,6 +6675,10 @@ function relayHud(x,y){
  if(!me.dead&&!inside)marker(r.p.clone().add(V(0,2,0)),objectiveLevel(r.p,r.owner===0?'DEFEND':'TAKE'),c,true)
 }
 function objectiveLevel(p,name){
+ if(dist(me.p,p)<12){
+ if(p.y-me.p.y>2&&(upperFloor(p)||onSteps(p)))return name+' ABOVE';
+ if(me.p.y-p.y>2&&(upperFloor(me.p)||onSteps(me.p)))return name+' BELOW'
+ }
  if(Math.abs(p.z)<4.72&&bridges.some(x=>Math.abs(x-p.x)<3.6)){
  if(p.y<-.4&&me.p.y>=-.4)return name+' BELOW';
  if(p.y>=0&&me.p.y<-.4&&dist(me.p,p)<12)return relay?'ZONE ABOVE':name+' ABOVE'
@@ -6655,17 +6699,19 @@ function empMarker(){
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
-function marker(p,text,c,objective=false,progress=null){
+function marker(p,text,c,objective=false,progress=null,range=null){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
  let a=wrap(angle(me.p,p)-me.yaw),behind=v.z>1||v.z<0;
  if(behind){x=a>0?innerWidth:0;y=innerHeight*.44}
+ let overhead=range!==null&&dist(me.p,p)<.6;
+ if(overhead){x=innerWidth/2;y=innerHeight/2-81}
  let side=x<=0?-1:x>=innerWidth?1:0;
  x=clamp(x,80,innerWidth-80);y=clamp(y,145,innerHeight-125);
  // Leave the reticle clear while tracking a carrier or aiming at the site.
  if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
- let caption=text+'  '+Math.round(dist(p,me.p))+'m';
+ let caption=text+'  '+Math.round(range??dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
  let half=w/2,u;
  let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
@@ -6902,7 +6948,8 @@ function ammoPanel(a,w,h,small){
  label(a.ammo[i],edge,top+height*.36,small?29:38,low?gold:white,'right','Impact');
  label('/ '+(drill?'∞':a.reserve[i]),edge,top+height*.78,small?13:16,white,'right','Consolas')
 }
-function cyberBreak(w,h){
+function matchBreak(w,h){
+ let salvage=opt.mode===3;
  let warm=phase==='warm',lead=Math.max(...score),final=lead>=C.wins,swap=round%2===0;
  let duration=warm?(round===1?C.warm:C.ready):C.result,left=clamp(ends-now,0,duration);
  let accent=warm||emp.outcome<0?gold:emp.outcome===0?blue:red;
@@ -6910,20 +6957,24 @@ function cyberBreak(w,h){
  let title=warm?'STARTS IN '+Math.ceil(left):emp.outcome<0?'DRAW':(final?'MATCH':'ROUND')+(emp.outcome===0?' WON':' LOST');
  let reason=warm?(round>1&&!swap?'SIDES SWITCHED':'SECURE THE EMP'):emp.reason.toUpperCase();
  let next=final?'MATCH REPORT':swap?'SWITCHING SIDES':'ROUND '+(round+1)+' SETUP';
- let call=final?'FINAL':lead===C.wins-1?'MATCH POINT':'FIRST TO '+C.wins;
+ if(salvage)reason='NOW AT THE '+(side(0)>0?'SOUTH':'NORTH')+' END';
+ let call=salvage?'FIRST TO '+salvageLimit:final?'FINAL':lead===C.wins-1?'MATCH POINT':'FIRST TO '+C.wins;
  paint(x-half,y-109,half*2,218,'#0b141be8');
  paint(x-half,y-109,half*2,3,accent);
- label('CYBER ATTACK   /   ROUND '+round,x-half+16,y-86,13,white,'left');
+ label(salvage?'SALVAGE   /   HALFTIME':'CYBER ATTACK   /   ROUND '+round,x-half+16,y-86,13,white,'left');
  label(call,x+half-16,y-86,13,gold,'right');
  for(let j of [0,1]){
  let u=x+(j?1:-1)*(half-(small?35:58)),c=j?red:blue;
  label(score[j],u,y-38,45,c,'center','Impact');
- for(let i=0;i<C.wins;i++)paint(u-23+i*8,y-9,6,4,i<score[j]?c:'#455660')
+ if(!salvage)for(let i=0;i<C.wins;i++)paint(u-23+i*8,y-9,6,4,i<score[j]?c:'#455660')
  }
  label(title,x,y-47,small?28:38,white,'center','Impact',half*2-(small?126:188));
  label(reason,x,y-12,14,accent,'center','Arial Narrow',half*2-(small?126:188));
  paint(x-half+16,y+11,half*2-32,1,'#6b8189');
- if(warm){
+ if(salvage){
+ label(me.taken+' TAKEN     /     '+me.saved+' SAVED',x,y+37,20,white);
+ label(timeStr(salvageRemaining)+' LEFT     •     TAKE RED     /     SAVE BLUE',x,y+75,14,gold)
+ }else if(warm){
  label(classes[opt.slot].toUpperCase()+'    /    '+W[me.weapon].name.toUpperCase(),x,y+36,21,white);
  for(let i=0;i<2;i++){
  let u=x-124+i*26;
@@ -6985,8 +7036,8 @@ function hudDraw(){
  let nearby=danger&&(canReturn(threat)?threat:grenadeThreat(true));
  markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
  ctx.clearRect(0,0,w,h);
- if(emp&&(phase==='warm'||phase==='result'&&!killcamActive())){
- if(tab)scoreboard();else cyberBreak(w,h);
+ if(phase==='warm'||emp&&phase==='result'&&!killcamActive()){
+ if(tab)scoreboard();else matchBreak(w,h);
  return
  }
  if(scoping)drawScope(x,y,h);
@@ -7033,7 +7084,7 @@ function hudDraw(){
  let d=a.p.distanceTo(f.p);
  if(d<distance){best=f;distance=d}
  }
- if(best)marker(best.p.clone().add(V(0,1.05,0)),objectiveLevel(best.p,take?'TAKE':'SAVE'),take?red:blue,true)
+ if(best)marker(best.p.clone().add(V(0,1.05,0)),objectiveLevel(best.p,take?'TAKE':'SAVE'),take?red:blue,true,null,distance)
  }
  }else if(!drill&&opt.mode!==3&&ads<.1&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
  if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
@@ -7122,7 +7173,12 @@ function hudDraw(){
  for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode===1)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
  let armed=phase==='live'&&emp?.planted,fuse=armed?emp.end-now:0;
  label(timeStr(armed?fuse:ends-now),x,35,21,armed&&fuse<=10?red:white,'center','Consolas');
- label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode===3?'SALVAGE  /  '+salvageLimit:opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ let salvageLabel='SALVAGE  /  '+salvageLimit;
+ if(opt.mode===3&&round===1){
+ if(ends-now-C.time/2<=15)salvageLabel='SWAP  '+timeStr(ends-now-C.time/2);
+ else if(Math.max(...score)>=salvageSwitch-2)salvageLabel='SWAP AT '+salvageSwitch
+ }
+ label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode===3?salvageLabel:opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
@@ -7136,7 +7192,7 @@ function hudDraw(){
  label((small?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white,'center','Arial Narrow',feedWidth*.35);
  label(f.b.name,edge-6,Y,size,teamColor(f.b),'right','Arial Narrow',space)
  });
- label(fps+' FPS',edge,small?12:15,12,white,'right','Consolas');
+ if(fps)label(fps+' FPS',edge,small?12:15,12,white,'right','Consolas');
  notices.forEach((p,j)=>{
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
