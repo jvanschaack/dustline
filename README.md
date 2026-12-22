@@ -86,7 +86,7 @@ A kill earns personal points and builds your streak. To put a point on the team 
 | **TAKE** · red, two stripes | One team point, 100 personal points and up to one spare primary magazine |
 | **SAVE** · blue, one stripe | 25 personal points. The other team loses the chance to score from that radio. |
 
-Radios replace ammo pouches. Up to 24 stay in play for 30 seconds each. Lower your sights for the nearest marker of each kind within 30 m. **Above** or **Below** means you may need stairs or a ramp. Hold **M** for the [field map](docs/salvage/map.jpg). The squares show loose radios. If a squadmate is already running for one, cover the approach.
+Radios replace ammo pouches. Up to 24 stay in play for 30 seconds each. Lower your sights for the nearest marker of each kind within 30 m. **Above** or **Below** means you may need stairs or a ramp. Hold **M** for the [field map](docs/salvage/map.jpg). The squares show loose radios. If a squadmate is already running for one, cover the approach. A bot can [leave a crate](docs/radio-first/after.jpg) to reach the deciding radio. With an empty weapon and no red radio in sight, check the hint for a [supply drop](docs/radio-first/ready.jpg), a nearby crate or a melee attack.
 
 Both teams [switch ends](docs/salvage/halftime.jpg) when either reaches 14 points or five minutes have elapsed, whichever comes first. The match clock stops for five seconds. The field clears and both squads rearm. Living players keep their current kit, streak and unused rewards. Hold **Tab** to compare takes and saves, or see the [final report](docs/salvage/report.jpg).
 
