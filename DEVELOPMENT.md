@@ -1131,8 +1131,16 @@ Flight, bounce, fuse and final positions matched the earlier shapes. One draw pe
 
 ## 154 · Take the creek at dawn
 
-On `codex/creek-fog`, a sixth condition puts a cold fog layer below warm morning light. Drop from the bank and the fog thickens along the line of sight. At creek level the fog cuts bot sight to 17.8 m between standing soldiers or 10.8 m when both are prone. It can also stop the flash from a low grenade. Bridge-level shots keep longer sight lines. Weather selection persists. Only exporting Creek fog requires profile version 6. Older formats remain readable.
+In [#162](https://github.com/jvanschaack/dustline/pull/162), a sixth condition puts a cold fog layer below warm morning light. Drop from the bank and the fog thickens along the line of sight. At creek level the fog cuts bot sight to 17.8 m between standing soldiers or 10.8 m when both are prone. It can also stop the flash from a low grenade. Bridge-level shots keep longer sight lines. Weather selection persists. Only exporting Creek fog requires profile version 6. Older formats remain readable.
 
 A staged descent ended with three visible opponents by day and one within bot sight in fog. Five rendered depth samples matched expected brightness within one gray level. Underpasses, diagonal sight in both directions, a 13 m floor flash, close contact, the bridge, weather cycling, invalid profiles and older conditions passed. Updated Rain and Dust storm navigation for the new step. Passed 27 Node checks and 108 Chromium suites.
 
 On Chrome with a Radeon RX 7900 XTX, Dusk and Creek fog each took a median 2.2 ms for a frozen 1024 × 576 scene with 20 players. Four blocks of 18 timed frames per condition, each with pixel readback. Both used 125 draws, 103,434 triangles, 28 textures and 53 geometries. Compiled programs grew from 28 to 44 on the first switch, then stayed at 44. This excludes gameplay and shader warmup. [Bank](docs/creek-fog/bank.jpg) · [Day](docs/creek-fog/day.jpg) · [Creek](docs/creek-fog/creek.jpg) · [Staged descent](docs/creek-fog/compare.webm)
+
+## 155 · Swap a rifle or restock
+
+On `codex/take-primary`, aim at a gold pouch within 3 m in Deathmatch or Relay and tap Y to replace your primary. The prompt shows the attachment and remaining rounds. Walking over it still grants ammo. Either choice consumes the same pouch. The replacement has no spare rounds, and the original class returns at respawn. Cyber revives keep their equipment and Salvage keeps its radios.
+
+Review caught scope edge offers, hidden reload timing, a clue about unseen grenades in Hardcore and overlapping text at 320 × 300. Tightened scoped aim, kept the reload visible, protected explosive prompts and made space on compact screens. Pausing distinguishes a changed primary from the next class. Added Y to the controls guide and grouped stance keys to fit 854 × 480.
+
+Passed 27 Node checks and 24 Chromium suites. Tested both pickup orders with an ally, reuse, expiry, walls, empty kits, identical scopes, changed magazines, mouse and keyboard priorities, saved data and respawn. A staged shot spent one of four rounds with zero reserve. [Offer](docs/take-primary/offer.jpg) · [Equipped](docs/take-primary/equipped.jpg) · [Scope](docs/take-primary/scope.jpg) · [Scripted clip](docs/take-primary/swap.webm)
