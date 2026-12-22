@@ -63,7 +63,9 @@ The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/int
 
 Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
 
-Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
+Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. At Windmill you get [13 seconds to head for Silos](docs/windmill-bank/holding.jpg), the longest crossing. The [hay beside the farmhouse](docs/windmill-bank/crossing.jpg) blocks a view across the creek, but rifle rounds can pass through. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
+
+**Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker.
 
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
 
@@ -128,6 +130,8 @@ If you spot someone behind a teammate, aim down sights and press **B** or click 
 
 [Compare two scripted encounters](docs/contact/compare.webm). Watch the blue soldier on the bridge. On the right, the player calls out the flanker.
 
+**Spot assist.** Call out a flanker outside a teammate’s field of view. If that teammate turns in response and takes down the same enemy with a direct hit within three seconds of the call, you earn [25 points](docs/spot/after.jpg). Damaging the same enemy still gives you one assist. Your kill streak stays unchanged.
+
 ![Two soldiers on the winding gravel bed between the striped banks of Mill Creek, seen from the bridge](docs/creek/deck.jpg)
 
 The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.
@@ -189,6 +193,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement.
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
+
+[Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
 
