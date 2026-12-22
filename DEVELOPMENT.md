@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or guide two squadmates to a crossing. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check defuse travel around walls, orders between floors and Station visibility from the road.
+1. Check lobby focus, split squad sightlines at a rally and test how well nearby sound cues translate to text.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -1002,6 +1002,22 @@ Compared six seeded views in daylight and dusk. The canopy added 16 triangles pe
 
 ## 136 · Pick a floor for the squad
 
-On `codex/level-orders`, hold M and scroll up over a two-story building or down over a bridge. Check the destination next to the cursor and press T. Plain orders still go to the street or deck. A timed order checks the stairs as well as the street, and a bot halfway up keeps climbing. A squadmate below a bridge now blocks the lower route instead of the road above.
+In [#143](https://github.com/jvanschaack/dustline/pull/143), hold M and scroll up over a two-story building or down over a bridge. Check the destination next to the cursor and press T. Plain orders still go to the street or deck. A timed order checks the stairs as well as the street, and a bot halfway up keeps climbing. A squadmate below a bridge now blocks the lower route instead of the road above.
 
 Review found two rejected landings and a blocked approach under the west bridge. After corrections both landings, 24 off-center underpass runs and 192 paired approaches at 30, 45, 60 and 120 Hz passed in simulation. Also passed 27 Node checks and 18 Chromium suites covering pointer lock, wheel drift, Hardcore, Relay and the 14-second limit. Combat can still interrupt an order. [Before](docs/level-orders/before.jpg) · [Upstairs](docs/level-orders/after.jpg) · [Compact](docs/level-orders/compact.jpg) · [Underpass](docs/level-orders/underpass.jpg) · [Scripted climb](docs/level-orders/upstairs.webm) · [Arrival](docs/level-orders/arrival.jpg)
+
+## 137 · Recover a steep view on a small screen
+
+In [#144](https://github.com/jvanschaack/dustline/pull/144), the free-cursor strip keeps lock status, Home and X visible. A steep view highlights Home. Holding X highlights cursor movement. P appears only if capture can be requested. The guide disappears when capture succeeds. Aim sensitivity and input math are unchanged.
+
+Chrome 159 and Chromium refused real lock requests inside a restricted test page. Retried with P, checked X, leveled both pitch extremes and tested 320–1280 px widths and a simulated missing API. Chrome also captured successfully on an unrestricted page. Passed 27 Node checks and 16 Chromium suites. Physical mouse feedback is still pending. [Before](docs/mouse-help/before.jpg) · [Steep view](docs/mouse-help/steep.jpg) · [Hold X](docs/mouse-help/move.jpg) · [Locked](docs/mouse-help/locked.jpg)
+
+### Design review
+
+The route choices now help players plan a flank without memorizing another key. The filmed climb also exposes the next weakness. Once upstairs both allies turn the same way, leaving the other approaches unguarded. Check their lines of sight before adding more orders. Station is visible from farther out but the barn loft lacks a similar landmark. Make the controls easier to use on entry and explore a way to follow nearby action with the sound off.
+
+## 138 · Start from the keyboard
+
+On `codex/entry-focus`, Deploy receives focus on initial load and return from play. Enter opens the first briefing, a separate press starts the match, and two Tabs reach Steel. Previously the first deployment took 15 Tabs and Steel took 17. Forward Tab now reaches Settings in seven presses instead of three. A held Enter or Space cannot activate the next screen. Mouse navigation and manual focus within the lobby are preserved.
+
+Passed 27 Node checks and 18 Chromium suites. In Chrome 159 an offline local copy passed six browser suites, launched Steel and a 12-player match from the keyboard and returned from both pitch limits with Home. [Before](docs/entry/before.jpg) · [After](docs/entry/after.jpg)

@@ -12,8 +12,10 @@
 
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
+3. Press **Enter** on [Deploy](docs/entry/after.jpg) or click it. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. Choose **Rematch** to play again from the same end or **Start north** to switch ends.
+
+To practice first, press **Tab** twice from Deploy and **Enter** to start Steel. Leaving a drill returns the keyboard to Deploy.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
@@ -271,8 +273,8 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 
 | If you notice… | Try this |
 | --- | --- |
-| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. If you reposition the cursor with **X**, use the map or leave the window while looking up, [compare the return stroke](docs/steep/compare.webm). The corrected view is on the right. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
-| A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to reposition the pointer without aiming. Arrow keys also aim. |
+| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. With a free cursor, [Home lights up](docs/mouse-help/steep.jpg) near either limit. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. If you reposition the cursor with **X**, use the map or leave the window while looking up, [compare the return stroke](docs/steep/compare.webm). The corrected view is on the right. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
+| A visible cursor or a turn that keeps going | If the bottom bar offers **P**, press it to retry mouse capture. The bar [disappears on success](docs/mouse-help/locked.jpg). With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to [reposition the pointer](docs/mouse-help/move.jpg) without aiming. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
