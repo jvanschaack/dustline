@@ -50,6 +50,7 @@ In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) 
 When you hold **F** at a site, the [handheld remote](docs/controller/compare.webm) fills with [amber bars while planting](docs/controller/plant.jpg) or [blue bars while defusing](docs/controller/defuse.jpg). Aiming and firing put it away. Keep holding **F** and stay within reach to finish.
 
 - **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
+- **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
 - **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
@@ -136,7 +137,7 @@ If you spot someone behind a teammate, aim down sights and press **B** or click 
 
 The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.
 
-**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg).
+**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg). Go [prone below the bank](docs/bank-sight/after.jpg) to break a distant shooter's line of sight. They can see over the crest as they approach.
 
 **Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot.
 
@@ -150,9 +151,11 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 
 ## Build a class
 
-![Create-a-Class showing a custom Rift 30, its reflex sight, weapon preview and six performance stats](docs/readme/armory.jpg)
+![Create-a-Class showing a custom Lodestar and the Equip class and Try in Steel drill buttons](docs/try-kit/edit.jpg)
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
+
+**Try a class first.** From the lobby, pick a kit and select [Try in Steel drill](docs/try-kit/small.jpg). Pause and choose **Back to class**, or finish and choose [Edit class](docs/try-kit/result.jpg) to return to the same kit. Custom edits save automatically and completed drills count toward records. Your equipped slot stays the same until you select **Equip class**.
 
 In Team Deathmatch and Relay, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
 
@@ -177,6 +180,8 @@ For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around t
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
+
+[Watch the ejection timing](docs/brass/compare.webm) in slow motion. The right side shows brass leaving the [Rift](docs/brass/rift.jpg) with each shot. The [red Bracken hull](docs/brass/after.jpg) comes out as the pump moves. **Reduce camera motion** hides these first-person effects.
 
 ### Grenades
 

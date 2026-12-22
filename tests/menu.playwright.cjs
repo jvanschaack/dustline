@@ -58,7 +58,7 @@ async function run() {
     }
     // The compact armory folds its preview away without replacing the focused control.
     await page.getByRole('button',{name:'Create-a-Class'}).click();
-    await page.getByLabel('Active class').selectOption('5');
+    await page.getByLabel('Edit class').selectOption('5');
     const primary=page.getByRole('combobox',{name:'Primary'});
     await primary.selectOption('0');
     await page.getByLabel('Attachment').selectOption('0');
