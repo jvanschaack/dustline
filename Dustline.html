@@ -109,6 +109,33 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions{display:flex;gap:14px}
 .boardActions button{width:50%;height:48px;font-size:17px}
 #board .boardActions button{margin:0}
+#board:has(.drillActions){overflow-y:auto}
+.splits th,.splits td{padding:6px 14px}
+.splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
+.splits td{font-size:16px}
+.splits td:first-child{font-weight:bold}
+.splits td:last-child{width:40%}
+.splits .meter{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.splits .meter i{flex:1;height:6px;background:linear-gradient(to right,var(--gold) var(--accuracy),#ffffff24 var(--accuracy))}
+.splits .meter b{min-width:4ch}
+.splits .unused{color:#98aeb9}
+.practiceTip{display:flex;align-items:center;gap:14px;padding:9px 13px;background:#263640;font-weight:600}
+.practiceTip strong{font:bold 13px 'Arial Narrow',Arial;letter-spacing:1.3px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+@media(max-width:900px),(max-height:610px){
+ .splits th,.splits td{padding:4px 9px}
+ .splits th{font-size:10px}
+ .splits td{font-size:14px}
+ .practiceTip{font-size:13px;padding:7px 9px;gap:10px}
+ .practiceTip strong{font-size:11px}
+}
+@media(max-width:540px){
+ #board:has(.drillActions){padding:8px;gap:6px}
+ .splits th,.splits td{padding:3px;letter-spacing:0}
+ .splits td{font-size:12px}
+ .splits td:last-child{width:auto}
+ .splits .meter i{display:none}
+ .practiceTip{font-size:12px}
+}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
 .drillActions kbd{margin:0;border-color:currentColor;color:inherit}
@@ -1598,7 +1625,7 @@ function fire(a){
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
- let points=0,contact=null,confirmed=false;
+ let points=0,contact=null,confirmed=false,unlit=false;
  for(let j=0;j<(i===4?8:1);j++){
  let r=Math.sqrt(rand())*(player?coneSize(a):C.error[opt.diff]*(.68+a.speed*.125)*(1+dist(a.p,a.target.p)*.013)*(i===3?.59:1)+(i===4?.064:0)),t=TAU*rand();
  let ray=d.clone().addScaledVector(dir(a.yaw+pi/2),Math.cos(t)*r);ray.y+=Math.sin(t)*r;ray.normalize();
@@ -1632,7 +1659,7 @@ function fire(a){
  if(!player&&a.team!==me.team&&victim!==me&&i!==4)flyby(o,ray,hitInfo.t);
  breakAlong(o,ray,hitInfo.t);
  if(!hitInfo.obj&&plate){
- impact(p,'tin');points=Math.max(points,plate.points)
+ impact(p,'tin');points=Math.max(points,plate.points);if(!plate.points)unlit=true
  }else if(!hitInfo.obj&&victim){
  confirmed=true;
  if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
@@ -1644,7 +1671,7 @@ function fire(a){
  }else if(hitInfo.obj)impact(p,hitInfo.obj.m,ray);
  if(!j||i!==4)tracer(start,p)
  }
- if(drill)scoreTrigger(points);
+ if(drill)scoreTrigger(points,unlit);
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
@@ -2647,6 +2674,8 @@ const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
 // Travel limits keep each target clear of both the scenery and its neighbors.
 const swingArcs=[[-.78,.54],[-.17,.65],[-.72,.78],[-.76,.37],[-.49,.25],[-.74,.76],[-.78,.78]];
 function setupDrill(){
+ drill.unlit=0;
+ drill.splits=['8 m','20–24 m','33 m'].map(range=>({range,shots:0,hits:0,centers:0,hip:0}));
  me.p.set(0,0,6);me.yaw=.145;me.pitch=-.052;me.ready=now;
  for(let [x,z] of [[-9,-12],[-2.5,-2],[-3,-27],[2,-17],[2.5,-2],[10,-12],[16,-11.5]]){
  let stand=group(dynamic);
@@ -2659,7 +2688,8 @@ function setupDrill(){
  disk('poly',plateRadius,0);
  let face=disk('steel',.5,.03),bull=disk('poly',bullRadius,.06);
  let p=V(x,1.5,z),normal=V(-x,0,me.p.z-z).normalize();
- drill.plates.push({p,normal,hinge,face,bull})
+ let distance=dist(me.p,p),split=drill.splits[distance<15?0:distance<30?1:2];
+ drill.plates.push({p,normal,hinge,face,bull,split,distance:Math.round(distance)})
  }
  setPlate(3);posePlates()
 }
@@ -2694,13 +2724,19 @@ function plateHit(o,ray){
  }
  return nearest
 }
-function scoreTrigger(points){
+function scoreTrigger(points,unlit=false){
  // Evaluate all pellets against one target, then advance once per trigger.
  if(!drill.shots)ends=now+drillSeconds;
- drill.shots++;
- if(!points)return;
+ let split=drill.plates[drill.active].split;
+ drill.shots++;split.shots++;
+ if(!points){
+ if(unlit)drill.unlit++;
+ if(ads===0)split.hip++;
+ return
+ }
+ split.hits++;
  drill.hits++;me.score+=points;hit=now+.14;
- if(points===150)drill.centers++;
+ if(points===150){drill.centers++;split.centers++}
  sound(points===150?1580:1090,.28,.36);
  popup(points===150?'+150  CENTER':'+100');
  let n=drill.plates.length;
@@ -2709,7 +2745,8 @@ function scoreTrigger(points){
 function drillHud(x,y){
  let remaining=drill.shots?ends-now:drillSeconds;
  paint(x-161,20,322,55,ink);paint(x-161,73,322*clamp(remaining/drillSeconds,0,1),3,gold);
- label(drill.moving?'SWING DRILL':'STEEL DRILL',x-145,36,13,gold,'left');
+ let name=drill.moving?'SWING':'STEEL';
+ label(name+(drill.shots?'  /  '+drill.plates[drill.active].distance+' m':' DRILL'),x-145,36,13,gold,'left');
  label(me.score+' PTS',x-145,57,18,white,'left','Consolas');
  let best=drill.moving?opt.swingBest:opt.drillBest;
  label(timeStr(remaining),x,drill.shots||best?38:48,23,remaining<6?red:white,'center','Consolas');
@@ -2744,6 +2781,31 @@ function drillHud(x,y){
  label('First shot starts the clock   /   +50 for center',x,row+17,14,white)
  }
 }
+function practiceTip(){
+ let misses=drill.shots-drill.hits;
+ if(drill.unlit&&drill.unlit*2>=misses)
+ return (drill.unlit===1?'1 shot hit an inactive plate.':drill.unlit+' shots hit inactive plates.')+' Follow the gold marker before firing.';
+ // Focus on the most misses, then on the most shots outside center in a clean run.
+ let loss=s=>misses?s.shots-s.hits:s.hits-s.centers;
+ let focus=drill.splits.reduce((best,r)=>loss(r)>loss(best)?r:best);
+ if(!misses){
+ if(drill.hits===drill.centers)return 'Every shot hit center. Switch to the next gold plate faster.';
+ return 'Aim for the center at '+focus.range+' for 50 extra points per hit.'
+ }
+ let count=(n,kind='')=>n+' '+kind+(n===1?'miss':'misses')+' at '+focus.range+'. ';
+ if(focus.hip*2>=loss(focus))return count(focus.hip,'hip-fire ')+'Aim down sights before firing.';
+ return count(loss(focus))+(drill.moving?'Track the gold plate through its swing.':'Let your sights settle before firing.')
+}
+function drillReport(){
+ let rows=drill.splits.map(({range,shots,hits,centers})=>{
+ if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
+ let pct=Math.round(100*hits/shots);
+ return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
+ });
+ return '<table class="splits" aria-label="Shots by gold plate distance"><thead><tr><th>Range</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ rows.join('')+'</tbody></table><div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
+}
 function finishDrill(){
  stopCombatAudio();
  finished=paused=menuDirty=true;phase='over';document.exitPointerLock?.();
@@ -2753,7 +2815,7 @@ function finishDrill(){
  let board=$('board');
  board.innerHTML='<div class="line"><div><div class="kicker">'+(drill.moving?'Swing drill':'Steel drill')+' &nbsp; / &nbsp; 30s</div><h2>'+(record?'New best':'Drill complete')+'</h2></div><h2 style="color:'+gold+'">'+me.score+' PTS</h2></div>'+
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
+ drillReport()+'<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
  '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
