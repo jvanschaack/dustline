@@ -990,6 +990,12 @@ A visible rifle over a rail, a second hit bearing and the drill plot give the pl
 
 ## 134 · Reach the device before the fuse runs out
 
-On `codex/site-run`, defenders with six seconds left account for a short detour around the terminal wall. A clear approach can beat a Technician behind cover. A viable hold keeps priority. Blocked ground routes share an estimate by starting cell for the current plant.
+In [#141](https://github.com/jvanschaack/dustline/pull/141), defenders with six seconds left account for a short detour around the terminal wall. A clear approach can beat a Technician behind cover. A viable hold keeps priority. Blocked ground routes share an estimate by starting cell for the current plant.
 
 With 3.43 seconds remaining, a pair just outside the ring went from 0 to 56 successful defuses across 56 staged cases at both sites, 45 and 60 Hz. The open teammate began at 0.183 s and finished at 3.183 s in a 60 Hz example. An open lane still favored the Technician. Passed 27 Node checks and 14 Chromium suites including 120 previous defuse attempts. These are simulations of short approaches. [Before](docs/site-run/before.jpg) · [After](docs/site-run/after.jpg)
+
+## 135 · Recognize Station from the creek
+
+On `codex/station-view`, a larger FUEL sign and red and cream bands wrap the existing canopy. From the southeast the stripes are visible before the pumps. The original Mill Creek sun and pump meters share the same procedural texture.
+
+Compared six seeded views in daylight and dusk. The canopy added 16 triangles per frame with the same draw counts, geometry and texture counts, collision layout, navigation grid and game randomness. Passed 27 Node checks and 12 Chromium suites. [Before](docs/station/sign-before.jpg) · [Day](docs/station/after.jpg) · [Dusk](docs/station/sign-dusk.jpg)

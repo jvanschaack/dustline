@@ -1311,14 +1311,19 @@ function fuelStation(){
  };
  const ivory='#ffefc6',navy='#143441',amber='#ffb844',oxide='#bd402b';
  bar(0,0,1024,512,navy);
- // Winged prairie sun and speed stripes.
- for(let i=0;i<3;i++)for(let side of [0,1]){
- let w=136-i*36;bar(side?843:181-w,49+32*i,w,18,i?oxide:amber)
+ // Roadside enamel. Fit the lettering to its panels even without Impact.
+ g.beginPath();g.arc(104,92,66,0,pi*2);g.fillStyle=amber;g.fill();
+ for(let j=0;j<4;j++)bar(36,88+j*18,136,6+j*2,navy);
+ g.save();g.transform(1,0,-.14,1,14,0);
+ g.font='120px Impact, Arial Black, sans-serif';g.letterSpacing='6px';
+ function word(name,x,y,w,h){
+ const m=g.measureText(name);
+ g.save();g.translate(x,y);g.scale(w/m.width,h/m.actualBoundingBoxAscent);
+ g.fillStyle=ivory;g.fillText(name,0,0);g.restore()
  }
- g.beginPath();g.arc(267,92,68,0,pi*2);g.fillStyle=amber;g.fill();
- for(let j=0;j<4;j++)bar(192,88+j*19,150,6+j*2,navy);
- g.save();g.translate(580,0);g.transform(1,0,-.14,1,14,0);
- text('MILL CREEK',0,126,101,ivory);g.restore();
+ word('MILL',200,83,212,54);word('CREEK',200,154,212,54);
+ bar(440,0,12,186,oxide);bar(460,0,12,186,amber);
+ word('FUEL',509,153,486,122);g.restore();
  bar(0,190,1024,322,ivory);
  bar(21,205,982,280,navy);
  for(let j=0;j<2;j++){
@@ -1327,20 +1332,37 @@ function fuelStation(){
  bar(422,y,544,98,'#d7ddbd');
  text(j?'006.42':'024.33',689,y+80,91,'#1b3130','Consolas')
  }
+ // Mirror one striped wing out from each side of the badge.
+ bar(0,512,1024,256,navy);
+ g.save();g.translate(0,512);g.transform(1,0,.74,1,0,0);
+ bar(32,0,1024,96,oxide);bar(70,0,1024,96,amber);
+ bar(112,0,1024,96,ivory);bar(154,0,1024,96,oxide);
+ bar(200,44,1024,18,ivory);g.restore();
+ bar(0,592,1024,16,navy);
+ for(let x of [375,701]){
+ bar(x,512,3,82,'#0005');bar(x+3,512,2,82,'#fff4')
+ }
  for(let i=0;i<4;i++){
- bar(256*i,512,256,256,navy);
- text('0'+(i+1),256*i+128,684,146,ivory);
- bar(256*i+51,704,154,11,amber)
+ text('0'+(i+1),256*i+128,714,94,ivory);
+ bar(256*i+78,728,100,7,amber)
  }
  let map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  M.sign=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22});
- // Bake all twenty faces into one draw.
+ // Bake the fascia and pump faces into one draw.
  const positions=[],uv=[];
  function sign(x,y,z,angle,w,h,top,height,left=0,width=1024){
  for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
  let d=(u-.5)*w;
  positions.push(x+d*Math.cos(angle),y+(v-.5)*h,z-d*Math.sin(angle));
  uv.push((left+u*width)/art.width,1-(top+(1-v)*height)/art.height)
+ }
+ }
+ function fascia(x,z,angle,half){
+ sign(x,4.77,z,angle,4.9,.82,3,178);
+ const w=half-2.45;
+ for(const s of [-1,1]){
+ const d=s*(2.45+w/2);
+ sign(x+d*Math.cos(angle),4.73,z-d*Math.sin(angle),angle,w,.42,518,84,s<0?1024:0,s*1024)
  }
  }
  let number=0;
@@ -1373,8 +1395,8 @@ function fuelStation(){
  part('rust',44,4.86,18,17.15,.24,13.15);
  part('trim',44,4.55,18,17.1,.12,13.1);
  for(let s of [-1,1]){
- sign(44,4.77,18+s*6.59,s<0?pi:0,4.9,.82,3,178);
- sign(44+s*8.59,4.77,18,s*pi/2,4.9,.82,3,178);
+ fascia(44,18+s*6.59,s<0?pi:0,8.59);
+ fascia(44+s*8.59,18,s*pi/2,6.59);
  part('dark',44,4.43,18+4*s,16.56,.13,.22);
  part('dark',44+s*5,4.41,18,.22,.18,12.7);
  for(let dx of [-3.7,3.7]){
@@ -1388,7 +1410,7 @@ function fuelStation(){
  part('pump',x,0,z+1,1,1,1,0,x===39?0:pi,0,pump);
  for(let s of [-1,1]){
  sign(x,1.48,z+1+s*.404,s<0?pi:0,.89,.552,191,315);
- sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,516,248,number*256+4,248)
+ sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,609,158,number*256+49,158)
  }
  number++;
  part('trim',x,3.42,z,.51,.22,.51);

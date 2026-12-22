@@ -38,9 +38,20 @@ async function run() {
       if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
       const hardware=scenery.filter(b=>b.mesh.material===M.pump);
       const signs=scenery.filter(b=>b.mesh.material===M.sign);
-      if(hardware.length!==1||hardware[0].bounds.length!==4||signs.length!==1||
-        signs[0].mesh.geometry.attributes.position.count!==120)
+      if(hardware.length!==1||hardware[0].bounds.length!==4||signs.length!==1||signs[0].bounds.length!==1)
         throw Error('Station pumps or signage split across draws');
+      const labels=new T.Mesh(signs[0].mesh.geometry,M.sign),atlas=M.sign.map.image;
+      if(labels.geometry.attributes.position.count!==168||atlas.width>1024||atlas.height>768)
+        throw Error('Station sign geometry or atlas budget');
+      // All four approaches see the same painted band, mirrored from the
+      // centre panel to the corners. Leave the view beneath the eaves clear.
+      for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const look=(d,h)=>new T.Raycaster(V(44+10*x+d*z,h,18+10*z-d*x),V(-x,0,-z))
+          .intersectObject(labels,false)[0]?.uv;
+        const end=x?6.4:8.4,left=look(-end,4.73),right=look(end,4.73);
+        if(!look(0,4.73)||!left||!right||left.distanceTo(right)>.001||look(end,4.48)||look(-end,4.48))
+          throw Error('Missing, reversed or overhanging fuel fascia at '+[x,z]);
+      }
       for(const x of [39,49])for(const z of [15,23]){
         const p=V(x,1.5,z+1.5);
         const h=trace(p,dir(0),1.4);
