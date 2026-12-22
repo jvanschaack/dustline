@@ -223,6 +223,8 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 
 [Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
 
+**Switch to the Skiff** with **2**. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
+
 | Rampart | Lodestar | Skiff |
 | --- | --- | --- |
 | ![Rampart with a belt box](docs/silhouettes/rampart.jpg) | ![Lodestar with long barrel and scope](docs/silhouettes/lodestar.jpg) | ![Skiff pistol held in both hands](docs/silhouettes/skiff.jpg) |
