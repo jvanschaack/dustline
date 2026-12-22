@@ -860,10 +860,16 @@ At 32 fixed day and dusk viewpoints draw counts stayed flat and triangle counts 
 
 ## 115 · Play the other end
 
-On `codex/swap-ends`, Start north and Start south let Blue change its opening side on the report. Rematch repeats that side. Lobby starts and drills still open in the south. Cyber rotates every two rounds with the data centers in the right places. This choice stays out of saved profiles.
+In [#122](https://github.com/jvanschaack/dustline/pull/122), Start north and Start south let Blue change its opening side on the report. Rematch repeats that side. Lobby starts and drills still open in the south. Cyber rotates every two rounds with the data centers in the right places. This choice stays out of saved profiles.
 
 Independent simulation caught north-start Deathmatch sentries heading to the far buildings. With window assignments keyed to the current end, all 31 assignments targeted home windows and 12 sentries reached them, up from zero. All 1,305 spawns faced the right way across nine scripted matches. Passed 27 Node checks and 83 Chromium suites, including five menu sizes, all 20 players and keyboard operation. In an offline Chrome run, switching ends opened Relay at z = −56. Closing the map after a two-ally order preserved yaw and pitch exactly. Firing, reloading and throwing produced no JavaScript or WebGL errors. [Before](docs/rematch/before.jpg) · [Compact report](docs/rematch/small.jpg) · [Scripted 6v6 result](docs/rematch/result.jpg) · [Northern defense](docs/rematch/map.jpg)
 
 ### Design review
 
 West doors, recognizable weapons and a choice of opening end make it easier to try different approaches with the same kit. The next question is how often the opposing squad can meet you at a site. In 24 scripted Relay matches, both teams entered only 35 of 61 complete rotations after the opening Bridge. At Windmill, many runners died on the far bank. Test another route and a second chance to send a scout before changing scores or weapon damage. Look for ways to reward helping a teammate without adding more controls.
+
+## 116 · Keep steep aim after closing the map
+
+On `codex/steep-aim`, the free cursor uses the same reversible vertical curve when looking sharply up or down. Repositioning with X, the map, the scoreboard or a window exit could previously discard the stroke origin above 69°. The first move after a change of zoom or keyboard aim now starts from the new angle. Within one pixel of the hard limit, an outward push lets the next inward motion take effect immediately. A full pullback after that push can reach level without swinging to the opposite limit. Captured mouse input keeps its existing gain.
+
+In an offline scripted Chrome run at 1280 × 720 and sensitivity 3, the same cursor return went from +73.94° to −77.19° before and returned to +73.94° after. At default sensitivity in a 1080-pixel-high window, a 109° error also fell to zero. Passed 27 Node checks, 10 Chromium suites and an offline Chrome mouse suite on the portable copy. Added both signs, exact edges, the final pixel, 48 return strokes, keyboard aim and the Lodestar. An independent sweep covered 900 simulated input sequences. Physical mouse feel still needs a player retest. [Before](docs/steep/before.jpg) · [After](docs/steep/after.jpg) · [Same inputs, corrected view on the right](docs/steep/compare.webm)
