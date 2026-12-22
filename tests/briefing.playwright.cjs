@@ -16,7 +16,7 @@ async function run(){
     for(let [width,height] of sizes){
       await page.setViewportSize({width,height});
       const maps=new Set();
-      for(let mode=0;mode<3;mode++){
+      for(let mode=0;mode<4;mode++){
         const report=await page.evaluate(mode=>{
           hideHelp();Object.assign(opt,{mode,hc:mode===1,allies:4,enemies:8});
           menu(0);resize();deploy();
@@ -37,14 +37,16 @@ async function run(){
         },mode);
         assert.ok(report.inside&&report.map&&report.ready,JSON.stringify({width,height,mode,report}));
         maps.add(report.hash);
-        assert.equal(report.title,['Team Deathmatch','Cyber Attack','Relay'][mode]);
+        assert.equal(report.title,['Team Deathmatch','Cyber Attack','Relay','Salvage'][mode]);
         assert.equal(report.hardcore,mode===1);
         assert.equal(await focus(),'Start match');
       }
-      assert.equal(maps.size,3,'mode-specific maps');
+      assert.equal(maps.size,4,'mode-specific maps');
     }
     await page.setViewportSize({width:854,height:480});
     await key('Escape');
+    // Exercise the full Relay launch after previewing the fourth mode.
+    await page.getByRole('button',{name:/Previous game mode/}).click();
     await page.getByRole('button',{name:'Deploy'}).focus();
     await key('Enter');await key('Tab');
     assert.match(await focus(),/All controls/);

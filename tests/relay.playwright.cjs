@@ -16,7 +16,7 @@ async function run(){
       window.requestAnimationFrame=()=>0;
     });
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
-    await page.getByRole('button',{name:/Previous game mode/}).click();
+    for(let i=0;i<2;i++)await page.getByRole('button',{name:/Previous game mode/}).click();
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[opt.mode,opt.hc]),[2,false]);
     const checks=await page.evaluate(()=>{
