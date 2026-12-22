@@ -2024,11 +2024,11 @@ const uniforms=[0,1].map(team=>{
  });
  function weapon(b,i,loading){
  // Two bent sleeves reach the grip and the handguard. Both follow barrel elevation.
- b(dye,.301,-.124,-.126,.166,.148,.345,cube,-.56);
+ b(dye,.301,-.256,-.137,.166,.158,.287,cube,-.22);
  let pistol=i===5;
- b(dye,.206,-.179,pistol?-.357:-.331,.155,.135,pistol?.335:.265,cube,.47,pistol?.67:.89);
+ b(dye,.206,-.199,pistol?-.357:-.331,.155,.135,pistol?.345:.305,cube,.74,pistol?.67:.89);
  if(!loading){
- b(dye,-.293,-.132,-.145,.153,.144,.343,cube,-.53);
+ b(dye,-.293,-.254,-.145,.153,.144,.315,cube,-.2);
  b(dye,-.114,-.178,-.421,.144,.131,.462,cube,.37,-.74);
  b(vest,.014,-.132,-.56,.147,.144,.078,cube,.37,-.74);
  b(belt,pistol?.067:.101,-.101,pistol?-.552:-.613,.144,.124,.142,bevel);
@@ -2067,6 +2067,7 @@ const fieldKnife=rigidPart(b=>{
 const legLength=.39;
 function soldier(a){
  contact(a);let kit=uniforms[a.team],g=a.torso=kit.body.clone();
+ a.uniform=g.children.slice();
  a.body=new T.Group();a.hips=new T.Group();a.body.add(g,a.hips);
  if(emp){
  a.pack=empCase.clone();a.pack.position.set(0,.91,.415);
@@ -2119,10 +2120,30 @@ function prepareInstances(){
 }
 function strideLength(speed){return 1.36+.45*Math.max(0,speed-2.2)}
 function lowPose(h){return T.MathUtils.smoothstep(1.8-h,0,.6)}
+// Keep the stock at the shoulder and bring the bore up to the eye line as
+// the knees bend. Share the pitched offset with the flash and tracer.
+const stockOffset=V();
+function fieldStock(h,pitch){
+ let low=lowPose(h),lift=.14+.14*low,back=.125*low,s=Math.sin(pitch),c=Math.cos(pitch);
+ return stockOffset.set(0,lift*c-back*s,lift*s+back*c)
+}
 function animateLegs(a,p,fall){
  let scale=a.body.scale.y,low=lowPose(p.h)*(1-fall);
- // Anchor the helmet at the hitbox top. Bend at the hips for a low stance,
- // leaving the vest, sleeves, rifle and EMP case together.
+ // Hinge the vest and pack under the helmet without rotating the gun.
+ // Keep a compact footprint around the upright collision volume.
+ let prone=T.MathUtils.smoothstep(1.2-p.h,0,.68)*(1-fall);
+ let lean=.14*low+.16*prone;
+ if(a.uniform[0].rotation.x!==-lean){
+ let sin=Math.sin(lean),cos=Math.cos(lean);
+ for(let mesh of a.uniform){
+ mesh.rotation.x=-lean;mesh.position.set(0,1.66*(1-cos),1.66*sin)
+ }
+ if(a.pack){
+ a.pack.rotation.x=-lean;
+ a.pack.position.set(0,1.66-.75*cos+.415*sin,.415*cos+.75*sin)
+ }
+ a.hips.position.z=.75*sin;
+ }
  a.torso.scale.y=1+.22*low;a.torso.position.y=1.8*(1-a.torso.scale.y);
  let motion=T.MathUtils.smoothstep(p.speed,0,1)*(1-fall),run=T.MathUtils.smoothstep(p.speed,2,6)*(1-low);
  let length=strideLength(p.speed),reach=.34-.11*low;
@@ -2146,7 +2167,9 @@ function animateLegs(a,p,fall){
  let sweep=step-(.06+.1*run)*Math.sin(TAU*swing);
  let lift=Math.sin(pi*swing)**2*motion;
  let down=hip-.111-lift*(.11+.19*run)*(1+.46*Math.cos(pi*swing));
- let ahead=mix(side*(.08+.07*low),sweep*forward,motion)+.05*low;
+ // Stagger the feet in a crouch, then tuck both heels behind the knees.
+ let planted=side*(.08+.12*low-.14*prone)+.055*low-.16*prone;
+ let ahead=mix(planted,sweep*forward+.05*low,motion);
  let across=side*(.035+.03*low+.12*Math.abs(right)*motion)+step*right*motion;
  // Two equal links bisect the ankle angle. Roll the plane for strafes
  // and undo both rotations at the boot to keep its sole flat on contact.
@@ -2173,7 +2196,8 @@ function fieldReload(a,p,time,pitch,fall){
  part.geometry=(free?kit.open:kit.ready).children[0].geometry;
  magazine.visible=free&&p.weapon!==4&&gun.visible;
  a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
- gun.position.set(0,1.36,0);
+ let stock=fieldStock(p.h,pitch);
+ gun.position.set(0,1.36,0).addScaledVector(stock,1-fall);
  if(!free){gun.rotation.set(pitch,0,0);return}
  if(magazine.visible){
  magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
@@ -2182,10 +2206,12 @@ function fieldReload(a,p,time,pitch,fall){
  if(fall){
  // Use the open rig with its magazine seated. Roll around the right shoulder
  // and let the barrel trail toward the boots, clear of the vest on either side.
- let back=p.fall>0,turn=(back?2.02:1.58)*fall,reach=.301*Math.sin(turn);
- let tilt=mix(pitch,-pi/2-(back?.26:-.36)/fieldTips[p.weapon][0],fall);
- gun.rotation.set(tilt,back?0:-2.5*fall*(1-fall),turn);
- gun.position.set(.301*(1-Math.cos(turn))+.112*fall,1.36-reach*Math.cos(tilt),-reach*Math.sin(tilt)-(back?.11:.025)*fall);
+ let back=p.fall>0,turn=(back?2.11:1.81)*fall,reach=.301*Math.sin(turn);
+ let tilt=mix(pitch,-pi/2-(back?.18:-.39)/fieldTips[p.weapon][0],fall);
+ gun.rotation.set(tilt,-.32*fall-(back?0:2.5*fall*(1-fall)),turn);
+ gun.position.x+=.25*fall;
+ gun.position.y-=reach*Math.cos(tilt);
+ gun.position.z-=reach*Math.sin(tilt)+(back?.037:0)*fall;
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
  return
  }
@@ -2194,7 +2220,7 @@ function fieldReload(a,p,time,pitch,fall){
  let hold=shell?smooth(time-p.loadStart,0,.16)*(finish?1-smooth(t,.8,1):1):smooth(t,0,.22)-smooth(t,.8,1);
  // Pivot around the firing shoulder so the stock stays against the sleeve.
  gun.rotation.set(mix(pitch,.24,hold),.43*hold,-.42*hold);
- gun.position.x=.30;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion));
+ gun.position.x=.3;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion)).addScaledVector(stock,-hold);
  let reach=shell?Math.sin(pi*t):smooth(t,0,.18)-smooth(t,.78,1);
  let pull=smooth(t,.18,.39)-smooth(t,.595,.78);
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
@@ -2218,10 +2244,10 @@ function fieldPitch(p,time){return clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,
 // shoulder, crouch and kick at firing time without updating the skeleton.
 function fieldOrigin(a,o){
  let [length,bore]=fieldTips[a.weapon],pitch=fieldPitch(a,now);
- let forward=length*Math.cos(pitch)-bore*Math.sin(pitch);
+ let stock=fieldStock(a.h,pitch),forward=length*Math.cos(pitch)-bore*Math.sin(pitch)-stock.z;
  let y=length*Math.sin(pitch)+bore*Math.cos(pitch);
  let tip=a.p.clone().addScaledVector(dir(a.yaw),forward).addScaledVector(dir(a.yaw+pi/2),.133);
- tip.y+=a.h*(1+(y+1.36-1.8)*(1+.22*lowPose(a.h))/1.8);
+ tip.y+=a.h*(1+(y+1.36+stock.y-1.8)*(1+.22*lowPose(a.h))/1.8);
  // Don't put a flash on the other side of a wall when the barrel clips it.
  let v=tip.clone().sub(o),range=v.length(),stop=trace(o,v.normalize(),range);
  return stop.obj?o.clone().addScaledVector(v,Math.max(0,stop.t-.04)):tip
