@@ -806,6 +806,7 @@ function animateUnit(a,p=a,time=now){
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
+function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
 const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
@@ -817,8 +818,9 @@ function spawn(a){
  if(value>best){best=value;a.p=p}
  }
  let w=a.kit.w;
+ a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
- Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:mag(a,w)*3,5:48},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
+ Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:reserveCap(a,w),5:reserveCap(a,5)},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -1033,6 +1035,7 @@ function damage(b,a,n,weapon,head=false){
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
  if(emp?.carrier===b){emp.carrier=null;emp.p=b.p.clone();announce('EMP dropped')}
  if(a&&a.team!==b.team){
+ if(!drill&&!b.droppedAmmo)dropAmmo(b,a.team);
  a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
  a.score+=100+50*head;if(!opt.mode)score[a.team]++;
  if(a===me){killed=now+.23;popup('+100  KILL'+(head?'   +50  HEADSHOT':''))}
@@ -1333,6 +1336,54 @@ function effects(){
 }
 
 // Equipment
+// Shared canvas satchel with a bright strap and three exposed brass rounds.
+const pouchModel=rigidPart(b=>{
+ let webbing=0x242e26,canvas=0x717845,strap=0xffbe39;
+ b(webbing,0,.04,0,.51,.08,.3);
+ b(canvas,0,.16,0,.5,.23,.29);
+ b(webbing,0,.27,0,.52,.05,.31);
+ for(let side of [-1,1]){
+ b(strap,.18*side,.17,0,.052,.28,.32);
+ b(webbing,.18*side,.14,0,.07,.042,.33)
+ }
+ for(let i=-1;i<=1;i++){
+ b(0xffcb62,i*.085,.331,0,.067,.13,.067,bevel);
+ b(0xc4793c,i*.085,.423,0,.059,.077,.059,cone)
+ }
+});
+const pouches=[],pouchLimit=24,pouchLife=30;
+function dropAmmo(b,team){
+ b.droppedAmmo=true;
+ let f=pouches.find(f=>!f.until);
+ if(!f&&pouches.length<pouchLimit){
+ let o=pouchModel.clone();dynamic.add(o);
+ f={o,p:o.position};pouches.push(f)
+ }
+ if(!f)f=pouches.reduce((a,b)=>a.until<b.until?a:b);
+ f.team=team;f.until=now+pouchLife;f.o.visible=team===me.team;f.o.rotation.y=b.yaw;
+ // Place beside the body, or at the feet if against a wall or ledge.
+ let p=f.p.copy(b.p);
+ p.y=floorAt(p.x,p.z,p.y);
+ for(let side of [1,-1]){
+ let q=p.clone().addScaledVector(dir(b.yaw+pi/2),side*.56);
+ q.y=floorAt(q.x,q.z,p.y);
+ if(Math.abs(q.y-p.y)<=C.step&&clear(q.x,q.y,q.z,.47)){p.copy(q);break}
+ }
+}
+function collectAmmo(){
+ for(let f of pouches){
+ if(!f.until)continue;
+ if(now>=f.until){f.until=0;f.o.visible=false;continue}
+ for(let a of units){
+ if(a.dead||a.team!==f.team||a.p.distanceToSquared(f.p)>1.45**2)continue;
+ let w=a.kit.w,n=Math.min(mag(a,w),reserveCap(a,w)-a.reserve[w]);
+ if(n<=0||!inReach(a,f.p))continue;
+ a.reserve[w]+=n;f.until=0;f.o.visible=false;
+ if(a===me){popup('+'+n+'  '+W[w].name.toUpperCase()+' AMMO');sound(835,.12,.23)}
+ break
+ }
+ }
+}
 let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle)return;
@@ -1526,7 +1577,7 @@ function interaction(a,assigned){
 }
 function interact(a,assigned){
  let task=interaction(a,assigned);if(a===me)actionHint=task?'[F]  '+task[0].toUpperCase():'';
- if(!task||(a===me?!keys.KeyF:a.target&&task[0]==='Revive')){a.action=null;return false}
+ if(!task||(a===me?!keys.KeyF:a.target&&(task[0]==='Revive'||task[0]==='Capture'))){a.action=null;return false}
  let [name,target,time]=task;
  if(!a.action||a.action.name!==name||a.action.target!==target)a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
  let f=a.action;
@@ -1534,7 +1585,17 @@ function interact(a,assigned){
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
  if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
- else if(name==='Capture'){target.taken=true;dynamic.remove(target.o);let j=Math.floor(rand()*4);a.awards.push(j);if(a===me){if(!a.kit.s.includes(j))a.bonus=j;announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')}}
+ else if(name==='Capture'){
+ target.taken=true;dynamic.remove(target.o);
+ let j=Math.floor(rand()*4);a.awards.push(j);
+ let w=a.kit.w,missing=a.reserve[w]<reserveCap(a,w)||a.reserve[5]<reserveCap(a,5);
+ for(let i of [w,5])a.reserve[i]=reserveCap(a,i);
+ if(a===me){
+ if(missing)popup('RESERVES FULL');
+ if(!a.kit.s.includes(j))a.bonus=j;
+ announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')
+ }
+ }
  else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
  if(name==='Defuse'){
@@ -1633,6 +1694,7 @@ function relayLogic(){
 }
 function newRound(){
  restorePanes();
+ pouches.length=0;
  tap=false;mouse.fill(false);
  rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?C.warm:C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
@@ -1872,6 +1934,7 @@ function bot(a){
  movement(a,V(),0);return
  }
  if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
+ if(!b&&a.weapon===5&&a.reserve[a.kit.w])equipWeapon(a,a.kit.w);
  let v=V(),speed=0,posted=holdPost(a),retreat=a.hide>now||a.withdraw;
  if(b&&!retreat&&a.blind<now){
  let l=dist(a.p,b.p),yaw=angle(a.p,b.p),err=wrap(yaw-a.yaw);
@@ -2049,7 +2112,7 @@ function hideHelp(){
  if($('overlay').hidden)return;
  $('overlay').hidden=true;$('menu').inert=false;guideOpener?.focus()
 }
-function quit(){restorePanes();relay=drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
+function quit(){restorePanes();relay=drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();pouches.length=0;for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
@@ -2392,7 +2455,8 @@ function weaponHint(a,x,y){
  }
  let hint=a.reloadQueued?'RELOAD QUEUED':a.ammo[i]?'':a.reserve[i]?'[R]  RELOAD':
  a.ammo[other]||a.reserve[other]?'['+(i===5?1:2)+']  '+W[other].name.toUpperCase():'NO AMMO';
- if(hint)label(hint,x,y,16,gold)
+ if(hint)label(hint,x,y,16,gold);
+ if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label('Walk over pouches',x,y+20,13,white)
 }
 function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
@@ -2431,9 +2495,20 @@ function hudDraw(){
  marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
  }
  for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
+ if(!drill&&a.reserve[a.kit.w]<mag(a,a.kit.w))for(let f of pouches){
+ if(!f.o.visible||a.p.distanceToSquared(f.p)>14**2)continue;
+ let top=f.p.clone().add(V(0,.55,0));
+ if(visible(eye(a),top))marker(top,'AMMO',gold)
+ }
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
- pops.forEach((p,j)=>{if(now-p.t<1.5)label(p.s,x+47,y-32-j*22,17,gold,'left')});
+ // On narrow displays, fit the latest two notices between the reticle and weapon hint.
+ let compact=w<840&&!drill;
+ pops.forEach((p,j)=>{
+ if(now-p.t>=1.5)return;
+ if(!compact)label(p.s,x+47,y-32-j*22,17,gold,'left');
+ else if(j<2)label(p.s,x,y+43-j*19,14,gold)
+ });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
  if(!hc&&!drill){
  map(30+m/2,28+m/2,m);label('MILL CREEK',30,m+45,13,white,'left','Consolas');
@@ -2586,7 +2661,7 @@ function tick(){
  else bot(a)
  }
  if(drill){effects();return}
- equipment();air();
+ equipment();air();collectAmmo();
  if(emp){if(emp.carrier)emp.p.copy(emp.carrier.p);emp.o.visible=!emp.carrier;emp.o.position.copy(emp.p);emp.o.position.y+=.28;emp.light.position.copy(emp.p);emp.light.position.y+=1.7;emp.light.intensity=emp.planted?8+7*Math.sin(now*12):0}
  if(now-clock>.045){clock=now;historyFrames.push(recordFrame());while(historyFrames[0].t<now-3.1)historyFrames.shift()}
  }
@@ -2638,7 +2713,7 @@ function loop(ms){
  fieldWind();drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
- let hidden=[...grenades,...aircraft,...bombs,...packages,...smoke].map(f=>f.o);
+ let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);
  if(emp)hidden.push(emp.o,emp.light);
  hidden=hidden.filter(o=>o.visible);
  for(let o of hidden)o.visible=false;
