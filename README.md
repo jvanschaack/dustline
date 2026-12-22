@@ -122,7 +122,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. A custom **Vertical mouse** setting or **Invert mouse Y** needs version 7. To export without those settings, set Vertical mouse to 100% and turn off Invert mouse Y. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
 
 ## Controls
 
@@ -305,6 +305,7 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 
 | If you notice… | Try this |
 | --- | --- |
+| Turning left and right feels right but looking up and down feels too fast | Pause and lower [**Settings → Vertical mouse**](docs/vertical-aim/controls.jpg). Try 70% in Steel drill. The default is 100%. **Invert mouse Y** reverses up and down. Both settings work with a free cursor or mouse capture. The map, arrow keys and class preview keep their usual controls. |
 | The view points straight up or down | Press **Home** during live play or Cyber setup to level it. With a free cursor, [Home lights up](docs/mouse-help/steep.jpg) near either limit. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. If you reposition the cursor with **X**, use the map or leave the window while looking up, [compare the return stroke](docs/steep/compare.webm). The corrected view is on the right. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
 | A visible cursor or a turn that keeps going | If the bottom bar offers **P**, press it to retry mouse capture. The bar [disappears on success](docs/mouse-help/locked.jpg). With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to [reposition the pointer](docs/mouse-help/move.jpg) without aiming. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
