@@ -3931,7 +3931,7 @@ const pouchModel=rigidPart(b=>{
  b(0xc4793c,i*.085,.423,0,.059,.077,.059,cone)
  }
 });
-const pouches=[],pouchLimit=24,pouchLife=30;
+const pouches=[],pouchLimit=24,pouchLife=30,radioRadius=1.45,radioMarkerRange=30;
 function dropAmmo(b,team){
  b.droppedAmmo=true;
  let f=pouches.find(f=>!f.until);
@@ -3962,7 +3962,7 @@ function dropAmmo(b,team){
 // In Salvage the radio replaces a pouch. Its team is the side that can
 // score from it. Both sides see the radio, even with full reserves.
 function recoverRadio(f){
- let best=null,range=1.45**2;
+ let best=null,range=radioRadius**2;
  for(let a of units){
  if(a.dead)continue;
  let d=a.p.distanceToSquared(f.p);
@@ -4675,7 +4675,11 @@ function interaction(a,assigned){
  if(b)return ['Revive',b,C.revive]
  }
  }
- let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];
+ let pack=packages.find(b=>!b.taken&&nearPoint(b.p));
+ if(pack){
+ if(opt.mode===3&&a!==me&&radioFirst(a,pack))return null;
+ return ['Capture',pack,C.capture]
+ }
  // Hand off only after local interactions, including rescues, have priority.
  if(a===me&&canTakeCase(emp?.carrier))return ['Handoff',emp.carrier,.35];
  return null
@@ -5282,9 +5286,9 @@ function radioApproach(p){
  if(onSteps(p))return p;
  let high=upperFloor(p),surface=high?upstairs:grid;
  if(surface[node(p.x,p.z)])return p;
- let best=p,range=1.45**2;
- for(let x=Math.ceil(p.x-1.45);x<=p.x+1.45;x++)
- for(let z=Math.ceil(p.z-1.45);z<=p.z+1.45;z++){
+ let best=p,range=radioRadius**2;
+ for(let x=Math.ceil(p.x-radioRadius);x<=p.x+radioRadius;x++)
+ for(let z=Math.ceil(p.z-radioRadius);z<=p.z+radioRadius;z++){
  let n=node(x,z),lower=p.y<-.4&&lowerNode[n];
  if(!lower&&!surface[n])continue;
  let q=lower?pos(lower):V(x,high?3.3:ground(x,z),z);
@@ -5292,6 +5296,19 @@ function radioApproach(p){
  if(d<range&&inReach({p:q,h:C.height[0]},p)){best=q;range=d}
  }
  return best
+}
+function salvageDeadline(){return ends-(round===1?C.time/2:0)}
+// An assignment can arrive after the crate hold starts. Race a match
+// point, or take a scoring radio that won't wait for the remaining hold.
+function radioFirst(a,pack){
+ let f=a.radio;
+ if(!f||f.until<=now||a.target||a.hide>now||a.blind>now||rally?.goals.has(a))return false;
+ let left=Math.min(f.until,salvageDeadline())-now;
+ let run=(a.p.distanceTo(f.p)-radioRadius)/botSpeed(a);
+ if(run<=0||run>=left)return false;
+ let hold=a.action?.target===pack?a.action.start+a.action.time-now:C.capture;
+ if(score[f.team]===salvageLimit-1&&run<hold)return true;
+ return f.team===a.team&&run+hold>=left
 }
 function salvageOrders(){
  if(now<nextSearch)return;
@@ -7177,6 +7194,28 @@ function drawScope(x,y,h){
  }
  ctx.restore()
 }
+function salvageAmmoHint(a){
+ let left=salvageDeadline()-now,nearest=Infinity;
+ for(let f of pouches){
+ if(f.team!==a.team||f.until<=now)continue;
+ let d=a.p.distanceTo(f.p);
+ if(d<radioRadius+C.tac*Math.min(left,f.until-now))nearest=Math.min(nearest,d)
+ }
+ // Prefer a marked scoring radio. A blue save never restores ammo.
+ if(nearest<radioMarkerRange)return 'Take a red radio';
+ if(left>C.capture){
+ if(packages.some(b=>!b.taken&&a.p.distanceTo(b.p)<plantRadius+C.tac*(left-C.capture)))return 'Hold [F] at supplies';
+ if(aircraft.some(f=>f.kind===1&&!f.dropped&&f.owner.team===a.team)||
+ bombs.some(b=>b.pack&&b.owner.team===a.team))return 'Supply drop inbound';
+ // Allow time for the flyover, descent and capture before the switch.
+ if(left>10&&a.awards.includes(1)){
+ let slot=a.kit.s.indexOf(1);
+ if(slot>=0||a.bonus===1)return '['+(slot>=0?slot+3:6)+']  Call supply drop'
+ }
+ }
+ if(nearest<Infinity)return 'Take a red radio';
+ return outOfAmmo(a)?'[V]  Melee up close':'Kills drop red radios'
+}
 function weaponHint(a,x,y){
  let i=a.weapon,other=i===5?a.kit.w:5;
  if(throwing?.i===0){
@@ -7216,7 +7255,7 @@ function weaponHint(a,x,y){
  let hint=a.reloadQueued?'RELOAD QUEUED':a.ammo[i]?'':a.reserve[i]?'[R]  RELOAD':
  a.ammo[other]||a.reserve[other]?'['+(i===5?1:2)+']  '+W[other].name.toUpperCase():'NO AMMO';
  if(hint)label(hint,x,y,16,gold);
- if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label(opt.mode===3?'Take a red radio':'Walk over pouches',x,y+20,13,white)
+ if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label(opt.mode===3?salvageAmmoHint(a):'Walk over pouches',x,y+20,13,white)
 }
 // Show a rescue assignment separately from a started hold. Seeing an
 // opponent can pull the runner away before they reach the casualty.
@@ -7430,7 +7469,7 @@ function hudDraw(){
  for(let b of packages)if(!b.taken)marker(b.p.clone().add(V(0,.65,0)),'SUPPLIES',gold,true);
  if(!drill&&ads<.1&&opt.mode===3){
  for(let take of [true,false]){
- let best=null,distance=30;
+ let best=null,distance=radioMarkerRange;
  for(let f of pouches){
  if(f.until<=now||take!==(f.team===a.team))continue;
  let d=a.p.distanceTo(f.p);
