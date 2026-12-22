@@ -114,7 +114,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record creates a version 4 profile. Import it into a copy with Salvage support.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. Turning on **Combat captions** creates a version 5 profile. To transfer to an older copy, turn captions off before exporting and use a copy that supports your modes and records.
 
 ## Controls
 
@@ -159,7 +159,7 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge goes to the deck unless you scroll down. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg). Go [prone below the bank](docs/bank-sight/after.jpg) to break a distant shooter's line of sight. They can see over the crest as they approach.
 
-**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot.
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot. The [barn loft](docs/loft/after.jpg) has an open stairwell and timber braces. The [patchwork star](docs/loft/dusk.jpg) marks the creek end.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
@@ -220,6 +220,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
+
+**Play with the sound off.** In [Settings](docs/captions/options.jpg), turn on **Combat captions**. A [short label](docs/captions/after.jpg) marks nearby gunfire, footsteps or reloads from either team, even at zero volume. A chevron shows which side the sound came from. A centered sound has no arrow. Labels stay for just under a second. Walls and quieter equipment can make a sound too faint to show. Look [above your health](docs/captions/compact.jpg) when an objective needs the space under the timer.
 
 [Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
 

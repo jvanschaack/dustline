@@ -1025,6 +1025,18 @@ Passed 27 Node checks and 18 Chromium suites. In Chrome 159 an offline local cop
 
 ## 139 · Guard both ways
 
-On `codex/rally-watch`, two settled allies divide the approaches to a rally. Each checks 24 directions once against terrain and solid cover. The first favors the front and the second favors open ground outside the first guard's view. A remembered contact or a callout takes precedence.
+In [#147](https://github.com/jvanschaack/dustline/pull/147), two settled allies divide the approaches to a rally. Each checks 24 directions once against terrain and solid cover. The first favors the front and the second favors open ground outside the first guard's view. A remembered contact or a callout takes precedence.
 
 After real bot arrivals in 18 staged situations, the pair could see 2,660 of 3,310 quiet, unobstructed test positions in one perception check, up from 1,249. Coverage directly ahead dipped from 1,120 to 1,115 of 1,213. This measures detection opportunities, not wins. Passed 27 Node checks and 15 Chromium suites. [Before](docs/rally-watch/before.jpg) · [Under the bridge](docs/rally-watch/after.jpg) · [Barn](docs/rally-watch/barn.jpg)
+
+## 140 · Read the barn loft
+
+In [#148](https://github.com/jvanschaack/dustline/pull/148), plank flooring runs around the stair opening, knee braces sit between the windows and a red and cream patchwork star marks the creek end. The posts, gambrel rafters and boards are procedural. The upper windows and both hay doors stay clear.
+
+Twelve daylight and dusk views averaged 478 more triangles with unchanged draw, geometry and texture counts. Collision, navigation and random state matched. Isolating the scenery change, all 92 scripted samples matched for health, positions and arrivals. Passed 27 Node checks and 16 Chromium suites after integrating guard behavior. [Before](docs/loft/before.jpg) · [After](docs/loft/after.jpg) · [Dusk](docs/loft/dusk.jpg) · [Paired guards](docs/loft/arrive.jpg) · [Climb from #143 to this build](docs/loft/compare.webm)
+
+## 141 · Follow nearby action with the sound off
+
+On `codex/sound-captions`, Settings offers Combat captions. Up to two labels mark nearby steps, reloads and gunfire, with a chevron for sounds panned to either side. The label records the stereo side when the sound occurs. It never tracks a soldier or names their team. Cover, suppressors and quieter steps reduce the signal. With audio enabled, crowded sounds rejected from the mix are skipped. Muted play still works. Captions avoid the Relay timer and move above health when markers need space. Other urgent prompts can take precedence. The option defaults off and uses profile v5 when enabled. Earlier profiles still import.
+
+In a 30-second scripted 12-player Relay run, 60 samples of positions, kills, health and scores matched with the option on and off, as did the final random state. Passed 27 Node checks and 97 Chromium suites, including voice limits, muted play, direction, old saves, doorway attenuation and short displays down to 320×300. [Before](docs/captions/before.jpg) · [Captions](docs/captions/after.jpg) · [Rotation](docs/captions/compact.jpg) · [Settings](docs/captions/options.jpg)
