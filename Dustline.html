@@ -158,6 +158,26 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .splits .meter i{display:none}
  .practiceTip{font-size:12px}
 }
+.courseTimes td{font-variant-numeric:tabular-nums}
+.courseTimes td:last-child{width:auto}
+@media(max-height:390px){
+ #board:has(.courseTimes){gap:4px;padding:5px 8px}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:1px;margin-bottom:1px}
+ #board:has(.courseTimes) h2{font-size:24px}
+ #board:has(.courseTimes) .report{padding-block:3px}
+ #board:has(.courseTimes) .practiceTip{padding-block:4px;line-height:1.2}
+ .courseTimes :is(th,td){padding-block:2px}
+}
+@media(max-width:760px){
+ .courseTimes td,.courseTimes th{padding-inline:3px;letter-spacing:0}
+ .courseTimes .meter i{display:none}
+}
+@media(max-width:480px){
+ #board:has(.courseTimes) .line>h2{white-space:nowrap}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:.5px;gap:6px}
+ .courseTimes tr:not(.unused) :is(th,td):nth-last-child(2){display:none}
+ #board:has(.courseTimes) .kicker:before{display:none}
+}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
 .drillActions kbd{margin:0;border-color:currentColor;color:inherit}
@@ -4488,6 +4508,11 @@ function scoreTrigger(points,unlit=false){
  popup(points===150?'+150  CENTER':'+100');
  let n=drill.plates.length;
  if(drill.run){
+ if(split.hits===2){
+ // Integer hundredths keep the displayed gap consistent with both times.
+ split.clear=Math.round(100*clamp(drillSeconds+now-ends,0,drillSeconds));
+ if(drill.pace)split.delta=split.clear-drill.pace[drill.active>>1]
+ }
  if(drill.hits===n){
  drill.bonus=10*Math.floor(Math.max(0,ends-now)+1e-7);
  me.score+=drill.bonus;finishDrill()
@@ -4515,6 +4540,13 @@ function drillHud(x,y){
  let center=drill.ring.position,delta=wrap(angle(me.p,center)-me.yaw),meters=Math.round(dist(me.p,center));
  let direction=Math.abs(delta)<.22?'▲':Math.abs(delta)>2.6?'▼':delta>0?'▶':'◀';
  paint(x-117,82,234,28,ink);
+ let previous=drill.splits[stop-2];
+ if(previous&&previous.clear!=null&&drillSeconds+now-ends-previous.clear/100<2&&y>=160){
+ let {range,clear,delta}=previous;
+ let gap=delta==null?'':delta===0?'   /   EVEN':'   /   '+(Math.abs(delta)/100).toFixed(2)+'s '+(delta<0?'AHEAD':'BEHIND');
+ paint(x-117,110,234,23,ink);
+ label(range.toUpperCase()+'   '+(clear/100).toFixed(2)+'s'+gap,x,120,13,delta<0?blue:delta>0?gold:white)
+ }
  let below=stop===3&&me.p.y<-.04&&dist(me.p,center)<=courseRadius;
  label(below?'RING 3 ON THE BRIDGE':direction+'   MOVE TO RING '+stop+'   /   '+meters+' m',x,96,15,gold);
  return
@@ -4549,7 +4581,19 @@ function practiceTip(){
  if(drill.outside)return drill.outside+' shot'+(drill.outside===1?' was':'s were')+' outside the ring. Step inside before firing.';
  if(drill.hits<8)return 'Sprint to the next ring after each pair. Hold Shift and move forward.';
  if(drill.centers<8)return 'A center hit earns 50 extra points. Each full second left adds 10.';
- return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.'
+ if(drill.pace){
+ // Compare the leg itself. An early loss carries forward in the total.
+ let slow=0,index=0;
+ drill.splits.forEach(({delta},i)=>{
+ let lost=delta-(i?drill.splits[i-1].delta:0);
+ if(lost>slow){slow=lost;index=i}
+ });
+ if(slow>=15){
+ let leg=(index?drill.splits[index-1].range+' to ':'')+drill.splits[index].range;
+ return leg+' took '+(slow/100).toFixed(2)+'s longer.'+(index?' Sprint after the second hit.':' Turn to plate two sooner.')
+ }
+ }
+ return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.';
  }
  let misses=drill.shots-drill.hits;
  if(drill.unlit&&drill.unlit*2>=misses)
@@ -4614,13 +4658,22 @@ function aimReview(){
 }
 function drillReport(){
  let plot=drill.group.length>0;
- let rows=drill.splits.map(({range,shots,hits,centers})=>{
- if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
+ let timing=drill.run?'<th>Time</th>'+(drill.pace?'<th>Vs last</th>':''):'';
+ let rows=drill.splits.map(({range,shots,hits,centers,clear,delta})=>{
+ if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="'+(drill.pace?6:drill.run?5:4)+'">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
- return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ let times='';
+ if(drill.run){
+ times='<td>'+(clear==null?'—':(clear/100).toFixed(2)+'s')+'</td>';
+ if(drill.pace){
+ let gap=delta==null?'—':delta===0?'Even':(delta<0?'−':'+')+(Math.abs(delta)/100).toFixed(2)+'s';
+ times+='<td style="color:'+(delta<0?blue:delta>0?gold:white)+'">'+gap+'</td>'
+ }
+ }
+ return '<tr><td>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
- return (plot?'<div class="rangeReview">':'')+'<table class="splits" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ return (plot?'<div class="rangeReview">':'')+'<table class="splits'+(drill.run?' courseTimes':'')+'" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th>'+timing+'<th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
  rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
@@ -5067,7 +5120,10 @@ function newRound(){
 }
 function start(practice=false,opening=1,testSlot){
  openingSide=practice?1:opening;
- drill=practice?{testSlot,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
+ // A retry races the last eight-plate finish. Timeouts and restarts
+ // keep that pace until the player leaves the course.
+ let pace=practice==='run'&&drill?.run?(drill.hits===8?drill.splits.map(s=>s.clear):drill.pace):null;
+ drill=practice?{testSlot,pace,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
