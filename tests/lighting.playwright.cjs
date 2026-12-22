@@ -38,7 +38,7 @@ async function run() {
       if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
       const trucks=solids.filter(b=>b.thin&&(b.m==='truck'||b.m==='rust'));
       const bodies=scene.children.filter(o=>o.material===M.fleet);
-      if(trucks.length!==8||bodies.reduce((n,o)=>n+o.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
+      if(trucks.length!==8||bodies.reduce((n,o)=>n+o.instanceMatrix.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
         throw Error('Expected eight trucks sharing two models');
       for(const b of trucks){
         const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
