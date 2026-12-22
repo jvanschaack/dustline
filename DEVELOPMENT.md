@@ -1008,10 +1008,16 @@ Review found two rejected landings and a blocked approach under the west bridge.
 
 ## 137 · Recover a steep view on a small screen
 
-On `codex/mouse-help`, the free-cursor strip keeps lock status, Home and X visible. A steep view highlights Home. Holding X highlights cursor movement. P appears only if capture can be requested. The guide disappears when capture succeeds. Aim sensitivity and input math are unchanged.
+In [#144](https://github.com/jvanschaack/dustline/pull/144), the free-cursor strip keeps lock status, Home and X visible. A steep view highlights Home. Holding X highlights cursor movement. P appears only if capture can be requested. The guide disappears when capture succeeds. Aim sensitivity and input math are unchanged.
 
 Chrome 159 and Chromium refused real lock requests inside a restricted test page. Retried with P, checked X, leveled both pitch extremes and tested 320–1280 px widths and a simulated missing API. Chrome also captured successfully on an unrestricted page. Passed 27 Node checks and 16 Chromium suites. Physical mouse feedback is still pending. [Before](docs/mouse-help/before.jpg) · [Steep view](docs/mouse-help/steep.jpg) · [Hold X](docs/mouse-help/move.jpg) · [Locked](docs/mouse-help/locked.jpg)
 
 ### Design review
 
 The route choices now help players plan a flank without memorizing another key. The filmed climb also exposes the next weakness. Once upstairs both allies turn the same way, leaving the other approaches unguarded. Check their lines of sight before adding more orders. Station is visible from farther out but the barn loft lacks a similar landmark. Make the controls easier to use on entry and explore a way to follow nearby action with the sound off.
+
+## 138 · Start from the keyboard
+
+On `codex/entry-focus`, Deploy receives focus on initial load and return from play. Enter opens the first briefing, a separate press starts the match, and two Tabs reach Steel. Previously the first deployment took 15 Tabs and Steel took 17. Forward Tab now reaches Settings in seven presses instead of three. A held Enter or Space cannot activate the next screen. Mouse navigation and manual focus within the lobby are preserved.
+
+Passed 27 Node checks and 18 Chromium suites. In Chrome 159 an offline local copy passed six browser suites, launched Steel and a 12-player match from the keyboard and returned from both pitch limits with Home. [Before](docs/entry/before.jpg) · [After](docs/entry/after.jpg)
