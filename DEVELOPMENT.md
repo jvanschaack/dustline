@@ -760,8 +760,14 @@ Players can now practice the same sprint, brake and fire sequence they need to c
 
 ## 101 · Return fire at a gunship
 
-On `codex/anti-air`, hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
+In [#108](https://github.com/jvanschaack/dustline/pull/108), hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
 
 Independent review reproduced an old hull percentage returning when a second aircraft crossed the sight and went down. The latest hit now replaces the first, including on destruction. Passed 27 Node checks and nine Chromium suites.
 
 A scripted burst tracked a gunship with return fire held for the test. The Rampart needed 19 direct hits, about 1.7 seconds at full cadence. A gunship can kill an exposed soldier sooner. Try breaking cover while it engages another target. [Before](docs/counter/before.jpg) · [Scoped hit](docs/counter/hull.jpg) · [Compact](docs/counter/compact.jpg) · [Burst](docs/counter/burst.jpg) · [Destroyed](docs/counter/down.jpg)
+
+## 102 · Locate a gunship by sound
+
+On `codex/rotor-audio`, the helicopter's four blades drive a procedural beat beneath the turbine whine. The two nearest gunships follow the player or spectated soldier in stereo. Passing under a roof muffles them. Killcam, pause, mute, menu and the end of the flight stop the loops. Supply flights stay distinct and quiet.
+
+Passed 27 Node tests and ten integrated Chromium suites. In an offline Web Audio render, cover reduced rotor RMS from 0.01162 to 0.00405 (9.2 dB). Pause and replay reached silence. At quarter volume the measured signal was 25.5% of full. [Listen to a seven-second flyby with gunfire and pause](docs/rotor/flyby.mp3)
