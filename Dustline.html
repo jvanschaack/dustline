@@ -16,6 +16,10 @@ nav button{height:100%;position:relative;color:#dde1df}nav button.active{color:v
 .tag{margin-left:auto;font:600 11px Consolas,monospace;letter-spacing:1.4px;gap:10px}.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#98edac;box-shadow:0 0 10px #76fe92}
 main{flex:1;display:flex;align-items:center;padding:20px var(--edge);overflow:auto;position:relative}section{margin:auto 0;width:clamp(350px,min(33vw,57vh),600px)}.line{justify-content:space-between;gap:10px}
 .kicker{color:var(--gold);display:flex;align-items:center;gap:10px;letter-spacing:2.5px}.kicker:before{content:"";display:inline-block;width:24px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 9px)}
+.lobbyBest{font-size:clamp(12px,1vw,16px);letter-spacing:1px;white-space:nowrap;min-width:0}
+.lobbyBest span{color:#f8f7ef;overflow:hidden;text-overflow:ellipsis}
+.lobbyBest:before{flex:none}
+@media(max-width:420px){.lobbyBest{letter-spacing:.4px;gap:7px}.lobbyBest:before{display:none}}
 .arrows{gap:6px}.arrows button{width:32px;height:30px;border:1px solid #ffffff57;background:#171e2266}.arrows button:hover{border-color:var(--gold)}
 h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label);margin:.15em 0;text-transform:uppercase;letter-spacing:.01em}h1{margin-left:-.04em}p{margin:0 0 3.4vh;color:#d4d7d5;font-size:clamp(14px,1.12vw,20px)}
 .row{border-top:1px solid #ffffff36;min-height:clamp(37px,6.05vh,74px);letter-spacing:1.15px;gap:13px;font-size:clamp(13px,1.05vw,19px)}.row:last-of-type{border-bottom:1px solid #ffffff36}.row>svg{color:#cad0d0;width:1.47em;height:1.47em}
@@ -27,7 +31,10 @@ h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label)
 .wide{width:min(740px,88vw);padding:24px 32px;background:#0b141bed;border-left:3px solid var(--gold)}select{background:#233139;padding:9px;width:100%;font-size:15px;margin-top:4px}label{font:600 12px "Arial Narrow",Arial;letter-spacing:1.4px;text-transform:uppercase;color:#bec9ce}select{color:#fff}input{accent-color:var(--gold);width:42%;margin-left:auto}table{width:100%;border-collapse:collapse;text-align:right;font:14px Consolas,monospace}td,th{padding:5px 7px}td:first-child,th:first-child{text-align:left}tr:nth-child(odd){background:#ffffff0b}th{color:#aaa;font-size:11px}#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:95vh;overflow:auto;width:min(94vw,940px);z-index:2}#board h2{margin:0 0 12px}#board p{margin-bottom:12px}#board .primary{margin-top:12px}
 [hidden]{display:none!important}@media(max-width:800px){.tag,#place{display:none}nav{gap:14px}.brand{margin-right:24px}nav button{font-size:11px;letter-spacing:1px}section{max-width:86vw}.grid{gap:8px}.panel{padding:18px}}
 .tag.warning{color:var(--gold)}.tag.warning:before{background:currentColor;box-shadow:none}
-@media(max-width:800px){.tag.warning{display:flex;position:absolute;right:12px;top:66px;background:#111b21;padding:5px 9px;z-index:1;font-size:10px}}
+@media(max-width:800px){
+ .tag.warning{display:block;font-size:10px;text-align:right;letter-spacing:.5px;max-width:110px}
+ header:has(.tag.warning) nav{flex-shrink:0;margin-right:8px}
+}
 input:focus-visible{outline:2px solid white}
 button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -50,7 +57,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide select{font-size:14px;padding:4px 5px;margin-top:2px}
  .wide label{font-size:11px}.wide small{margin-top:6px}
  .help{min-height:26px;font-size:13px}
- .tag.warning{top:52px}#place{bottom:10vh}
+ #place{bottom:10vh}
 }
 @media(max-width:1200px),(max-height:670px){
  .step{width:49%}.step b{font-size:14px;letter-spacing:.6px}
@@ -157,6 +164,26 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .splits td:last-child{width:auto}
  .splits .meter i{display:none}
  .practiceTip{font-size:12px}
+}
+.courseTimes td{font-variant-numeric:tabular-nums}
+.courseTimes td:last-child{width:auto}
+@media(max-height:390px){
+ #board:has(.courseTimes){gap:4px;padding:5px 8px}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:1px;margin-bottom:1px}
+ #board:has(.courseTimes) h2{font-size:24px}
+ #board:has(.courseTimes) .report{padding-block:3px}
+ #board:has(.courseTimes) .practiceTip{padding-block:4px;line-height:1.2}
+ .courseTimes :is(th,td){padding-block:2px}
+}
+@media(max-width:760px){
+ .courseTimes td,.courseTimes th{padding-inline:3px;letter-spacing:0}
+ .courseTimes .meter i{display:none}
+}
+@media(max-width:480px){
+ #board:has(.courseTimes) .line>h2{white-space:nowrap}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:.5px;gap:6px}
+ .courseTimes tr:not(.unused) :is(th,td):nth-last-child(2){display:none}
+ #board:has(.courseTimes) .kicker:before{display:none}
 }
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
@@ -276,7 +303,9 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-height:410px){
  main>section:not(.wide) .line:has(.arrows){float:right;margin-top:10px}
- main>section:not(.wide) .line:has(.arrows) .kicker{display:none}
+ main>section:not(.wide) .line:has(.arrows) .kicker:not(.lobbyBest),.lobbyBest:before{display:none}
+ .lobbyBest{display:block;text-align:right;font-size:11px;line-height:1.25;letter-spacing:.4px;max-width:105px}
+ .lobbyBest span{display:block}
  main section:not(.wide) p{clear:right;font-size:13px}
  .bench .wide{padding-block:5px}
  .bench .wide small{line-height:12px}
@@ -321,6 +350,13 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide .row{min-height:24px}
  main>.wide{padding-block:5px}
  main>.wide h2{display:none}
+}
+@media(max-height:339px) and (max-width:580px){
+ main section:not(.wide){padding-block:2px}
+ main>section:not(.wide) .line:has(.arrows){margin-top:2px}
+ main section:not(.wide) .row{min-height:22px}
+ main section:not(.wide) p{font-size:12px;line-height:1.1}
+ main section:not(.wide) .primary{height:29px;margin-top:3px}
 }
 .profileLink,#profileClose{color:#e6edf0;font:700 12px "Arial Narrow",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border:1px solid #ffffff54}
 .profileLink:hover,#profileClose:hover{color:var(--gold);border-color:currentColor}
@@ -883,6 +919,36 @@ function barnLoft(x,z){
  patch('trim',.79,9.71,pi/4);
  patch('red',.45,9.69)
 }
+function millFloor(x,z){
+ // Short end decks meet the long planks on either side of the stairwell.
+ part('threshing',x+1.5,3.3,z,13,1,19,0,0,0,decking);
+ const axle=x+2.64;
+ part('slate',axle,6.32,z,.14,18.6,.14,pi/2,0,0,tube);
+ for(let s of [-1,1]){
+ part('threshing',x-6.5,3.3,z+s*6.25,6.5,1,3,0,pi/2,0,decking);
+ // Steel bents carry the line shaft above a standing jump.
+ const beam=z+s*3.135,face=z+s*9.325;
+ part('slate',x,6.49,beam,15.68,.16,.13);
+ part('dark',x,6.409,beam,15.68,.047,.35);
+ part('ochre',axle,6.32,beam,.34,.26,.27);
+ for(let t of [-1,1]){
+ part('slate',x+t*7.82,4.88,beam,.09,3.16,.32);
+ part('ochre',x+t*7.81,3.94,beam,.1,.18,.33);
+ part('slate',x+t*7.45,6.36,beam,.84,.1,.17,0,0,-t*.26)
+ }
+ for(let [m,y,h] of [['slate',3.46,.32],['ochre',3.63,.045]]){
+ part(m,x,y,face,15.7,h,.09);
+ part(m,x+s*7.825,y,z,.09,h,18.6)
+ }
+ // Belt drives sit against the brick piers between window bays.
+ part('slate',axle,4.77,face,1.8,.09,1.8,pi/2,0,0,tube);
+ part('slate',axle,6.32,face,.32,.09,.32,pi/2,0,0,tube);
+ for(let t of [-1,1])part('dark',axle+t*.466,5.8,face,.084,1.39,.112,0,0,t*.497);
+ for(let i=0;i<3;i++)part('ochre',axle,4.77,face-s*.05,1.53,.12,.03,0,0,i*pi/3);
+ part('dark',axle,4.77,face-s*.068,.38,.38,.036,0,0,pi/4);
+ part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -943,6 +1009,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
+ if(type==='mill')millFloor(x,z);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
@@ -4556,6 +4623,11 @@ function scoreTrigger(points,unlit=false){
  popup(points===150?'+150  CENTER':'+100');
  let n=drill.plates.length;
  if(drill.run){
+ if(split.hits===2){
+ // Integer hundredths keep the displayed gap consistent with both times.
+ split.clear=Math.round(100*clamp(drillSeconds+now-ends,0,drillSeconds));
+ if(drill.pace)split.delta=split.clear-drill.pace[drill.active>>1]
+ }
  if(drill.hits===n){
  drill.bonus=10*Math.floor(Math.max(0,ends-now)+1e-7);
  me.score+=drill.bonus;finishDrill()
@@ -4583,6 +4655,13 @@ function drillHud(x,y){
  let center=drill.ring.position,delta=wrap(angle(me.p,center)-me.yaw),meters=Math.round(dist(me.p,center));
  let direction=Math.abs(delta)<.22?'▲':Math.abs(delta)>2.6?'▼':delta>0?'▶':'◀';
  paint(x-117,82,234,28,ink);
+ let previous=drill.splits[stop-2];
+ if(previous&&previous.clear!=null&&drillSeconds+now-ends-previous.clear/100<2&&y>=160){
+ let {range,clear,delta}=previous;
+ let gap=delta==null?'':delta===0?'   /   EVEN':'   /   '+(Math.abs(delta)/100).toFixed(2)+'s '+(delta<0?'AHEAD':'BEHIND');
+ paint(x-117,110,234,23,ink);
+ label(range.toUpperCase()+'   '+(clear/100).toFixed(2)+'s'+gap,x,120,13,delta<0?blue:delta>0?gold:white)
+ }
  let below=stop===3&&me.p.y<-.04&&dist(me.p,center)<=courseRadius;
  label(below?'RING 3 ON THE BRIDGE':direction+'   MOVE TO RING '+stop+'   /   '+meters+' m',x,96,15,gold);
  return
@@ -4617,7 +4696,19 @@ function practiceTip(){
  if(drill.outside)return drill.outside+' shot'+(drill.outside===1?' was':'s were')+' outside the ring. Step inside before firing.';
  if(drill.hits<8)return 'Sprint to the next ring after each pair. Hold Shift and move forward.';
  if(drill.centers<8)return 'A center hit earns 50 extra points. Each full second left adds 10.';
- return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.'
+ if(drill.pace){
+ // Compare the leg itself. An early loss carries forward in the total.
+ let slow=0,index=0;
+ drill.splits.forEach(({delta},i)=>{
+ let lost=delta-(i?drill.splits[i-1].delta:0);
+ if(lost>slow){slow=lost;index=i}
+ });
+ if(slow>=15){
+ let leg=(index?drill.splits[index-1].range+' to ':'')+drill.splits[index].range;
+ return leg+' took '+(slow/100).toFixed(2)+'s longer.'+(index?' Sprint after the second hit.':' Turn to plate two sooner.')
+ }
+ }
+ return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.';
  }
  let misses=drill.shots-drill.hits;
  if(drill.unlit&&drill.unlit*2>=misses)
@@ -4682,13 +4773,22 @@ function aimReview(){
 }
 function drillReport(){
  let plot=drill.group.length>0;
- let rows=drill.splits.map(({range,shots,hits,centers})=>{
- if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
+ let timing=drill.run?'<th>Time</th>'+(drill.pace?'<th>Vs last</th>':''):'';
+ let rows=drill.splits.map(({range,shots,hits,centers,clear,delta})=>{
+ if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="'+(drill.pace?6:drill.run?5:4)+'">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
- return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ let times='';
+ if(drill.run){
+ times='<td>'+(clear==null?'—':(clear/100).toFixed(2)+'s')+'</td>';
+ if(drill.pace){
+ let gap=delta==null?'—':delta===0?'Even':(delta<0?'−':'+')+(Math.abs(delta)/100).toFixed(2)+'s';
+ times+='<td style="color:'+(delta<0?blue:delta>0?gold:white)+'">'+gap+'</td>'
+ }
+ }
+ return '<tr><td>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
- return (plot?'<div class="rangeReview">':'')+'<table class="splits" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ return (plot?'<div class="rangeReview">':'')+'<table class="splits'+(drill.run?' courseTimes':'')+'" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th>'+timing+'<th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
  rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
@@ -5135,7 +5235,10 @@ function newRound(){
 }
 function start(practice=false,opening=1,testSlot){
  openingSide=practice?1:opening;
- drill=practice?{testSlot,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
+ // A retry races the last eight-plate finish. Timeouts and restarts
+ // keep that pace until the player leaves the course.
+ let pace=practice==='run'&&drill?.run?(drill.hits===8?drill.splits.map(s=>s.clear):drill.pace):null;
+ drill=practice?{testSlot,pace,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
@@ -5145,10 +5248,11 @@ function start(practice=false,opening=1,testSlot){
  {Revive:0,Defuse:0,Plant:0,pickups:0}:opt.mode===3?{}:{zones:0,reached:0,contested:0};
  newRound()
 }
+const matchBestKeys=['tdmBest','cyberBest','relayBest','salvageBest'];
 function matchBest(){
  let mode=opt.mode,top=Math.max(...score);
  if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:mode===3?salvageLimit:C.limit))return;
- let key=['tdmBest','cyberBest','relayBest','salvageBest'][mode],previous=opt[key];
+ let key=matchBestKeys[mode],previous=opt[key];
  let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:mode===3?me.taken:Math.floor(me.held+1e-7);
  if(value>previous){opt[key]=value;save()}
  if(value||previous)return {mode,value,previous}
@@ -6418,6 +6522,14 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
+function modeKicker(){
+ const mode=opt.mode,value=opt[matchBestKeys[mode]];
+ if(playing||!value)return '<div class="kicker">'+(playing?'Paused':'Game mode')+'</div>';
+ const unit=[value===1?'kill':'kills',value===1?'objective':'objectives','held',value===1?'radio taken':'radios taken'][mode];
+ const stat=(mode===2?timeStr(value):value)+' '+unit;
+ const label='Personal best · '+stat+(mode===1?' (plants, defuses and revives)':'')+(canSave?'':' · Session only');
+ return '<div class="kicker lobbyBest" id="lobbyBest" role="note" aria-label="'+label+'" title="'+label+'">Best <span>'+stat+'</span></div>'
+}
 function menu(p=0,edit){
  stopCombatAudio();
  menuDirty=true;
@@ -6437,7 +6549,8 @@ function menu(p=0,edit){
  let shown=testing?drill.testSlot:opt.slot;
  $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(edit!=null)$('main').querySelector('select').focus();
  else if(navFocus)$('nav').children[p].focus();

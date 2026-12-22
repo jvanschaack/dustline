@@ -98,7 +98,7 @@ In Cyber Attack, [defend the north site](docs/rematch/map.jpg) on the first two 
 
 ### Personal records
 
-Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Salvage counts enemy radios you took yourself. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
+Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Salvage counts enemy radios you took yourself. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count. Back in **Play**, cycle the modes to see your best [time held](docs/lobby-best/after.jpg), [radios taken](docs/lobby-best/salvage.jpg), kills or objectives. The label appears after your first positive score in that mode.
 
 ![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
 
@@ -159,7 +159,7 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge goes to the deck unless you scroll down. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg). Go [prone below the bank](docs/bank-sight/after.jpg) to break a distant shooter's line of sight. They can see over the crest as they approach.
 
-**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot. The [barn loft](docs/loft/after.jpg) has an open stairwell and timber braces. The [patchwork star](docs/loft/dusk.jpg) marks the creek end.
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot. The [barn loft](docs/loft/after.jpg) has an open stairwell and timber braces. The [patchwork star](docs/loft/dusk.jpg) marks the creek end. In the [mill](docs/mill-interior/compare.webm), black steel beams frame the upper floor. Follow the overhead shaft to a [belt drive](docs/mill-interior/drive.jpg) between the windows.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
@@ -258,6 +258,10 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 3. Stay on the [bridge deck](docs/course/bridge.jpg) for ring three. Finish all eight plates for 10 extra points per whole second left.
 
 [Watch a scripted run](docs/course/run.webm) or [see a report by ring](docs/course/report.jpg). Hold **T** during a timed attempt to restart. Tap **T** after the report to run again.
+
+**Race your last finish.** After all eight plates, choose **Try again**. The [next ring arrow](docs/pace/moving.jpg) shows whether you're ahead or behind. **Time** counts from your first shot through the second hit at each ring. Under **Vs last**, a minus sign means faster. A timeout or an early retry keeps the same comparison. Leaving Creek run clears the times and keeps your best score.
+
+![Creek run retry report showing a quarter-second deficit at Truck and a finish 0.32 seconds faster](docs/pace/after.jpg)
 
 ## Steel drill
 
