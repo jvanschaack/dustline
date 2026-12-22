@@ -48,7 +48,9 @@ async function run(){
           check(!actionHint.includes('+1 ALLY'),'preview stayed after teammate left');
           mate.p.z-=4;
         }
-        now+=C.capture-.05;interact(caller);
+        const duration=caller.kit.r===1?1.92:C.capture;
+        check(caller.action?.time===duration,'wrong hold time');
+        now+=duration-.05;interact(caller);
         check(!mate.reserve[w]&&!drop.taken,'early gift');
         now+=.06;interact(caller);
         check(!lead||!actionHint,'stale capture hint');

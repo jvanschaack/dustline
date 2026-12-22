@@ -612,7 +612,7 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
  ['Skiff','Pistol',390,12,31,18,.58,.049,.028,1.3,.12,.48]
 ]};
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
-att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
+att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · fast crates']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
 let opt={sens:1,vertical:100,invertY:0,fov:82,volume:45,captions:0,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['vertical','Vertical mouse',25,150,5],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
@@ -1116,6 +1116,59 @@ function millFront(x,z,w,d){
  }
  }
 }
+// A stencilled freight band between the doorway lamps and upstairs sills.
+// Draw the block letters by hand so the same stencil works offline on any OS.
+function depotPaint(x,z,w,d){
+ const band=document.createElement('canvas'),g=band.getContext('2d');
+ band.width=1024;band.height=64;
+ const yellow='#e9a943',ink='#263331',lime='#f2d7a0';
+ function bar(x,y,w,h,c=ink){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ bar(0,0,1024,64,yellow);
+ for(let y of [2,59])bar(0,y,1024,3);
+ for(let side of [-1,1]){
+ g.save();g.translate(512,0);g.scale(side,1);
+ // Split pinstripes and a crossed timber crate at each end of the word.
+ for(let y of [19,30,41])bar(239,y,252-Math.abs(y-30)*3,4);
+ bar(174,13,42,38);bar(179,18,32,28,yellow);
+ g.translate(195,32);
+ for(let i of [-1,1]){
+ g.save();g.rotate(i*.72);bar(-23,-2,46,4);g.restore()
+ }
+ g.restore()
+ }
+ for(let i=0;i<5;i++){
+ g.save();g.translate(363+i*62,10);
+ const letter='DEPOT'[i];
+ if(letter==='T'){bar(0,0,50,10);bar(18,0,14,44)}
+ else if(letter==='E'){
+ bar(0,0,14,44);
+ for(let y of [0,17,34])bar(0,y,y===17?42:50,10)
+ }else{
+ let h=letter==='P'?30:44,r=letter==='O'?9:0;
+ g.beginPath();g.moveTo(r,0);g.lineTo(41,0);g.lineTo(50,9);g.lineTo(50,h-9);
+ g.lineTo(41,h);g.lineTo(r,h);g.lineTo(0,h-r);g.lineTo(0,r);g.closePath();
+ g.fillStyle=ink;g.fill();
+ if(letter==='P')bar(0,24,14,20);
+ bar(14,9,22,h-18,yellow);
+ bar(24,0,3,h,yellow)
+ }
+ g.restore()
+ }
+ // Chipped edges and streaks of old limewash. Leave the map seed alone.
+ let n=57;
+ const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<2100;i++){
+ let x=next()*1024,y=next()*64,edge=y<5||y>58;
+ bar(x,y,next()*(edge?17:5),next()*(edge?4:2),edge?lime:i%2?'#fff1c844':'#51241333')
+ }
+ const map=new T.CanvasTexture(band);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ M.freight=new T.MeshStandardMaterial({map,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ for(let i=0;i<4;i++){
+ let side=i%2,offset=(side?w:d)/2+.143;
+ part('freight',x+[0,1,0,-1][i]*offset,3.71,z+[1,0,-1,0][i]*offset,
+ (side?d:w)-.26,1,.96,pi/2,0,-i*pi/2,decking)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -1182,6 +1235,7 @@ function building([type,x,z,w,d,m]){
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
  if(type==='mill'){millFloor(x,z);millFront(x,z,w,d)}
+ if(type==='depot')depotPaint(x,z,w,d);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
@@ -5543,11 +5597,16 @@ function inReach(a,p,height=a.h){
  return !trace(o,d.normalize(),l).obj
 }
 // Team orders, interactions and rounds
+function reviveTime(a,b){
+ // A class chosen for a later spawn cannot shorten an existing hold.
+ let f=a.action;
+ return b&&f?.name==='Revive'&&f.target===b?f.time:a.kit.q===2?3:C.revive
+}
 function canRescue(a,b){
  if(!b.down||a.team!==b.team)return false;
- // An existing hold can finish in the last four seconds. A new one cannot.
+ // A hold finishing exactly at the bleed deadline still counts.
  let start=a.action?.name==='Revive'&&a.action.target===b?a.action.start:now;
- return start+C.revive<=b.dead+C.bleed+1e-6
+ return start+reviveTime(a,b)<=b.dead+C.bleed+1e-6
 }
 function rescuer(b){
  let first=null;
@@ -5574,7 +5633,7 @@ function reviveSpace(a){
 }
 function interaction(a,assigned){
  if(a.dead)return null;
- let nearPoint=(p,r=plantRadius)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
+ let nearPoint=(p,r=plantRadius)=>p.distanceTo(a.p)<r&&inReach(a,p);
  if(emp){
  if(emp.planted&&emp.team!==a.team){
  if(a!==me&&emp.defuseAt===now&&emp.defuser!==a)return null;
@@ -5585,10 +5644,10 @@ function interaction(a,assigned){
  }
  if(a!==me)return null
  }
- if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,C.plant*expert];
+ if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,technicianTime(a,C.plant)];
  if(!emp.planted&&!emp.carrier&&nearPoint(emp.p,2))return ['Take EMP',emp,.18];
  if(assigned!==undefined){
- if(assigned&&canRescue(a,assigned)&&nearPoint(assigned.p))return ['Revive',assigned,C.revive]
+ if(assigned&&canRescue(a,assigned)&&nearPoint(assigned.p))return ['Revive',assigned,reviveTime(a,assigned)]
  }else{
  // Finish the current hold even if a lower roster slot goes down beside us.
  let b=a.action?.name==='Revive'?a.action.target:null;
@@ -5598,19 +5657,20 @@ function interaction(a,assigned){
  for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(a!==me||!rescuer(u))&&
  (!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
  }
- if(b)return ['Revive',b,C.revive]
+ if(b)return ['Revive',b,reviveTime(a,b)]
  }
  }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));
  if(pack){
  if(opt.mode===3&&a!==me&&radioFirst(a,pack))return null;
- return ['Capture',pack,C.capture]
+ return ['Capture',pack,technicianTime(a,C.capture)]
  }
  // Hand off only after local interactions, including rescues, have priority.
  if(a===me&&canTakeCase(emp?.carrier))return ['Handoff',emp.carrier,.35];
  return null
 }
-function defuseTime(a){return C.defuse*(a.kit.r===1?.64:1)}
+function technicianTime(a,seconds){return a.kit.r===1?seconds*.64:seconds}
+function defuseTime(a){return technicianTime(a,C.defuse)}
 function canTakeCase(b){
  if(!b||b===me||b.team!==me.team||b.dead||b.action||emp.planted||phase!=='live'||
  tab||fieldMapOpen()||targetingActive()||throwing||me.mantle||b.mantle||me.blind>now||me.knife>now||
@@ -5661,6 +5721,8 @@ function interact(a,assigned){
  }else if(emp)emp.takeFrom=null;
  if(task?.[0]==='Capture'){
  let count=supplyGroup(a,task[1].p).length;
+ let elapsed=keys.KeyF&&a.action?.target===task[1]?now-a.action.start:0;
+ actionHint+='  '+Math.max(.1,task[2]-elapsed).toFixed(1)+'s';
  if(count)actionHint+='   +'+allyCount(count)
  }
  if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
@@ -6135,8 +6197,9 @@ function planRescues(){
  for(let a of units){
  if(a===me||a.dead||a.aid||a.target||a.action||a.hide>now||!canRescue(a,b))continue;
  let d=a.p.distanceTo(b.p),close=d<2.65&&inReach(a,b.p);
- if(d>=(a.kit.r?35:23)||now+C.revive>=(emp.planted?emp.end:ends))continue;
- if(a===emp.carrier&&(!close||dist(a.p,sites[1-a.team])<8||ends-now<=C.revive+C.plant+1))continue;
+ let hold=reviveTime(a);
+ if(d>=(a.kit.r?35:23)||now+hold>=(emp.planted?emp.end:ends))continue;
+ if(a===emp.carrier&&(!close||dist(a.p,sites[1-a.team])<8||ends-now<=hold+C.plant+1))continue;
  let rank=close?d:5+d+(upperFloor(a.p)!==upperFloor(b.p)?10:0)-(a.previousAid===b?3:0);
  if(a===emp.carrier)rank+=20;
  if(rank<cost){best=a;cost=rank}
@@ -6265,7 +6328,7 @@ function radioFirst(a,pack){
  let left=Math.min(f.until,salvageDeadline())-now;
  let run=(a.p.distanceTo(f.p)-radioRadius)/botSpeed(a);
  if(run<=0||run>=left)return false;
- let hold=a.action?.target===pack?a.action.start+a.action.time-now:C.capture;
+ let hold=a.action?.target===pack?a.action.start+a.action.time-now:technicianTime(a,C.capture);
  if(score[f.team]===salvageLimit-1&&run<hold)return true;
  return f.team===a.team&&run+hold>=left
 }
@@ -6463,7 +6526,7 @@ function screenRescue(a){
  if(!b?.down||emp.planted||a===emp.carrier||a.action||a.kit.t!==1||!a.tactical||
  a.grenTime>=now||a.reload||weaponReadyAt(a)>now||a.blind>now||!a.memory||now>=a.forget)return false;
  let p=b.p,d=a.p.distanceTo(p),arrival=now+(d-plantRadius)/botSpeed(a);
- if(d<8||d>17||Math.abs(a.p.y-p.y)>1||arrival+C.revive>=Math.min(ends,b.dead+C.bleed)||
+ if(d<8||d>17||Math.abs(a.p.y-p.y)>1||arrival+reviveTime(a)>=Math.min(ends,b.dead+C.bleed)||
  Math.abs(wrap(angle(a.p,p)-a.yaw))>1.2||!inReach(a,p))return false;
  if(!visible(p.clone().add(V(0,1,0)),a.memory.clone().add(V(0,1.6,0)))||
  smoke.some(f=>f.p.distanceTo(p)<6)||grenades.some(g=>g.i===3&&g.a.team===a.team&&g.p.distanceTo(p)<20))return false;
@@ -7150,7 +7213,14 @@ function loadout(){
  let n=editorSlot,k=opt.kits[n],attachment=attachmentView(k);
  let equip=primary('Equip class','opt.slot=editorSlot;menu(0)');
  let actions=playing?equip:'<div class="kitActions">'+equip+'<button class="testKit" onclick="testClass()">'+icon('reticle')+'Try in Steel drill</button></div>';
- let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5);
+ let field=(name,arr,key,value=k[key])=>{
+ if(key==='r'&&opt.mode===1)arr=[arr[0],'Tech · fast EMP/crates'];
+ if(key==='q'&&(opt.hc||opt.mode===1)){
+ arr=arr.slice();
+ arr[2]=opt.mode!==1?'Medic · inactive':opt.hc?'Medic · 3s revive':'Medic · regen, 3s revive'
+ }
+ return choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5)
+ };
  return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose(playing?'Active class':'Edit class',classes,n,playing?'editorSlot=opt.slot=+this.value':'editorSlot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<span class="supportNote"><br>Air support kills do not extend streaks.</span></small>'+actions+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
 icons.vertical='M12 2v20M6 8l6-6 6 6M6 16l6 6 6-6';
@@ -7490,12 +7560,13 @@ function enterMatch(practice=false,opening=1,testSlot){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
-function releaseCase(){
+// Key-up can land between simulation ticks, even with F back down by the next tick.
+function releaseInteraction(){
  if(emp)emp.takeFrom=null;
- if(me?.action?.name==='Handoff'||me?.action?.name==='Take EMP')me.action=null
+ if(me)me.action=null
 }
 function resetKeys(){
- releaseCase();
+ releaseInteraction();
  for(let k in keys)keys[k]=false;
  fieldHeld=false;
  if(drill)drill.retryAt=0;
@@ -7760,7 +7831,7 @@ onkeydown=e=>{
 onkeyup=e=>{keys[e.code]=false;
  // A complete reposition can fall between ticks. Always re-anchor on release.
  if(e.code==='KeyX'&&!captured())resetCursor();
- if(e.code==='KeyF')releaseCase();if(e.code==='KeyM'){fieldHeld=false;wheelUsed=true}if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+ if(e.code==='KeyF')releaseInteraction();if(e.code==='KeyM'){fieldHeld=false;wheelUsed=true}if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -7791,7 +7862,7 @@ function matchTip(){
  }
  if(opt.mode===1){
  // Focus on the most interrupted hold, then the most completed one.
- const actions=[['Revive',me.revives,'Stay within reach and hold F for four seconds.','Use cover for the four-second revive.'],
+ const actions=[['Revive',me.revives,'Stay close and hold F for 4s, or 3s with Medic.','Use cover during the hold. Medic cuts it from 4s to 3s.'],
  ['Defuse',me.defuses,'Allow over 3s to defuse, or over 1.92s with Technician.','If play continues, carry the EMP to the enemy site.'],
  ['Plant',me.plants,'Keep holding F at the enemy site until the EMP arms.','Watch the armed EMP for enemies trying to defuse.']];
  const [name,done,retry,success]=actions.sort(([a,x],[b,y])=>(stats[b]-y)-(stats[a]-x)||y-x)[0];
@@ -8452,12 +8523,13 @@ function salvageAmmoHint(a){
  }
  // Prefer a marked scoring radio. A blue save never restores ammo.
  if(nearest<radioMarkerRange)return 'Take a red radio';
- if(left>C.capture){
- if(packages.some(b=>!b.taken&&a.p.distanceTo(b.p)<plantRadius+C.tac*(left-C.capture)))return 'Hold [F] at supplies';
+ let capture=technicianTime(a,C.capture);
+ if(left>capture){
+ if(packages.some(b=>!b.taken&&a.p.distanceTo(b.p)<plantRadius+C.tac*(left-capture)))return 'Hold [F] at supplies';
  if(aircraft.some(f=>f.kind===1&&!f.dropped&&f.owner.team===a.team)||
  bombs.some(b=>b.pack&&b.owner.team===a.team))return 'Supply drop inbound';
  // Allow time for the flyover, descent and capture before the switch.
- if(left>10&&a.awards.includes(1)){
+ if(left>7+capture&&a.awards.includes(1)){
  let slot=a.kit.s.indexOf(1);
  if(slot>=0||a.bonus===1)return '['+(slot>=0?slot+3:6)+']  Call supply drop'
  }
@@ -8510,9 +8582,12 @@ function weaponHint(a,x,y){
 // opponent can pull the runner away before they reach the casualty.
 function incomingRescue(){
  if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
- let time=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now-C.revive;
- return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&time>0&&
- a.p.distanceTo(me.p)<plantRadius+time*botSpeed(a))
+ let left=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now;
+ return units.find(a=>{
+ if(a.aid!==me||a.dead||a.target||a.action||a.hide>now)return false;
+ let travel=left-reviveTime(a);
+ return travel>0&&a.p.distanceTo(me.p)<plantRadius+travel*botSpeed(a)
+ })
 }
 function approachHud(x,y,helper){
  let meters=Math.ceil(helper.p.distanceTo(me.p));
@@ -8611,6 +8686,7 @@ function classPreview(){
  let lethal=(k.p===2?'2× ':'')+(k.l?'Sticky':'Frag');
  let gear=[attachment.names[attachment.id],lethal,k.t?'Smoke':'Flashbang'];
  let traits=perks.map((choices,i)=>choices[k['pqr'[i]]].split(' · ')[0]);
+ if(k.q===2&&opt.hc&&opt.mode!==1)traits[1]='Medic (inactive)';
  return [name.toUpperCase(),gear.join('  ·  '),traits.join('  ·  ')]
 }
 function nextClass(w,h){
