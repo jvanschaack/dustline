@@ -2414,7 +2414,9 @@ function animateLegs(a,p,fall){
 const tossDuration=.46;
 function fieldThrowing(p,time){
  let t=p.toss;
- return !!t&&time>=t.at&&time<t.at+tossDuration&&!p.dead&&p.shot<t.at&&p.weapon===t.weapon&&p.reload<=time
+ return !!t&&time>=t.at&&time<t.at+tossDuration&&!p.dead&&p.shot<t.at&&p.weapon===t.weapon&&
+ // A throw during a reload takes the free hand. A later reload takes it back.
+ !(p.loadStart>=t.at&&p.loadStart<=time)
 }
 // Use the knife rig's free arm for throws and reloads. Solve in torso
 // space so the glove travels with the receiver even in a low stance.

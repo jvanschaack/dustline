@@ -76,7 +76,20 @@ async function run(){
       }
       now+=.18;reload(medic);animateUnit(medic);
       check(medic.reload>now&&medic.rifle.rotation.x===medic.pitch,'ignored reload');
-      cancelReload(medic);medic.dead=now;animateUnit(medic);
+      cancelReload(medic);animateUnit(medic);
+      check(!medic.fists[0].arm.visible,'cancel restored interrupted throw');
+
+      // Reverse the order. Keep the release visible across the refill.
+      now+=1;medic.ammo[5]=2;medic.reserve[5]=10;medic.pitch=0;
+      reload(medic);
+      const due=medic.reload;
+      check(due>now+.11,'fixture did not reload');
+      now=due-.11;medic.lethal=1;
+      botLaunch(medic,0,V(0,9.45,-12));animateUnit(medic);
+      check(medic.rifle.rotation.x<-.5&&medic.reload===due&&medic.ammo[5]===2,'reload hid release');
+      now=due;refill(medic);animateUnit(medic);
+      check(medic.rifle.rotation.x<-.5&&medic.ammo[5]>2&&medic.ready>now,'refill interrupted throw');
+      medic.dead=now;animateUnit(medic);
       check(!medic.fists[0].arm.visible,'dead soldier throwing');
       return {poses,maxSlide}
     });

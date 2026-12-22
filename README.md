@@ -209,6 +209,8 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
 
+Watch the other soldiers. They lower their weapon for an [overhand throw](docs/field-throw/after.jpg) and use a [lower throw](docs/field-throw/low.jpg) to screen a rescue with smoke. The grenade is already in flight when you see the arm swing. [Compare both throws in slow motion](docs/field-throw/compare.webm).
+
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
 The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
