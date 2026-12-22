@@ -70,7 +70,10 @@ async function run(){
       Object.assign(opt,{sens:3,vertical:150,invertY:1});
       me.pitch=ads=0;resetCursor();
       lockedLook(0,50,50);
-      check(same(me.pitch,.33),'single report pitch limit');
+      lockedLook(0,-25,55);lockedLook(0,-25,60);
+      check(same(me.pitch,0),'uneven reports did not reverse');
+      lockedLook(0,120,65);
+      check(same(me.pitch,.33*1.5),'single report limit before scaling');
       return n
     });
     assert.equal(trials,288);

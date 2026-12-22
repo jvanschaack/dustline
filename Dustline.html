@@ -7307,7 +7307,9 @@ function lockedLook(dx,dy,time){
  // Preserve the original gain for ordinary motion and sustained swipes.
  // A single report cannot drive the view straight up or down.
  let limit=165/opt.sens;
- turn(dx,clamp(dy*verticalGain(),-limit,limit))
+ // Filter the original report first, so adjusting vertical sensitivity
+ // cannot turn a previously valid fast stroke into a clipped one.
+ turn(dx,clamp(dy,-limit,limit)*verticalGain())
 }
 function verticalGain(){return (opt.invertY?-1:1)*opt.vertical/100}
 // Horizontal edge turning lets a free cursor turn all the way around.
