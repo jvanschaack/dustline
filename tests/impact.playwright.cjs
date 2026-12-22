@@ -89,8 +89,13 @@ async function run(){
       fireAt(-52.925,-38,0,0,'metal');
       const wall=trace(eye(me),dir(0),42,.73);
       check(wall.entry.m==='tin'&&wall.obj.m==='cement'&&wall.entry.t<wall.t&&wall.loss<1,'first contact changed penetration');
-      fireAt(0,24,0,-1.4,'soil');
-      check(pools.dust.list.slice(-5).every(f=>f.o.position.y>=0),'buried dirt');
+      for(const pitch of [-1.4,-.65,-.19]){
+        fireAt(0,24,0,pitch,'soil');
+        const mark=pools.dust.list.at(-1).o.position;
+        check(mark.y>=0&&mark.y<.004,'buried or floating soil at '+pitch);
+        const trail=pools.trace.list.at(-1).o;
+        check(Math.abs(trail.position.distanceTo(mark)-trail.scale.z/2)<.005,'tracer missed impact');
+      }
       init();spawn(me);now+=1;me.p.set(0,0,24);me.yaw=0;ads=1;
       units[1].p.set(0,0,21);fire(me);
       check(units[1].hp<100&&!impactSources.size,'duplicated soldier hit');

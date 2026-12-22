@@ -398,7 +398,7 @@ Across 52 paired 720×405 weapon passes, the largest individual color change was
 
 ## 51 · Visibility and map rendering
 
-On `codex/shadow-budget`, group opaque scenery by geometry and material and submit instances in view. Preserve original transforms for shadow refresh. Glass order, broken pane indices and animated grass stay separate. First-turn tests caught a stale matrix upload immediately after shadow refresh. Retaining casters through the cached frame fixed it.
+In [#58](https://github.com/jvanschaack/dustline/pull/58), group opaque scenery by geometry and material and submit instances in view. Preserve original transforms for shadow refresh. Glass order, broken pane indices and animated grass stay separate. First-turn tests caught a stale matrix upload immediately after shadow refresh. Retaining casters through the cached frame fixed it.
 
 Paired 960×540 dusk views with 20 players, against `6c1ace1` before both rendering changes and magazine detail. Calls include the first-person weapon when visible. The scripted comparison hides the HUD.
 
@@ -411,3 +411,9 @@ Paired 960×540 dusk views with 20 players, against `6c1ace1` before both render
 | Station | 149 / 64 | 36,408 / 24,696 |
 
 Measured 0.098 ms median per turn across 25 batches of 50 camera turns in Chromium for the visibility loop alone. It holds bounds for 4,662 objects and 317,016 bytes of source and index arrays. A shadow refresh can submit more triangles once. GPU timings on real hardware remain open. All 26 Node tests and twelve browser suites passed. [Bridge before](docs/render/combinedbeforebridge.jpg) · [After](docs/render/combinedafterbridge.jpg) · [Magnified](docs/render/combinedafterscope.jpg).
+
+## 52 · Surface feedback
+
+On `codex/impact-audio`, impacts sound different on wood, soil, masonry and metal. The first pierced panel can supply the sound. Soldier hits and scored plates keep their existing cues. A trigger plays at most one surface sound. World and player limits keep the mix clear. Refine the final terrain step for particles and tracers without changing damage or penetration. The previous ground mark could disappear 0.27 m below the road in the paired shot.
+
+26 Node tests and sixteen browser suites passed. Six browser suites reran after the terrain correction. The [synthesized sample](docs/audio/impacts.mp3) plays wood, soil, masonry and steel at 3 m, then 28 m, then close with the rifle, followed by a burst. At 3 m the impact energy is 17–18 dB below the player's rifle. At 28 m it is about 10 dB quieter again. Checked automatic fire, cutoff, mute, pause and replay. [Before](docs/audio/buried.jpg) · [After](docs/audio/dust.jpg) · [Wood](docs/audio/wood.jpg) · [Metal](docs/audio/steel.jpg).

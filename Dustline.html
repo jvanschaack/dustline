@@ -1317,6 +1317,16 @@ function fire(a){
  }
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
+ if(hitInfo.obj?.m==='grass'||hitInfo.obj?.m==='dirt'){
+ // Refine the final terrain step for effects only. Raising a buried hit
+ // vertically places the mark past the reticle on shallow shots.
+ let lo=Math.max(0,hitInfo.t-.78),hi=hitInfo.t;
+ for(let n=0;n<8;n++){
+ let t=(lo+hi)*.5;
+ if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
+ }
+ p.addScaledVector(ray,lo-hitInfo.t)
+ }
  if(!contact&&(hitInfo.entry||hitInfo.obj)){
  let e=hitInfo.entry;
  contact=e?{m:e.m,p:o.clone().addScaledVector(ray,e.t)}:{m:hitInfo.obj.m,p}
@@ -1808,8 +1818,6 @@ function fx(type,p,v,life,size){
 function tracer(a,b){let o=fx('trace',a.clone().lerp(b,.5),V(),.041,.012);o.scale.z=a.distanceTo(b);o.lookAt(b)}
 function impact(p,m,d){
  let kind=impactMaterial(m),type=m==='blood'?'blood':kind==='metal'?'spark':kind==='wood'?'wood':'dust';
- // Terrain traces step through the bank. Lift only the effect to the visible surface.
- if(m==='grass'||m==='dirt'){p=p.clone();p.y=bank(p.z)+.012}
  for(let j=0;j<5;j++){
  let v=V(rand()-.5,rand(),rand()-.5).multiplyScalar(3);
  if(d)v.addScaledVector(d,-1.2);
