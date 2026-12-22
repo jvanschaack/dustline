@@ -132,7 +132,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
 | B or middle mouse while aiming | Call out the enemy in your sights to allies within 30 m |
-| Hold M in a match | Check the field map. Point and tap T to send allies. Release M to return to your view. |
+| Hold M in a match | Check the field map. Point, scroll to choose a floor and tap T to send allies. Release M to return to your view. |
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
 | Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
@@ -155,15 +155,17 @@ If you spot someone behind a teammate, aim down sights and press **B** or click 
 
 The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.
 
-**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg). Go [prone below the bank](docs/bank-sight/after.jpg) to break a distant shooter's line of sight. They can see over the crest as they approach.
+**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge goes to the deck unless you scroll down. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg). Go [prone below the bank](docs/bank-sight/after.jpg) to break a distant shooter's line of sight. They can see over the crest as they approach.
 
 **Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
-**Send allies ahead.** During live play, keep **M** held and point to ground within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
+**Send allies ahead.** During live play, keep **M** held and point within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
 
-Squadmates need a route they can complete before the 14-second order expires. Combat and rescues can interrupt them. The EMP carrier stays on task, and planting ends the order. To rally on an upper floor, stand there and press **T** with the map closed.
+**Choose a floor.** Point at the barn, farm, mill or depot and scroll up for [Upstairs](docs/level-orders/after.jpg). At either bridge, scroll down for the [Underpass](docs/level-orders/underpass.jpg). Check the label beside the cursor before pressing **T**. Scroll the other way or move off the building or bridge to reset. [Watch Flint and Echo climb the barn stairs](docs/level-orders/upstairs.webm).
+
+Squadmates need a route they can complete before the 14-second order expires. Combat and rescues can interrupt them. The EMP carrier stays on task, and planting ends the order. With the map closed, **T** calls allies to your own position and floor.
 
 The clock keeps running and **WASD** still moves you. Incoming damage closes the map. A dashed ring marks the [next Relay zone](docs/field-map/bridge.jpg). In [Hardcore](docs/field-map/cyber.jpg), objectives remain visible but player contacts stay hidden. You can check the map without earning or spending an airstrike.
 
