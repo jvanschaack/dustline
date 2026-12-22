@@ -27,6 +27,8 @@ Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, l
 
 In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/puddles.jpg). [Step outside the farmhouse](docs/rain/door.webm) or [listen to the rain change under cover](docs/rain/cover.mp3). The audio moves indoors, returns outside and ends with a landing and gunfire. Visibility works as it does in Overcast. **Reduce camera motion** thins the rain and stops the ripples.
 
+In **Creek fog**, take the [low route at dawn](docs/creek-fog/creek.jpg) to break a long sight line. Two standing soldiers in the creek can spot each other at about 18 m. If both go prone, that falls to about 11 m. Even a flashbang on the creek floor loses reach. Watch the [high bank](docs/creek-fog/bank.jpg) and bridge decks where the air is clearer. [Compare the same descent in daylight and fog](docs/creek-fog/compare.webm).
+
 ## Match modes
 
 ![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
@@ -114,7 +116,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. Turning on **Combat captions** creates a version 5 profile. To transfer to an older copy, turn captions off before exporting and use a copy that supports your modes and records.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
 
 ## Controls
 
@@ -131,6 +133,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
 | E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
+| Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
 | B or middle mouse while aiming | Call out the enemy in your sights to allies within 30 m |
@@ -248,6 +251,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Track the rotors.** Listen for the beat moving from one ear to the other as a [gunship flies past](docs/rotor/flyby.mp3). Buildings muffle the sound. Supply helicopters stay quiet.
 - **Watch your reserves.** Outside Salvage, eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
+- **Take a different primary.** In Team Deathmatch or Relay, stop within 3 m and point at the pouch before walking over it. If the fallen enemy had a different weapon or attachment with rounds left, press **Y** at the [swap prompt](docs/take-primary/offer.jpg). You give up your current primary and its reserve. The [replacement](docs/take-primary/equipped.jpg) comes with its attachment and loaded rounds only. The pouch is spent either way. Other pouches and crates can resupply it. Your pistol, perks and saved classes stay intact. You get your selected class back on respawn. [Watch a scripted pickup and shot](docs/take-primary/swap.webm).
 - **Share a crate.** Call a rally before opening the crate. The **+2 allies** count updates as teammates approach. When the hold finishes, living teammates within six metres of the crate with a clear path get up to [one spare magazine per weapon](docs/team-supply/receive.jpg). Only the player who opens it gets [full reserves and a streak](docs/team-supply/after.jpg). You still need to reload.
 
 ![Flint and Echo beside a supply crate with the prompt to resupply both allies](docs/team-supply/hold.jpg)
