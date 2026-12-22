@@ -12,8 +12,11 @@ Choose **Deploy** and then **Start Match**. For mouse capture, open the file dir
 
 - **Team Deathmatch** — Reach 75 kills or lead when the ten-minute timer expires.
 - **Cyber Attack** — Follow the objective marker to secure the EMP and plant it at the opposing data center. Hold **F** to interact or revive. Before a plant, losing your last standing teammate ends the round. Once armed, the EMP stays live for 35 seconds even if all attackers fall. Defuse it to take possession or win against a wiped squad. Win six rounds to take the match.
+- **Relay** — Hold the marked ground for a total of 90 seconds or lead when ten minutes expire. Control moves every 40 seconds through the Bridge, Mill Yard, Windmill, Silos and Station. Watch for the next location and direction with ten seconds left. You respawn after four seconds.
 
-Hardcore is on by default in Cyber Attack and can be toggled for either mode. Custom classes and settings are saved in the browser.
+In Relay, the ring is gold when empty, blue when your team holds it, red for the enemy and white when contested. Both teams in the zone stop the clock for scoring. Extra teammates protect the point without speeding it up. Each second you spend holding it earns 15 personal points. Kills still count toward streaks. Hold **Tab** to compare zone time.
+
+Hardcore is on by default in Cyber Attack and can be toggled for any mode. Custom classes and settings are saved in the browser.
 
 In **Create-a-Class**, choose a custom slot to edit a loadout. The weapon stats reflect your attachment and perks. Falloff is the distance where damage starts to decrease. Reload time assumes an empty magazine, except for the Bracken, which loads one shell at a time. Changes during a match take effect on the next spawn.
 

@@ -4,12 +4,12 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks.
 
 ## Current priorities
 
-1. Prototype a rotating control point at existing landmarks.
-2. Validate pathing, scoring, saves and readability before enabling it in the lobby.
+1. Improve vehicle silhouettes and material detail around the new Relay sites.
+2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -190,8 +190,16 @@ Movement and weapon timing now give players more control in close fights. Rescue
 
 ## 25 · Field audio
 
-On `codex/field-audio`, gunfire uses cached synthesized sounds, three-dimensional distance, stereo direction and a muffled tone behind solid cover. Close misses have a brief directional cue. No pellets or shots stopped short trigger it. Killcams suppress live positional effects. Sound synthesis has an independent noise source and overlapping peaks are limited.
+In [PR #29](https://github.com/jvanschaack/dustline/pull/29), gunfire uses cached synthesized sounds, three-dimensional distance, stereo direction and a muffled tone behind solid cover. Close misses have a brief directional cue. No pellets or shots stopped short trigger it. Killcams suppress live positional effects. Sound synthesis has an independent noise source and overlapping peaks are limited.
 
 Chromium rendered the same rifle through a doorway and a solid wall at 2 m. Energy behind the wall fell 86% relative to the doorway. Nineteen simultaneous shots at full volume peaked at 0.99, previously 5.20 before output clipping. A single offline render took 5.5 ms vs 13.8 ms, with first-use setup rising from 2.7 to 6.1 ms. This is a synthetic stress case. All 25 Node checks and eighteen Chromium suites passed. An independent reviewer verified actual shots, stance, cover and replay timing.
 
 [Before](docs/audio/old.mp3) · [After](docs/audio/new.mp3) · [Left and right passes, alone then with gunfire](docs/audio/pass.mp3). The first two clips play a rifle locally, through a doorway, through a wall, suppressed, then the other five weapons. Recorded from the game’s Web Audio graph. No external samples.
+
+## 26 · Relay
+
+On `codex/relay-mode`, the third match mode rotates every 40 seconds through Bridge, Mill Yard, Windmill, Silos and Station. Only uncontested time scores. A ten-second preview gives direction and distance. Bots spread inside the boundary, fight on approach and can send an early runner. Each player gets a zone-time column. Existing mode numbers stay intact, with Relay added at index 2.
+
+All 25 Node checks and nineteen browser suites passed. An independent reviewer checked 3,096 isolated routes from 36 spawns to 86 destinations and caught a boundary rendering error and a one-second display error. Both are fixed. In 48 seeded Regular matches at 50 Hz, with equal bot counts of 2, 4, 6 or 9 per side plus an idle player at the edge, the first scorer won 29, 26 had lead changes and four were shutouts. See [#30](https://github.com/jvanschaack/dustline/issues/30) for human playtesting.
+
+[Lobby](docs/relay/relaylobby.jpg) · [Contest](docs/relay/zone013.jpg) · [Holding](docs/relay/zone025.jpg) · [Windmill](docs/relay/relay2.jpg) · [Bridge to Mill Yard](docs/relay/rotation.webm). Staged positions and a scripted input sequence with bots reacting after the opening second.

@@ -57,6 +57,16 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide .kicker{display:none}.wide h2{margin:0 0 6px}
  .wide select{padding-block:3px}
 }
+@media(max-height:449px){
+ main{padding-block:3px}
+ section:not(.wide){padding-block:4px}
+ section:not(.wide) h1{font-size:28px;margin-block:2px}
+ section:not(.wide) p{font-size:13px;margin-bottom:4px}
+ section:not(.wide) .row{min-height:26px}
+ section:not(.wide) .primary{height:32px;margin-top:5px}
+ .veil .panel{padding:8px 16px}.veil .panel h2{display:none}
+ .veil .grid{gap:2px 10px}.help{min-height:23px}
+}
 @media(max-width:720px){
  .help{font-size:12px}.help kbd{font-size:11px;padding:3px 5px}
  .brand{font-size:22px;gap:6px;margin-right:16px}footer small{font-size:10px;letter-spacing:.5px}
@@ -174,10 +184,10 @@ function restoreOptions(data){
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
  for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
- for(let [key,count] of Object.entries({slot:classes.length,mode:2,diff:3,weather:3,allies:10,enemies:10}))
+ for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:3,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
  field(data,opt,'drillBest',v=>Number.isSafeInteger(v)&&v>=0);
- opt.hc=!!opt.mode;
+ opt.hc=opt.mode===1;
  for(let key of ['hc','shadows','darkFlash','toggleAim'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
@@ -684,7 +694,7 @@ function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{..
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
-const side=t=>(t? -1:1)*(opt.mode&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function spawn(a){
  a.kit=kit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  for(let i=-4;i<=4;i++)for(let j of [52,56]){
@@ -906,7 +916,7 @@ function damage(b,a,n,weapon,head=false){
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
- b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=!!opt.mode;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
  if(emp?.carrier===b){emp.carrier=null;emp.p=b.p.clone();announce('EMP dropped')}
  if(a&&a.team!==b.team){
  a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
@@ -1424,17 +1434,104 @@ function interact(a,assigned){
  }
  return true
 }
+// Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
+const relaySites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
+const relayRadius=5.5,relayCycle=40,relayLimit=90;
+let relay=null;
+const zoneMeshes=[];
+function relayRing(bridge){
+ if(zoneMeshes[+bridge])return zoneMeshes[+bridge];
+ // A low segmented boundary leaves the lane and the sights unobstructed.
+ let vertices=[];
+ function point(angle,r,h){
+ let x=Math.sin(angle)*r,edge=3.4*r/relayRadius;
+ return [bridge?clamp(x,-edge,edge):x,h,Math.cos(angle)*r]
+ }
+ function quad(a,b,c,d){vertices.push(...a,...b,...c,...c,...d,...a)}
+ for(let j=0;j<72;j++){
+ let a=TAU*j/72,b=a+TAU/81,r=relayRadius;
+ quad(point(a,r,.032),point(b,r,.032),point(b,r-.15,.032),point(a,r-.15,.032));
+ if(j%3===0){
+ let u=a+.022,top=j%9===0?.68:.3;
+ quad(point(a,r,.03),point(u,r,.03),point(u,r,top),point(a,r,top))
+ }
+ }
+ let geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ return zoneMeshes[+bridge]=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false}))
+}
+function relayColor(){return relay.owner===0?blue:relay.owner===1?red:relay.owner===2?white:gold}
+function inZone(a){
+ return !a.dead&&Math.abs(a.p.y-relay.p.y)<1.5&&dist(a.p,relay.p)<=relayRadius&&(relay.index!==0||Math.abs(a.p.x)<=3.4)
+}
+function moveRelay(){
+ let r=relay;
+ r.index=(r.index+1)%relaySites.length;
+ let [name,x,z]=relaySites[r.index];
+ r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=false;
+ if(r.ring)dynamic.remove(r.ring);
+ r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
+ let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
+ r.next=V(nx,0,nz);r.scouts=[];
+ // Spread arrivals across clear ground inside the perimeter.
+ r.spots=[];
+ for(let i=0;i<20;i++){
+ let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
+ if(grid[node(u,v)]&&ground(u,v)===0&&!r.spots.some(p=>p.x===u&&p.z===v))r.spots.push(V(u,0,v))
+ }
+ for(let a of units){a.path=[];a.nextPath=0}
+ if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
+}
+function relayLogic(){
+ let r=relay,end=Math.min(now,ends);
+ // Split the tick at a rotation so neither site gets the other's time.
+ while(r.last<end){
+ let until=Math.min(end,r.until);
+ let mask=0;
+ for(let a of units)if(inZone(a))mask|=1<<a.team;
+ let owner=mask===1?0:mask===2?1:mask===3?2:-1;
+ if(r.owner!==owner&&owner!==-1)sound(owner===0?810:owner===1?285:515,.17,.18);
+ r.owner=owner;
+ if(owner===0||owner===1){
+ let elapsed=Math.min(until-r.last,relayLimit-r.held[owner]);
+ r.held[owner]+=elapsed;
+ score[owner]=Math.floor(r.held[owner]+1e-7);
+ for(let a of units)if(a.team===owner&&inZone(a)){
+ let before=Math.floor(a.held+1e-7);
+ a.held+=elapsed;
+ a.score+=15*(Math.floor(a.held+1e-7)-before)
+ }
+ }
+ r.last=until;
+ if(Math.max(...score)>=relayLimit||until>=ends){finish();return}
+ if(until>=r.until)moveRelay()
+ }
+ if(!r.warned&&r.until-now<=10){
+ r.warned=true;sound(1070,.18,.19);
+ // One unengaged runner can rotate early while teammates stay on the fight.
+ for(let team of [0,1]){
+ let squad=units.filter(a=>a.team===team&&a!==me&&!a.dead);
+ if(squad.length<3||score[team]+10>=relayLimit)continue;
+ let runner=squad.filter(a=>!a.target&&!inZone(a)&&!rally?.goals.has(a)).sort((a,b)=>dist(a.p,r.next)-dist(b.p,r.next))[0];
+ if(runner){r.scouts.push(runner);runner.path=[];runner.nextPath=0}
+ }
+ }
+}
 function newRound(){
  restorePanes();
  tap=false;mouse.fill(false);
  rally=null;nextCall=0;nextPost=[0,0];
- round++;phase=opt.mode?'warm':'live';ends=now+(opt.mode?C.warm:C.time);uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
+ round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?C.warm:C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
  for(let a of units)a.dead=now;
  if(drill){
  phase='live';soldier(me);spawn(me);setupDrill();return
  }
- if(opt.mode){
+ if(opt.mode===2){
+ relay={index:-1,p:V(),until:now,last:now,held:[0,0]};
+ moveRelay()
+ }
+ if(opt.mode===1){
  sites=[0,1].map(t=>V(0,0,side(t)*42));
  for(let [i,p] of sites.entries()){
  mesh(dynamic,'gun',p.x+1.6,1,p.z,1.1,2,.8);for(let j=0;j<7;j++)mesh(dynamic,i?'scarlet':'azure',p.x+1.6,.4+j*.21,p.z,.84,.08,.83)}
@@ -1447,7 +1544,7 @@ function start(practice=false){
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
- for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
+ for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
  newRound()
 }
 function finish(){
@@ -1462,6 +1559,7 @@ function roundLogic(){
  if(phase==='warm'&&now>=ends){phase='live';ends=now+C.round;announce('Secure the EMP')}
  if(phase==='result'&&now>=ends){if(Math.max(...score)>=C.wins)finish();else newRound();return}
  if(phase!=='live')return;
+ if(opt.mode===2){relayLogic();return}
  if(!opt.mode){if(Math.max(...score)>=C.limit||now>=ends)finish();return}
  if(emp.planted){
  let left=emp.end-now;if(now>=emp.beep){sound(837,.2,.57,emp.p);emp.beep=now+clamp(left/22,.17,.92)}
@@ -1623,6 +1721,7 @@ function orders(a){
  }
  if(rally?.goals.has(a))return rally.goals.get(a);
  if(a.post)return a.post.point;
+ if(relay)return relay.scouts.includes(a)?relay.next:relay.spots[a.id%relay.spots.length];
  let pack=packages.find(b=>!b.taken&&dist(p,b.p)<15);if(pack)return pack.p;
  if(a.memory&&now<a.forget)return a.memory;
  if(!a.checkpoint){let g=V(a.flank,0,s*13);if(dist(p,g)>6&&Math.abs(p.z)>18)return g;a.checkpoint=true}
@@ -1668,6 +1767,15 @@ function bot(a){
  let strafe=Math.sin(now*2.5+a.id),range=[17,10,20,33,6,12][a.weapon];
  v=dir(a.yaw+pi/2).multiplyScalar(strafe).addScaledVector(dir(a.yaw),clamp((l-range)/7,-.4,1)).normalize();
  speed=1.4+opt.diff*.5;a.stance=+(a.reload>now||Math.cos(now*2+a.id)>.8);
+ if(relay&&!rally?.goals.has(a)){
+ // Push toward an open point under fire and strafe back inside when defending.
+ if(!inZone(a)&&l>7){
+ let goal=orders(a);
+ if(pathBudget&&now>a.nextPath){a.path=route(a.p,goal);a.nextPath=now+.85;pathBudget--}
+ while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
+ v=(a.path.at(-1)||goal).clone().sub(a.p);v.y=0;v.normalize();speed=3.8
+ }else if(inZone(a)&&dist(a.p,relay.p)>4)v.addScaledVector(relay.p.clone().sub(a.p).normalize(),1.5).normalize()
+ }
  }
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
  if(!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
@@ -1678,7 +1786,7 @@ function bot(a){
  a.scoped=false;a.stance=0;a.pitch*=.88;
  let g=orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
  let guard=emp&&a.guard?.down&&a.guard;
- if(posted||holding||guard){
+ if(posted||holding||guard||relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
@@ -1743,9 +1851,9 @@ function arrow(k,t){
  let current=String(options[k][opt[k]-(k==='enemies'?1:0)]).replace('<br>',' ');
  return '<button aria-label="'+(t<0?'Previous ':'Next ')+name+', current '+current+'" onclick="step(\''+k+'\','+t+')">'+icon(t<0?'left':'right')+'</button>'
 }
-const options={mode:['Team<br>Deathmatch','Cyber<br>Attack'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
+const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
 let page=0,first=true,hadLock=false,tip='',cursorPoint=null;
-function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=!!opt.mode;if(k==='weather')lighting();menu(page)}
+function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
 function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
@@ -1807,7 +1915,7 @@ function menu(p=0){
  $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
  $('foot').textContent='LOADOUT  /  '+classes[opt.slot].toUpperCase()+'    •    '+W[opt.kits[opt.slot].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Time of day','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+tip+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Time of day','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+tip+'</small></section>'
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>Steel<br>Drill</h1><p>Hit the gold plate. A center hit earns 50 extra points.</p>'+primary('Resume','deploy()')+'</section>';
  if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
@@ -1827,7 +1935,7 @@ function hideHelp(){
  if($('overlay').hidden)return;
  $('overlay').hidden=true;$('menu').inert=false;guideOpener?.focus()
 }
-function quit(){restorePanes();drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
+function quit(){restorePanes();relay=drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
@@ -1992,19 +2100,19 @@ function scoreboard(end=false){
  if(!end&&!board.hidden&&now<boardRefresh)return;
  boardRefresh=now+.25;
  let sorted=units.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills),mvp=sorted[0];
- let mode=opt.mode?'Cyber Attack':'Team Deathmatch';
+ let mode=options.mode[opt.mode].replace('<br>',' ');
  let s='<div class="line"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
  s+='<h2><span style="color:'+blue+'">'+score[0]+'</span> / <span style="color:'+red+'">'+score[1]+'</span></h2></div>';
  if(end){
- let stats=[['Your score',me.score],['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
+ let stats=[['Your score',me.score],relay?['Zone time',timeStr(Math.floor(me.held+1e-7))]:['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
  s+='<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
  }
- let columns=opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
+ let columns=relay?['Score','Kills','Deaths','Assists','Zone time']:opt.mode?['Score','K','D','A','Plant','Def','Rev']:['Score','Kills','Deaths','Assists','Best'];
  s+='<div class="rosters">';
  for(let t of [0,1]){
  s+='<table style="--team:'+(t?red:blue)+'"><caption>'+(t?'RED':'BLUE')+'</caption><thead><tr><th>Operator</th>'+columns.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>';
  for(let a of sorted)if(a.team===t){
- let values=[a.score,a.kills,a.deaths,a.assists,...(opt.mode?[a.plants,a.defuses,a.revives]:[a.best])];
+ let values=[a.score,a.kills,a.deaths,a.assists,...(relay?[timeStr(Math.floor(a.held+1e-7))]:opt.mode?[a.plants,a.defuses,a.revives]:[a.best])];
  s+='<tr class="'+(a===me?'self':'')+'"><td>'+a.name+(a.down&&!end?' <span class="down">+</span>':'')+'</td>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
  }
  s+='</tbody></table>'
@@ -2032,12 +2140,32 @@ function map(x,y,s,full=false){
  for(let b of solids)if(b.y1>.7&&b.y0<1.7)paint(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0,'#99a096');
  for(let a of units)if(a!==me&&!a.dead&&(!a.team||a.loud>now||uav[0]>now&&a.kit.p!==1))circle(a.p.x,a.p.z,1.3,teamColor(a));
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
+ if(relay){
+ circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
+ if(relay.warned){let [,u,v]=relaySites[(relay.index+1)%relaySites.length];circle(u,v,3,white,.7)}
+ }
  if(rally){
  circle(rally.p.x,rally.p.z,3,blue,.65);
  for(let a of rally.goals.keys())circle(a.p.x,a.p.z,2.2,white,.36)
  }
  ctx.translate(me.p.x,me.p.z);ctx.rotate(me.yaw);ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2.3);ctx.lineTo(0,1.3);ctx.lineTo(2,2.3);ctx.fill();ctx.restore();
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
+}
+function relayHud(x,y){
+ let r=relay,c=relayColor(),left=r.until-now,inside=inZone(me);
+ let state=r.owner===2?'CONTESTED':r.owner===1?'ENEMY':r.owner===0?(inside?'HOLDING':'BLUE'):'OPEN';
+ let title=r.name.toUpperCase()+'   /   '+state;
+ paint(x-111,65,222,29,ink);paint(x-111,92,222*clamp(left/relayCycle,0,1),3,c);
+ label(title,x-102,79,13,c,'left');
+ label(timeStr(left),x+102,79,14,white,'right','Consolas');
+ if(r.warned){
+ let [name]=relaySites[(r.index+1)%relaySites.length];
+ paint(x-111,96,222,22,ink);label('NEXT   /   '+name.toUpperCase(),x-101,107,12,white,'left');
+ label(Math.round(dist(watch.p,r.next))+'m',x+82,107,12,white,'right');
+ ctx.save();ctx.translate(x+98,107);ctx.rotate(angle(watch.p,r.next)-watch.yaw);
+ ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(0,2);ctx.lineTo(-5,5);ctx.fill();ctx.restore()
+ }
+ if(!me.dead&&!inside)marker(r.p.clone().add(V(0,2,0)),r.owner===0?'DEFEND':'TAKE',c,true)
 }
 function empMarker(){
  let carrier=emp.carrier,enemy=carrier?.team===1;
@@ -2056,6 +2184,7 @@ function marker(p,text,c,objective=false){
  x=clamp(x,80,innerWidth-80);y=clamp(y,145,innerHeight-125);
  // Leave the reticle clear while tracking a carrier or aiming at the site.
  if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
+ if(relay&&Math.abs(x-innerWidth/2)<176)y=Math.max(y,155);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
  // Keep the diamond at the projected position when two captions share a sightline.
@@ -2182,6 +2311,7 @@ function hudDraw(){
  empMarker();
  if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
  }
+ if(relay)relayHud(x,y);
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
  let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
  marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
@@ -2215,7 +2345,7 @@ function hudDraw(){
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  if(helper)rescueHud(x,h-128,helper);
- let status=opt.mode?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
+ let status=opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
  marker(u,'YOU',blue);
@@ -2237,13 +2367,14 @@ function hudDraw(){
  if(drill)drillHud(x,y);
  else{
  paint(x-111,19,222,44,ink);
- for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
+ for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode===1)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
  let armed=phase==='live'&&emp?.planted,fuse=armed?emp.end-now:0;
  label(timeStr(armed?fuse:ends-now),x,35,21,armed&&fuse<=10?red:white,'center','Consolas');
- label(armed?'EMP ARMED':opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
- if(!hc&&!a.dead)for(let j=-4;j<=4;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*178;
- let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,88,heading%3?11:14,heading%3?'#ddd':white)}
+ if(relay&&a.dead)relayHud(x,y);
+ if(!hc&&!a.dead&&!relay?.warned)for(let j=-4;j<=4;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*178;
+ let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let compact=w<830,feedWidth=compact?196:269,edge=w-(compact?10:28),size=compact?12:14;
  feed.filter(f=>now-f.time<5).forEach((f,j)=>{
  let Y=(w<636?101:42)+j*26;
@@ -2331,7 +2462,7 @@ function tick(){
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){
- if(a.dead){if(opt.mode){if(now-a.dead>C.bleed+1e-6)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
+ if(a.dead){if(opt.mode===1){if(now-a.dead>C.bleed+1e-6)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reloadQueued&&weaponReadyAt(a)<=now+.32)reload(a);
  if(a.reload&&now>=a.reload)refill(a);
@@ -2385,6 +2516,11 @@ function loop(ms){
  camera.position.set(-5.6,3.15,6.2);camera.lookAt(5.5,4,-20);camera.fov=clamp(88/camera.aspect,47,72);camera.updateProjectionMatrix()
  }
  if(paused&&page===1&&!$('menu').hidden)drawPreview($('preview'));
+ if(relay){
+ relay.ring.visible=!killcamActive();
+ relay.ring.material.color.set(relayColor());
+ relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
+ }
  drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.

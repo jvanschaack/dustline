@@ -32,8 +32,12 @@ async function run() {
       for (let i=0; i<3; i++) await key('Tab');
       assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Previous game mode/);
       await key('Enter');
+      assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Relay/);
+      await visible('#main .primary');
+      await key('Enter');
       assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Cyber Attack/);
       await key('Enter');
+      assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Team Deathmatch/);
       await key('h');
       await visible('#overlay .primary');
       assert.equal(await active(),'Back');
