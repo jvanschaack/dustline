@@ -1553,7 +1553,7 @@ function smokeModel(){
    float mid=-dot(localEye,d);
    vec3 closest=localEye+mid*d;
    float radial2=dot(closest,closest);
-   float chord=sqrt(max(0.,1.13*1.13-radial2));
+   float chord=sqrt(max(0.,1.24*1.24-radial2));
    float entry=max(0.,mid-chord);
    float path=mid+chord-entry;
    vec3 p=localEye+entry*d;
@@ -1565,12 +1565,17 @@ function smokeModel(){
    float b=texture2D(clouds,uv*1.32+vec2(a*.51-t*4.,-t*31.)).r;
    float c=texture2D(clouds,uv*3.1+vec2(b*.34-t*13.,-t*44.)).r;
    float billow=(a*.48+b*.34+c*.18-.48);
-   float density=smoothstep(.43,1.53,path+billow*2.5);
+   float density=smoothstep(.82,1.86,path+billow*4.6);
    float inside=1.-smoothstep(1.,1.12,length(localEye));
    if(d.y<0.&&localEye.y*radius>-.95)
      density*=smoothstep(-.04,.17,p.y+1.08/radius+billow*.24);
    // Even a grazing ray through the AI sight volume needs a dense core.
-   if(mid>0.)density=max(density,1.-smoothstep(1.,1.07+billow*.13,sqrt(radial2)));
+   if(mid>0.){
+     float radial=sqrt(radial2);
+     float core=1.-smoothstep(1.,1.06+clamp(billow*.27,-.045,.07),radial);
+     density=mix(min(density,.43),1.,core);
+   }
+   density*=smoothstep(0.,.36,path);
    density=mix(density,1.,inside);
    if(mid<=0.&&length(localEye)>1.)density=0.;
    vec3 normal=mix(p,-d,inside);
@@ -1586,7 +1591,7 @@ function smokeModel(){
    #include <colorspace_fragment>
  }`
  });
- return new T.Mesh(new T.SphereGeometry(depth?1.14:1,32,18),mat)
+ return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
 }
 const screeningCloud=smokeModel();
 function equipment(){
