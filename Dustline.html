@@ -2682,7 +2682,7 @@ function help(deploying){
  guideOpener=document.activeElement;
  $('menu').inert=true;
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5','Use streaks'],['Tab / Esc','Scoreboard / menu']];
- list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally']);
+ list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -2736,59 +2736,66 @@ function turn(dx,dy){
  let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
  me.yaw+=dx*k;me.pitch=clamp(me.pitch-dy*k,-1.51,1.51);aim=clamp(aim-dx*.0001,-.032,.032)
 }
-// Free mouse mode integrates edge speed on simulation ticks, including ticks
-// with no mousemove because the OS cursor has reached the display boundary.
-let edgeX=0,edgeY=0,returnX=0,returnY=0,leaveUntil=0;
+// Some pointer-lock transitions report a screen-sized delta. Reject an
+// isolated jump per axis, keeping small adjustments on the other axis.
+let lastDX=0,lastDY=0,lastMouseAt=-Infinity;
+function lockedLook(dx,dy,time){
+ if(time-lastMouseAt>75){lastDX=lastDY=0}
+ lastMouseAt=time;
+ if(!Number.isFinite(dx)||Math.abs(dx)>Math.max(480,5*Math.abs(lastDX)))dx=0;
+ if(!Number.isFinite(dy)||Math.abs(dy)>Math.max(180,5*Math.abs(lastDY)))dy=0;
+ lastDX=dx;lastDY=dy;
+ // Preserve the original gain for ordinary motion and sustained swipes.
+ // A single report cannot drive the view straight up or down.
+ let limit=165/opt.sens;
+ turn(dx,clamp(dy,-limit,limit))
+}
+// Horizontal edge turning lets a free cursor turn all the way around.
+// Pitch is always direct, including the first movement away from an edge.
+let edgeX=0,returnX=0;
 function resetCursor(){
- cursorPoint=null;edgeX=edgeY=returnX=returnY=leaveUntil=0
+ cursorPoint=null;edgeX=returnX=lastDX=lastDY=0;lastMouseAt=-Infinity
 }
 function edgeSpeed(p,size){
  const band=clamp(size*.065,28,90);
  return clamp((p-size+band)/band,0,1)-clamp((band-p)/band,0,1)
 }
 function freeLook(){
- if(leaveUntil&&performance.now()>leaveUntil)resetCursor();
  if(keys.KeyX){resetCursor();return}
  const zoom=mix(1,scoped(me)?.3:.66,ads),rate=clamp(Math.sqrt(opt.sens),.65,1.6)*zoom*dt;
  me.yaw+=edgeX*rate*3.9;
- me.pitch=clamp(me.pitch-edgeY*rate*2.25,-1.51,1.51);
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
 }
 function freeCursor(x,y){
+ if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
  const old=cursorPoint,t=performance.now(),dx=old?x-old.x:0,dy=old?y-old.y:0;
- cursorPoint={x,y};leaveUntil=0;
- if(keys.KeyX){edgeX=edgeY=returnX=returnY=0;return}
+ cursorPoint={x,y};
+ if(keys.KeyX||!old){edgeX=returnX=0;return}
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
- if(dy*edgeY<0)returnY=t+120;
- const nextX=edgeSpeed(x,innerWidth),nextY=edgeSpeed(y,innerHeight);
+ const nextX=edgeSpeed(x,innerWidth);
  if(dx*nextX>0)returnX=0;
- if(dy*nextY>0)returnY=0;
- const backX=t<returnX,backY=t<returnY;
+ const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
- if(backY&&dy)returnY=Math.abs(y-innerHeight/2)<innerHeight*.12?0:t+120;
- turn(backX?0:dx,backY?0:dy);
- edgeX=backX?0:nextX;
- edgeY=backY?0:nextY
+ turn(backX?0:dx,dy);
+ edgeX=backX?0:nextX
 }
 onmousemove=e=>{
- if(paused||!me||me.dead)return;
+ if(paused||!me||me.dead||tab||!$('board').hidden)return;
  if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
- if(captured()){turn(e.movementX,e.movementY);return}
+ if(captured()){lockedLook(e.movementX,e.movementY,e.timeStamp);return}
  freeCursor(e.clientX,e.clientY)
 };
 world.addEventListener('mouseleave',e=>{
  strikeCursor=null;
  if(captured()||paused||targetingActive())return;
- mouse.fill(false);
- if(e.clientX<=1||e.clientX>=innerWidth-1){
-  edgeX=e.clientX<=1?-1:1;edgeY=0;leaveUntil=performance.now()+2000
- }else resetCursor()
+ mouse.fill(false);resetCursor()
 });
-world.addEventListener('mouseenter',()=>{if(leaveUntil)resetCursor()});
+world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
+window.addEventListener('resize',resetCursor);
 onmousedown=e=>{
- if(paused||!me||me.dead||phase!=='live')return;
+ if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
  if(targetingActive()){
  if(tab||!$('board').hidden||captured())return;
  if(e.button===0){
@@ -2841,7 +2848,8 @@ onkeydown=e=>{
  }
  keys[k]=true;
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
- if(k==='Tab'&&!drill)tab=true;if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
+ if(k==='Tab'&&!drill){tab=true;resetCursor()}
+ if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
  if(me.dead&&(k==='ArrowLeft'||k==='ArrowRight')){
  keys[k]=false;
@@ -2849,6 +2857,7 @@ onkeydown=e=>{
  return
  }
  if(me.dead||phase!=='live'||targetingActive())return;
+ if(k==='Home'){e.preventDefault();me.pitch=0;resetCursor();return}
  if(drill&&k==='KeyM'){switchPlates();return}
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k))return;
  if(k==='Space')jump();
@@ -2860,7 +2869,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -3269,7 +3278,7 @@ function hudDraw(){
  if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
- let hint=w<700?'Aim at edges to turn   •   P to lock':(captureStatus||'Free mouse')+'    /    Move to edge to turn    •    Hold X to reposition    •    P to retry';
+ let hint=w<700?'P  Lock mouse   •   Home  Level view':(captureStatus||'Free mouse')+'    /    Sides to turn    •    Hold X to reposition    •    Home to level    •    P to lock';
  paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
@@ -3336,7 +3345,8 @@ function tick(){
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
  updateRally();
- if(!me.dead&&!targetingActive()&&!captured())freeLook();else resetCursor();
+ if(!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
+ else if(!captured())resetCursor();
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){

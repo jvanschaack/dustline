@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Evaluate Cyber defuse assignments in `dustline-defuse` and smoke visibility in `dustline-smoke`.
+1. Complete smoke edge checks on `codex/smoke-screen` and verify the defuse clock work in `dustline-defuse`.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -300,6 +300,16 @@ In [PR #44](https://github.com/jvanschaack/dustline/pull/44), original procedura
 
 ## 39 · Mark and rotate an airstrike
 
-On `codex/strike-map`, R rotates three impact zones before committing the call. Warnings flag nearby self damage, Hardcore teammates or an off-map impact. Rings show maximum blast radius. Roofs, walls and movement can change actual damage. Tab and the map are mutually exclusive. Off-map and middle clicks leave the call pending. Right-click cancels. A restored cursor that has not moved needs one click to reveal the preview. Death and round transitions dismiss targeting without pausing. Press P to return to mouse lock if a transition interrupts targeting.
+In [PR #45](https://github.com/jvanschaack/dustline/pull/45), R rotates three impact zones before committing the call. Warnings flag nearby self damage, Hardcore teammates or an off-map impact. Rings show maximum blast radius. Roofs, walls and movement can change actual damage. Tab and the map are mutually exclusive. Off-map and middle clicks leave the call pending. Right-click cancels. A restored cursor that has not moved needs one click to reveal the preview. Death and round transitions dismiss targeting without pausing. Press P to return to mouse lock if a transition interrupts targeting.
 
 25 Node checks and 27 Chromium suites passed. Actual pointer lock, deferred unlock, stationary clicks and the free cursor fallback were tested independently. Verified map coordinates against live impacts at 1280×720, 640×360 and 390×650. [Before](docs/strike/mapoldaim.jpg) · [Across](docs/strike/mapnewaim.jpg) · [Rotated](docs/strike/mapnewrotate.jpg) · [Danger close](docs/strike/mapnewdanger.jpg) · [Edge](docs/strike/mapnewedge.jpg) · [Scripted preview](docs/strike/rotate.webm).
+
+## 40 · Mouse recovery in Chrome
+
+On `codex/mouse-stability`, a player report of sudden sky and ground flips prompted a Chrome reproduction. In a 1280×720 free-cursor test, moving from the center to y=2, waiting one second, then returning left pitch at +77.35°. Pitch now stays at +41.02° during the wait and returns to 0°. Vertical edge scrolling and suppressed return strokes are gone. Tab, dragging off the canvas and resizing no longer feed stale positions into aim. Locked input rejects isolated jumps per axis and caps a single vertical update at about 19°. Home levels the view without turning sideways.
+
+25 Node and 28 browser suites passed. Chrome 159 verified pointer lock and a simulated 1080-pixel spike in the offline copy. The same physical mouse has not been tested by the developer. Extremely fast single-event swipes can be limited. [Before](docs/mouse/mouseold047.jpg) · [After](docs/mouse/mousenew047.jpg) · [Same scripted path, original left](docs/mouse/return.webm).
+
+### Design review after cycle 40
+
+Shorter gunship patrols and previewing strikes give more control over the outcome of fights. The mouse report shows that aiming failures can overshadow those improvements. Keep responsive controls, fair sight lines and objective timing ahead of more equipment. Validate the new aim behavior on physical hardware and revisit the small-screen free-cursor experience.
