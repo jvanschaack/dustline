@@ -1497,14 +1497,24 @@ function rigidPart(build){
  }
  return joint
 }
+// Both teams share the lower joints so two more batches cover a full lobby.
+const shin=rigidPart(b=>{
+ b(0x334048,0,-.157,0,.216,.435,.254,bevel);
+ b(0x21292e,0,0,-.1,.19,.167,.132,bevel);
+ b(0x586065,0,.004,-.161,.115,.081,.035)
+});
+const boot=rigidPart(b=>{
+ b(0x161c21,0,0,-.035,.235,.21,.372,bevel);
+ b(0x21292e,0,-.072,-.045,.241,.078,.397,bevel)
+});
 const uniforms=[0,1].map(team=>{
  const cloth=team?'enemy':'blue',tape=team?'scarlet':'azure',dye=team?0xb04938:0x346993;
  const vest=0x334048,belt=0x21292e,edge=0x586065,black=0x161c21;
  let body=rigidPart(b=>{
  b(dye,0,1.083,0,.53,.565,.38,bevel);
  b(vest,0,1.16,0,.59,.39,.44,bevel);
- b(belt,0,.89,0,.58,.093,.42,bevel);
- b(edge,0,.895,-.196,.105,.065,.028);
+ b(belt,0,.89,0,.612,.093,.448,bevel);
+ b(edge,0,.895,-.208,.105,.065,.028);
  b(vest,0,1.16,.24,.39,.43,.17);
  b(edge,0,1.345,.26,.356,.05,.156);
  b(belt,0,1.05,.32,.36,.13,.055);
@@ -1528,13 +1538,8 @@ const uniforms=[0,1].map(team=>{
  for(let s of [-1,1])b(vest,s*.17,1.562,0,.067,.136,.142,bevel)
  });
  let leg=rigidPart(b=>{
- b(dye,0,-.18,0,.254,.395,.321,bevel);
- b(vest,0,-.208,0,.262,.052,.332,bevel);
- b(vest,0,-.51,0,.216,.34,.254,bevel);
- b(belt,0,-.378,-.1,.19,.167,.132,bevel);
- b(edge,0,-.374,-.161,.115,.081,.035);
- b(black,0,-.695,-.035,.235,.21,.372,bevel);
- b(belt,0,-.767,-.045,.241,.078,.397,bevel)
+ b(dye,0,-.197,0,.244,.391,.309,bevel);
+ b(vest,0,-.208,0,.262,.052,.332,bevel)
  });
  let rifle=rigidPart(b=>{
  // Two bent sleeves reach the grip and the handguard. Both follow barrel elevation.
@@ -1568,13 +1573,21 @@ const fieldKnife=rigidPart(b=>{
  b(0xd1dadc,0,0,-.557,.028,.071,.23);
  b(0xc2ced1,0,0,-.70,.028,.07,.102,cone,-pi/2)
 });
+const legLength=.39;
 function soldier(a){
- contact(a);let kit=uniforms[a.team],g=a.body=kit.body.clone();
+ contact(a);let kit=uniforms[a.team],g=a.torso=kit.body.clone();
+ a.body=new T.Group();a.hips=new T.Group();a.body.add(g,a.hips);
  if(emp){
  a.pack=empCase.clone();a.pack.position.set(0,.91,.415);
  a.pack.scale.set(.68,.66,.52);a.pack.visible=false;g.add(a.pack)
  }
- a.legs=[-1,1].map(s=>{let leg=kit.leg.clone();leg.position.set(.137*s,.81,0);g.add(leg);return leg});
+ a.legs=[-1,1].map(s=>{
+ let leg=kit.leg.children[0].clone(),knee=shin.children[0].clone(),foot=boot.children[0].clone();
+ leg.position.x=.137*s;leg.rotation.order='ZXY';
+ knee.position.y=foot.position.y=-legLength;
+ leg.knee=knee;leg.foot=foot;
+ a.hips.add(leg);leg.add(knee);knee.add(foot);return leg
+ });
  let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
  a.fists=[-1,1].map(side=>{
  let arm=kit.upper.clone(),elbow=kit.forearm.clone();
@@ -1612,16 +1625,50 @@ function prepareInstances(){
  }
  for(let batch of squads.values()){batch.visible=batch.count>0;batch.instanceMatrix.needsUpdate=true}
 }
+function strideLength(speed){return 1.36+.45*Math.max(0,speed-2.2)}
+function animateLegs(a,p,fall){
+ let scale=a.body.scale.y,low=T.MathUtils.smoothstep(1.8-p.h,0,.6)*(1-fall);
+ // Anchor the helmet at the hitbox top. Bend at the hips for a low stance,
+ // leaving the vest, sleeves, rifle and EMP case together.
+ a.torso.scale.y=1+.22*low;a.torso.position.y=1.8*(1-a.torso.scale.y);
+ let motion=T.MathUtils.smoothstep(p.speed,0,1)*(1-fall),run=T.MathUtils.smoothstep(p.speed,2,6)*(1-low);
+ let length=strideLength(p.speed),reach=.34-.11*low;
+ let forward=1,right=0;
+ if(p.speed>0&&(p.dx||p.dz)){
+ let x=p.dx/p.speed,z=p.dz/p.speed,s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+ forward=x*s-z*c;right=x*c+z*s
+ }
+ // Shorten sideways steps so the boots do not cross. Limit compensation
+ // for the body scale so knee pads clear the ground even when prone.
+ reach*=1-.56*Math.abs(right);
+ a.hips.scale.y=1/Math.max(scale,.82);
+ a.hips.position.y=mix(.865-.07*motion,.75,low);
+ let hip=a.hips.position.y/a.hips.scale.y;
+ for(let i=0;i<2;i++){
+ let leg=a.legs[i],side=i?1:-1,cycle=(p.gait+(i?0:.5))%1;
+ // Track the ground one metre per metre of travel until toe-off, then
+ // swing the foot through to its next contact, with more lift at speed.
+ let contact=2*reach/length,swing=Math.max(0,(cycle-contact)/(1-contact));
+ let step=swing?reach*(2*T.MathUtils.smoothstep(swing,0,1)-1):reach-cycle*length;
+ let sweep=step-(.06+.1*run)*Math.sin(TAU*swing);
+ let lift=Math.sin(pi*swing)**2*motion;
+ let down=hip-.111-lift*(.11+.19*run)*(1+.46*Math.cos(pi*swing));
+ let ahead=mix(side*(.08+.07*low),sweep*forward,motion)+.05*low;
+ let across=side*(.035+.03*low+.12*Math.abs(right)*motion)+step*right*motion;
+ // Two equal links bisect the ankle angle. Roll the plane for strafes
+ // and undo both rotations at the boot to keep its sole flat on contact.
+ let vertical=Math.hypot(down,across),roll=Math.atan2(across,down);
+ let angle=Math.atan2(ahead,vertical),bend=Math.acos(Math.min(1,Math.hypot(vertical,ahead)/(2*legLength)));
+ leg.rotation.set(angle+bend,0,roll);leg.knee.rotation.x=-2*bend;
+ leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll)
+ }
+}
 function animateUnit(a,p=a,time=now){
  let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);g.scale.y=p.h/1.8;
  if(a.pack)a.pack.visible=p===a?emp?.carrier===a:!!p.carrying;
  a.shadow.visible=g.visible&&p.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
  let f=p.dead?clamp((time-p.dead)*3,0,1):0;g.rotation.x=f*1.52*p.fall;g.position.y+=f*.19;
- a.legs.forEach((l,i)=>{
- let side=i?1:-1;
- l.rotation.z=side*.055;
- l.rotation.x=side*(.08+Math.sin(p.walk)*Math.min(.6,p.speed*.1))
- });
+ animateLegs(a,p,f);
  a.rifle.rotation.x=clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,-.95,.95);
  let strike=clamp((p.knife-time)/.4,0,1);
  let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
@@ -1679,6 +1726,7 @@ function spawn(a){
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
+ a.gait=a.dx=a.dz=0;
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -1707,6 +1755,8 @@ function movement(a,v,speed){
  if(!moving(a,step,height)){moving(a,V(step.x,0,0),height);moving(a,V(0,0,step.z),height)}
  if(a===me){a.travel.copy(p).sub(old).multiplyScalar(1/dt);a.travel.y=0}
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
+ a.dx=(p.x-old.x)/dt;a.dz=(p.z-old.z)/dt;
+ a.gait+=a.speed*dt/strideLength(a.speed);
  let lift=a.vy===C.jump,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
  let land=!a.grounded&&next<=y&&a.vy< -4.5;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
@@ -5598,6 +5648,7 @@ function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
+ gait:a.gait,dx:a.dx,dz:a.dz,
  knife:a.knife,dry:a!==me&&outOfAmmo(a),carrying:emp?.carrier===a
  }))}
 }
@@ -5629,6 +5680,7 @@ function sampleReplay(){
  let q=h.s[i];
  if((p.dead&&p.dead!==q.dead)||p.p.distanceToSquared(q.p)>4)return p;
  return {...p,p:p.p.clone().lerp(q.p,f),yaw:p.yaw+wrap(q.yaw-p.yaw)*f,
+ gait:mix(p.gait,q.gait,f),dx:mix(p.dx,q.dx,f),dz:mix(p.dz,q.dz,f),
  pitch:mix(p.pitch,q.pitch,f),h:mix(p.h,q.h,f),walk:mix(p.walk,q.walk,f),speed:mix(p.speed,q.speed,f)}
  })
  }
