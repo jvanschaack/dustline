@@ -75,6 +75,37 @@ async function run(){
       check(!gl.getError(),'WebGL error');
       return {poses,rendered,worst};
     });
+    // Inspect the actual backlit sight over paint, daylight and dark
+    // cover. Count the red center separately from the dark rim.
+    for(let [width,height,scale] of [[320,300,60],[480,300,100],[960,540,100],[1280,720,100]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(scale=>{
+        opt.scale=scale;resize();
+        for(let i of [0,1,2,4]){
+          opt.slot=i;opt.kits[i].a=0;
+          start(true);paused=false;ads=1;now=6;shake=aim=drift=kick=0;
+          pov();camera.updateMatrixWorld();viewModel();hands.updateMatrixWorld();
+          const shell=reflexHood.children[0].geometry;
+          const shared=o=>o.children.some(c=>c.isGroup&&c.children[0]?.geometry===shell);
+          if(!shared(gun)||!shared(buildWeapon(new T.Group(),i,0,true)))throw Error('rebuilt reflex hood');
+          const gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+          for(const color of [0xd4513b,0xfffedc,0x19221e]){
+            const prev=renderer.getClearColor(new T.Color());
+            renderer.setClearColor(color);renderer.clear();renderer.render(hands,handCam);
+            renderer.setClearColor(prev);
+            const pixels=new Uint8Array(16*16*4);
+            gl.readPixels(w/2-8,h/2-8,16,16,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            let red=0,dark=0;
+            for(let j=0;j<pixels.length;j+=4){
+              const r=pixels[j],g=pixels[j+1];
+              if(r>185&&g<69&&r-g>150)red++;
+              if(r<120&&g<120)dark++;
+            }
+            if(!red||!dark)throw Error('unreadable reflex '+[w,h,i,color,red,dark]);
+          }
+        }
+      },scale);
+    }
     assert.deepEqual(errors,[]);
     console.log('Iron and reflex sights at 8m, maximum pixel error',stats);
   }finally{await browser.close()}
