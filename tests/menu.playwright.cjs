@@ -18,7 +18,8 @@ async function run() {
       assert.ok(box && box.x>=0 && box.y>=0 && box.x+box.width<=width && box.y+box.height<=height,
         selector + ' outside ' + width + 'x' + height);
     };
-    for (const [width,height] of [[1366,768],[1280,720],[1024,640],[854,480],[640,480]]) {
+    const sizes = [[1366,768],[1280,720],[1024,640],[854,480],[640,480],[800,450],[854,360],[640,360]];
+    for (const [width,height] of sizes) {
       await page.setViewportSize({width,height});
       for (const tab of ['Settings','Create-a-Class','Play']) {
         await page.getByRole('button',{name:tab,exact:true}).click();
@@ -41,12 +42,34 @@ async function run() {
       await key('h');
       await visible('#overlay .primary');
       assert.equal(await active(),'Back');
-      await page.locator('#overlay h2').click();
+      assert.ok(await page.evaluate(() => {
+        const guide = document.querySelector('#overlay');
+        return guide.scrollHeight<=guide.clientHeight && guide.scrollWidth<=guide.clientWidth;
+      }), 'Controls overflow at ' + width + 'x' + height);
+      await page.locator('#overlay .kicker').click();
       await key('Tab');
       assert.equal(await active(),'Back');
       await key('Escape');
       assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Previous game mode/);
     }
+    // The compact armory folds its preview away without replacing the focused control.
+    await page.getByRole('button',{name:'Create-a-Class'}).click();
+    await page.getByLabel('Active class').selectOption('5');
+    await page.getByRole('combobox',{name:'Primary'}).selectOption('3');
+    await page.getByLabel('Attachment').selectOption('0');
+    await page.getByRole('button',{name:'Equip class'}).focus();
+    for (const [width,height] of [[854,360],[480,320],[640,360]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(() => {
+        const box=document.activeElement.getBoundingClientRect();
+        return box.top>=document.querySelector('main').getBoundingClientRect().top &&
+          box.bottom<=document.querySelector('footer').getBoundingClientRect().top;
+      });
+      assert.equal(await active(),'Equip class');
+      assert.equal(await page.locator('#preview').isVisible(),width>=760);
+    }
+    await key('Enter');
+    assert.equal(await active(),'Deploy');
     await page.getByRole('button',{name:'Hardcore'}).focus();
     await key('Space');
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true');
@@ -56,7 +79,7 @@ async function run() {
     await key('Enter');
     await page.waitForFunction(() => playing && !paused && frame>0);
     assert.deepEqual(errors, []);
-    console.log('Keyboard deploy, dialog focus, mode, toggle and five layout sizes passed');
+    console.log('Keyboard deploy, dialog focus, mode, toggle and eight layout sizes and armory resize passed');
   } finally {
     await browser.close();
   }
