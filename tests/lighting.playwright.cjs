@@ -92,6 +92,29 @@ async function run() {
     });
     assert.deepEqual(errors, []);
     assert.equal(samples, 18);
+    // Measure just the weapon pass after a complete draw, including the
+    // visible magazine and hands. Changing sights must reuse the receiver.
+    const weaponCalls=await page.evaluate(()=>{
+      const counts=[];
+      for(let i=0;i<6;i++){
+        opt.slot=i===5?0:i;start(true);paused=false;now=5;
+        if(i===5){swap(5);now++}
+        const draw=()=>{
+          pov();viewModel();renderer.clear();renderer.render(hands,handCam);
+          const {calls,triangles}=renderer.info.render;
+          if(!calls||calls>26||triangles<500)throw Error('Weapon '+i+' draws '+calls+' triangles '+triangles);
+          return calls
+        };
+        counts.push(draw());
+        const geometry=receivers[i].children[0].geometry;
+        if(i!==5)me.kit.a=(me.kit.a+1)%5;
+        makeGun();draw();
+        if(!gun.children.some(o=>o.isGroup&&o.children[0]?.geometry===geometry))
+          throw Error('Rebuilt receiver for '+i)
+      }
+      return counts
+    });
+    console.log('First-person draw calls',weaponCalls);
     const firing=await page.evaluate(()=>{
       for(const slot of [0,1,2,4]) {
         opt.slot=slot;
