@@ -2411,15 +2411,20 @@ function animateLegs(a,p,fall){
  }
  }
 }
-// Use the knife rig's free arm while the magazine is out. Solve in torso
+const tossDuration=.46;
+function fieldThrowing(p,time){
+ let t=p.toss;
+ return !!t&&time>=t.at&&time<t.at+tossDuration&&!p.dead&&p.shot<t.at&&p.weapon===t.weapon&&p.reload<=time
+}
+// Use the knife rig's free arm for throws and reloads. Solve in torso
 // space so the glove travels with the receiver even in a low stance.
 function fieldReload(a,p,time,pitch,fall){
  let gun=a.rifle,part=gun.children[0],kit=uniforms[a.team].rifles[p.weapon],magazine=a.fieldMag;
  let loading=!p.dead&&p.reload>time&&p.reloadTime>0&&gun.visible;
- let free=loading||fall>0;
+ let tossing=gun.visible&&fieldThrowing(p,time),free=loading||fall>0||tossing;
  part.geometry=(free?kit.open:kit.ready).children[0].geometry;
  magazine.visible=free&&p.weapon!==4&&gun.visible;
- a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
+ a.glint.visible=gun.visible&&!free&&p.weapon===3&&p.scoped&&!p.dead;
  let stock=fieldStock(p.h,pitch);
  gun.position.set(0,1.36,0).addScaledVector(stock,1-fall);
  if(!free){gun.rotation.set(pitch,0,0);return}
@@ -2427,6 +2432,7 @@ function fieldReload(a,p,time,pitch,fall){
  magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
  magazine.scale.fromArray(fieldMags[p.weapon])
  }
+ if(fall||tossing)magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
  if(fall){
  // Use the open rig with its magazine seated. Roll around the right shoulder
  // and let the barrel trail toward the boots, clear of the vest on either side.
@@ -2436,7 +2442,20 @@ function fieldReload(a,p,time,pitch,fall){
  gun.position.x+=.25*fall;
  gun.position.y-=reach*Math.cos(tilt);
  gun.position.z-=reach*Math.sin(tilt)+(back?.037:0)*fall;
- magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
+ return
+ }
+ if(tossing){
+ // The live projectile is already leaving eye height. Follow it out with
+ // the support hand, then arc down and catch the rising handguard.
+ let {at,low,yaw}=p.toss,t=time-at,smooth=T.MathUtils.smoothstep;
+ let sweep=smooth(t,0,.22),back=smooth(t,.18,tossDuration),hold=1-back;
+ gun.rotation.set(mix(pitch,-.71,hold),-.36*hold,-.18*hold);
+ gun.position.x=.3;gun.position.sub(V(.3,0,0).applyQuaternion(gun.quaternion)).addScaledVector(stock,-hold);
+ let across=clamp(wrap(yaw-p.yaw),-.48,.48);
+ let hand=V((low?-.22:-.18)+sweep*.095+across*.22,mix(low?1.62:1.81,1.12,sweep),
+ -.29-.24*smooth(t,0,.095)-.06*Math.sin(pi*sweep));
+ let grip=V(.075,-.095,p.weapon===5?-.54:-.582).applyQuaternion(gun.quaternion).add(gun.position);
+ fieldReach(a,hand.lerp(grip,back),hold*(1-sweep));
  return
  }
  let smooth=T.MathUtils.smoothstep,t=clamp(1-(p.reload-time)/p.reloadTime,0,1),shell=p.weapon===4;
@@ -2450,12 +2469,15 @@ function fieldReload(a,p,time,pitch,fall){
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
  let grip=shell?V(.105,-.17,-.39):magazine.position.clone().add(V(-.047,-.04,0).multiply(magazine.scale));
  let hand=V(.075,-.095,-.582).lerp(grip,reach).applyQuaternion(gun.quaternion).add(gun.position);
+ fieldReach(a,hand)
+}
+function fieldReach(a,hand,flare=0){
  let {arm,elbow}=a.fists[0],axis=hand.clone().sub(arm.position),length=axis.length();
  // Let the shoulder reach forward inside its pad. Keep both bones rigid.
  axis.normalize();
  let slide=Math.max(0,length-.626);
  length-=slide;arm.position.addScaledVector(axis,slide);
- let bend=V(-.5,-1,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+ let bend=V(-.5-.5*flare,-1+.65*flare,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
  let along=(length*length+.3*.3-.327*.327)/(2*length);
  let joint=axis.multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,.09-along*along)));
  arm.visible=true;
@@ -2535,7 +2557,7 @@ function issueKit(a,loadout=kit(a)){
  a.lethal=1+(a.kit.p===2);a.tactical=1
 }
 function spawn(a,loadout){
- issueKit(a,loadout);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
+ issueKit(a,loadout);a.post=null;a.withdraw=null;a.shotLine=a.toss=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  // A pressured lane can outweigh any fixed spacing penalty. On redeploy,
  // prefer an empty, sheltered spot and try the other end of each wall if needed.
  let returning=a.deaths>0&&opt.mode!==1,bestRank=-1,exit=1;
@@ -4045,7 +4067,7 @@ function flushEffects(){
  // Keep only the light attached. Smoke and tracer retain their origins.
  let source=o.userData,a=units[source.shooter];
  if(a){
- if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload){o.visible=false;continue}
+ if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload||fieldThrowing(a,now)){o.visible=false;continue}
  o.position.copy(fieldOrigin(a,eye(a)))
  }
  o.quaternion.copy(camera.quaternion);o.rotateZ(f.spin);
@@ -5757,6 +5779,10 @@ function friendlyInLine(a,b){
  }
  return false
 }
+function botLaunch(a,i,v,low=false){
+ launch(a,i,v);a.grenTime=now+15;a.ready=now+tossDuration;
+ a.toss={at:now,low,yaw:Math.atan2(v.x,-v.z),weapon:a.weapon}
+}
 function botGrenade(a,yaw,l){
  let i=a.lethal?a.kit.l:2+a.kit.t,v=dir(yaw).multiplyScalar(l/1.42);v.y=9.45;
  if(i<2){
@@ -5772,7 +5798,7 @@ function botGrenade(a,yaw,l){
  break
  }
  }
- launch(a,i,v);a.grenTime=now+15;a.ready=now+.46;
+ botLaunch(a,i,v);
  return true
 }
 // Screen a casualty on the approach, using only the medic's last report.
@@ -5794,7 +5820,7 @@ function screenRescue(a){
  if(q.distanceTo(p)>7)return false;
  break
  }
- launch(a,3,v);a.grenTime=now+15;a.ready=now+.46;
+ botLaunch(a,3,v,true);
  return true
 }
 // When teammates meet head-on, choosing a side by ID can steer both
@@ -7921,7 +7947,7 @@ function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
- gait:a.gait,dx:a.dx,dz:a.dz,
+ gait:a.gait,dx:a.dx,dz:a.dz,toss:a.toss,
  reload:a.reload,reloadTime:a.reloadTime,loadStart:a.loadStart,lastShell:a.weapon===4&&lastShell(a),
  knife:a.knife,dry:a!==me&&outOfAmmo(a),carrying:emp?.carrier===a
  }))}
@@ -7953,6 +7979,8 @@ function sampleReplay(){
  s=s.map((p,i)=>{
  let q=h.s[i];
  if((p.dead&&p.dead!==q.dead)||p.p.distanceToSquared(q.p)>4)return p;
+ // A throw can begin between history samples. Never anticipate the release.
+ if(q.toss&&q.toss!==p.toss&&q.toss.at<=time)p={...p,toss:q.toss};
  // A continuing shotgun reload can cross a shell boundary between samples.
  if(p.weapon===4&&q.weapon===4&&p.reload&&p.reload<=time&&q.reload>time&&q.loadStart===p.loadStart)
  p={...p,reload:q.reload,reloadTime:q.reloadTime,lastShell:q.lastShell};
