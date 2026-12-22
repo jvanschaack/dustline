@@ -27,6 +27,8 @@ Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, l
 
 In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/puddles.jpg). [Step outside the farmhouse](docs/rain/door.webm) or [listen to the rain change under cover](docs/rain/cover.mp3). The audio moves indoors, returns outside and ends with a landing and gunfire. Visibility works as it does in Overcast. **Reduce camera motion** thins the rain and stops the ripples.
 
+In **Creek fog**, take the [low route at dawn](docs/creek-fog/creek.jpg) to break a long sight line. Two standing soldiers in the creek can spot each other at about 18 m. If both go prone, that falls to about 11 m. Even a flashbang on the creek floor loses reach. Watch the [high bank](docs/creek-fog/bank.jpg) and bridge decks where the air is clearer. [Compare the same descent in daylight and fog](docs/creek-fog/compare.webm).
+
 ## Match modes
 
 ![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
@@ -114,7 +116,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. Turning on **Combat captions** creates a version 5 profile. To transfer to an older copy, turn captions off before exporting and use a copy that supports your modes and records.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
 
 ## Controls
 
