@@ -48,6 +48,8 @@ In Cyber Attack, a revive takes four seconds. The marker above a downed ally cou
 
 **Sprinting** ends when you fire. A quick tap fires once as soon as the weapon comes back up. During a slide, press **Z** to finish prone or press it again to cancel.
 
+Press **R** during the Lodestar or Bracken firing cycle to queue a reload. The Bracken loads one shell at a time. Each filled segment represents a loaded shell. Fire to interrupt loading. With both magazine and reserves empty, the HUD suggests your other weapon if it still has ammo.
+
 **Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
 
 **Grenades** trigger a directional sound when you're exposed to a blast. In standard play, the pointer shows the threat's direction and the ring shows fuse time. Red means one second or less. Solid cover blocks blast damage. In Settings, **Dark flashbangs** replaces the white screen with a dark one for the same duration.

@@ -8,8 +8,8 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Fix early reload inputs and keep grenade fuse warnings visible.
-2. Investigate squads clustering around one casualty instead of covering a rescue.
+1. Investigate squads clustering around one casualty instead of covering a rescue.
+2. Explore combat audio and directional awareness across the map.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -168,6 +168,12 @@ Before the fix, W and S together allowed a stationary slide of 5.6 m. Pistol tap
 
 ## 22 · Spectating and rescue
 
-On `codex/spectate-rescue`, arrows switch between living allies. A rescue in progress gets initial camera priority and a named progress bar that clears on interruption. Ally markers show bleed time and a smaller feed keeps the score visible at 640×400. A valid hold stays on the original casualty when another squadmate falls. New holds need four seconds left to succeed.
+In [PR #26](https://github.com/jvanschaack/dustline/pull/26), arrows switch between living allies. A rescue in progress gets initial camera priority and a named progress bar that clears on interruption. Ally markers show bleed time and a smaller feed keeps the score visible at 640×400. A valid hold stays on the original casualty when another squadmate falls. New holds need four seconds left to succeed.
 
 All 25 Node checks and fifteen browser suites passed. Independent simulation sampled 1,729 spectator frames. New checks cover interrupted holds, death of the watched ally, last-second rescue, solo play and overlapping EMP and rescue captions. Squadmates can still duplicate a rescue effort, with one reward. [Before](docs/rescue/before1080.jpg) · [After](docs/rescue/after1080.jpg) · [Compact](docs/rescue/after640.jpg) · [Teammate view](docs/rescue/live640.jpg).
+
+## 23 · Reloads and ammunition
+
+On `codex/reload-feedback`, R queues a reload during the Bracken or Lodestar cycle. A tap in the last 100 ms of the first shell can interrupt loading to fire it. The Bracken has a tube, red shells and a moving support hand. The HUD shows reload progress, suggests a usable weapon when reserves run dry, and keeps a cooked frag timer ahead of interaction prompts. Swaps silence the previous weapon’s action.
+
+All 25 Node checks and sixteen browser suites passed. A 60 Hz run started reloads at 933 and 517 ms after a shot, both within a tick of the existing limits. Independent simulation found no ammo or cooldown errors in 36,000 ticks with 480 swaps. [Missed input](docs/reload/shellold.jpg) · [New animation](docs/reload/loading016.jpg) · [Scripted sequence](docs/reload/bracken.webm) · [Obscured fuse](docs/reload/fragold.jpg) · [Visible fuse](docs/reload/fragnew.jpg).
