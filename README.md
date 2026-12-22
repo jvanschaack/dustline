@@ -126,7 +126,7 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg).
 
-**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/west-door/walk.webm) to the upper windows.
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/treads/compare.webm) to the upper windows. The [painted risers](docs/treads/farm.jpg) mark the farmhouse. Look for [yellow rails](docs/treads/dusk.jpg) at the mill and depot.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 

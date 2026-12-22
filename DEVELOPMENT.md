@@ -848,6 +848,12 @@ From three metres outside, routes to the foot of the stairs went from 20–23 gr
 
 ## 113 · See where the shot came from
 
-On `codex/field-flash`, all visible third-person muzzle flashes share the first-person falloff texture in a single batch. The light follows a moving barrel for 54 ms, leaving the tracer and smoke at the original shot. Suppressors remove the flash. The Dark flashbangs setting dims gunfire in both views. Replay continues to hide live effects.
+In [#120](https://github.com/jvanschaack/dustline/pull/120), all visible third-person muzzle flashes share the first-person falloff texture in a single batch. The light follows a moving barrel for 54 ms, leaving the tracer and smoke at the original shot. Suppressors remove the flash. The Dark flashbangs setting dims gunfire in both views. Replay continues to hide live effects.
 
 Review caught a random sequence change on suppressed shots and a flash trailing the barrel during a strafe. Fixed both. The same seeded shot kept its ray and random draws. The dim option cut the measured increase in pixel brightness to about 45% of normal in a fixed view. Passed 27 Node checks and 13 Chromium suites, then repeated the four most relevant suites for strafe tracking and swaps. [Before](docs/field-flash/before.jpg) · [After](docs/field-flash/after.jpg) · [Dimmed](docs/field-flash/dim.jpg) · [Suppressed](docs/field-flash/quiet.jpg) · [Slow motion](docs/field-flash/compare.webm)
+
+## 114 · Find the upper floor
+
+On `codex/stair-detail`, timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
+
+At 32 fixed day and dusk viewpoints draw counts stayed flat and triangle counts rose 1.8% on average. A scripted walk through the west farmhouse entrance reached the 3.30 m floor without jumping. Passed 27 Node checks and 13 Chromium suites including route, glass, mantle and lighting coverage. [Before](docs/treads/before.jpg) · [Farmhouse](docs/treads/farm.jpg) · [Dusk](docs/treads/dusk.jpg) · [Climb comparison](docs/treads/compare.webm)
