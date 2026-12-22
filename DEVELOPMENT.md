@@ -332,4 +332,12 @@ In a five-metre approach with 1.2 s spare and a visible idle attacker, defuses r
 
 ### Public player guide
 
-The [README](README.md) now includes six scripted Chrome captures of Mill Creek from `dfb3b34`, setup steps, match rules, kit and support tips, mouse recovery, save troubleshooting and optional test commands. The [opening view](docs/readme/dusk.jpg) hides the HUD. Captures used software WebGL. All six images and headings were checked in GitHub's Markdown output, and the 25 Node tests passed. Active work includes dust storm visibility and audio, patrol fairness, short-window layout and Cyber round pacing.
+[PR #49](https://github.com/jvanschaack/dustline/pull/49) added a [README](README.md) with six scripted Chrome captures of Mill Creek from `dfb3b34`, setup steps, match rules, kit and support tips, mouse recovery, save troubleshooting and optional test commands. The [opening view](docs/readme/dusk.jpg) hides the HUD. Captures used software WebGL. All six images and headings were checked in GitHub's Markdown output, and the 25 Node tests passed. Verified all six images byte-for-byte on public main.
+
+## 43 · Dust storm
+
+On `codex/dust-front`, select Dust storm under Conditions. Gusts shorten AI sight from 45 to about 25 m as distant figures fade. A lower gunship orbit lets it find exposed targets between gusts. Stereo wind drops indoors and fades on pause. Reduce camera motion slows the dust. The storm adds one particle draw call.
+
+Independent rendering checks found distant targets showing through the edges of wide views and nearby long walls disappearing. Per-pixel radial fog corrected both. A regression samples a 122 m wall and compares the same target at 33 m straight ahead and 54° off axis. The gunship engaged in all ten timing probes. Offline wind RMS was 0.00385 in a lull, 0.01118 at peak and 0.00329 indoors. 25 Node and 32 Chromium suites passed. The extra pixel assertions passed in a focused rerun. Real hardware and player readability remain unmeasured.
+
+[Day](docs/dust/dustday.jpg) · [Lull](docs/dust/dustlull.jpg) · [Gust](docs/dust/dustgust.jpg) · [Barn](docs/dust/dustbarn.jpg) · [Lobby](docs/dust/dustmenu.jpg) · [Scripted gust with synthesized wind](docs/dust/gust.webm).

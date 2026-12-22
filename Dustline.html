@@ -56,6 +56,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .step{width:52%}.step b{font-size:12px;letter-spacing:0}.step button{padding-inline:2px}
 }
 @media(max-height:470px){
+ main{padding-block:3px}
  section:not(.wide) .primary+small{display:none}
 }
 @media(max-height:670px) and (min-width:760px){
@@ -608,6 +609,9 @@ function updateDust(){
  atmosphere.fogAmount.value=scene.fog.density=dustDensity(t);
  windStrength.value=1.42+gust*.61
 }
+function sheltered(p){
+ return layout.some(([type,x,z,w,d])=>Math.abs(x-p.x)<w*.5&&Math.abs(z-p.z)<d*.5&&p.y<(type==='shed'?3.4:6.6))
+}
 function fieldWind(){
  updateGrass();
  windTime.value=now;
@@ -699,6 +703,23 @@ function makeMap(){
  batch()
 }
 makeMap();lighting();
+// At wide FOV, view-space Z fog exposes distant players near the edges.
+// Use radial distance for storm materials and retain the grass animation hook.
+for(let mat of Object.values(M)){
+ let build=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.customProgramCacheKey=()=>key+'-dust';
+ mat.onBeforeCompile=function(shader,renderer){
+ build.call(this,shader,renderer);
+ shader.uniforms.stormHaze=atmosphere.dust;
+ // Measure per pixel. Interpolating vertex distances makes the middle
+ // of a long wall disappear when its endpoints are lost in the haze.
+ shader.vertexShader='varying vec3 stormView;\n'+shader.vertexShader.replace('#include <fog_vertex>',
+ '#include <fog_vertex>\n stormView=mvPosition.xyz;');
+ let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
+ '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
+ shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
+ }
+}
 
 // Spatial queries, shot tracing and navigation
 const near=(x,z)=>cells.get(cell(x,z))||[],inside=(x,z,b,r)=>x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r;
@@ -2746,8 +2767,10 @@ function air(){
  let t=now-f.start,j=f.kind,p=f.p;f.o.visible=t>=0;if(t<0)return true;
  if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}
  if(j===3){
- p.set(38*Math.cos(t*.29),24,38*Math.sin(t*.29));
- f.o.rotation.set(0,pi-t*.29,-.22,'YXZ');
+ // A high orbit can spend the entire patrol above the visibility limit.
+ let low=opt.weather===3,r=low?27:38,theta=t*(low?.39:.29);
+ p.set(r*Math.cos(theta),low?18:24,r*Math.sin(theta));
+ f.o.rotation.set(0,pi-theta,-.22,'YXZ');
  if(now>=f.next){
  let b=gunshipTarget(f);
  if(b){
@@ -2855,6 +2878,8 @@ function settings(){
 }
 function menu(p=0){
  menuDirty=true;
+ // A hidden tab may not receive another animation frame after losing focus.
+ if(dustBed)dustAudio(null,false);
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
@@ -3618,7 +3643,9 @@ function loop(ms){
  relay.ring.material.color.set(relayColor());
  relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
  }
- fieldWind();drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ fieldWind();
+ dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
+ drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);
