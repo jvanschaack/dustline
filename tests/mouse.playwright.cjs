@@ -18,6 +18,25 @@ async function run(){
     const orientation=()=>page.evaluate(()=>[me.yaw,me.pitch]);
     const dwell=()=>page.evaluate(()=>{for(let i=0;i<60;i++)freeLook()});
     const neutral=async()=>assert.ok((await orientation()).every(x=>Math.abs(x)<1e-6));
+    for(const [edge,inward] of [[1,1],[1279,-1]]){
+      await page.mouse.move(edge,360);await page.keyboard.press('Home');
+      await page.mouse.move(edge,360);await page.mouse.move(edge,330,{steps:4});
+      const initial=await orientation();
+      assert.ok(Math.abs(initial[1]-.06)<1e-6);
+      await dwell();assert.deepEqual(await orientation(),initial,'vertical aim started a spin');
+      await page.mouse.move(edge+inward*10,330);
+      const returning=await orientation();
+      await dwell();assert.deepEqual(await orientation(),returning,'inward motion started a spin');
+      await page.mouse.move(edge,330);await page.mouse.move(edge,340);
+      const pushed=await orientation();await dwell();
+      assert.ok(((await orientation())[0]-pushed[0])*inward< -3,'outward push did not sustain turning');
+      await page.mouse.move(edge+inward*4,340);
+      await page.waitForTimeout(150);
+      await page.mouse.move(edge+inward*4,360);
+      const stopped=await orientation();await dwell();
+      assert.deepEqual(await orientation(),stopped,'vertical aim restarted a cancelled turn');
+      await page.evaluate(()=>{me.yaw=me.pitch=0;resetCursor()});
+    }
     for(const edge of [2,718]){
       await page.mouse.move(640,360);
       await page.mouse.move(640,edge,{steps:16});
