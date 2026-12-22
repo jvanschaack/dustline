@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Verify occupied cover and field map orders. Revisit the look and readability of combat around dusk.
+1. Check incoming damage direction, prone movement under obstacles and blast readability. Revisit close-range ally identification.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -572,6 +572,36 @@ In [#81](https://github.com/jvanschaack/dustline/pull/81), wounded and reloading
 
 ## 75 · Forward rallies
 
-On `codex/forward-rally`, point on the live field map and press T to send up to two available allies to reachable ground within 50 m. The order respects route length, cover, casualties, the EMP carrier and the 14-second limit. It works with mouse capture and a free cursor. Plain T still calls allies to your position. A hazard interrupt cannot turn a map order into a local rally.
+In [#82](https://github.com/jvanschaack/dustline/pull/82), point on the live field map and press T to send up to two available allies to reachable ground within 50 m. The order respects route length, cover, casualties, the EMP carrier and the 14-second limit. It works with mouse capture and a free cursor. Plain T still calls allies to your position. A hazard interrupt cannot turn a map order into a local rally.
 
 [Mark](docs/orders/mark.jpg) · [Send](docs/orders/sent.jpg) · [Arrival](docs/orders/arrived.jpg) · [Scripted crossing](docs/orders/bridge.webm). In 160 controlled attempts, 43 marks were too far and 11 were blocked. Both assigned allies arrived at all 106 valid marks without combat. Chrome and Chromium pointer lock passed. After merging the cover changes, 27 Node tests and 14 Chromium suites passed. Combat can still interrupt a route.
+
+## 76 · Dusk work lights
+
+In [#83](https://github.com/jvanschaack/dustline/pull/83), a procedural 512×512 light map lights entrances, interiors and the station apron at dusk. Three color channels distinguish ceiling strips, door lights and elevated canopy lights. Door fixtures have housings. No additional light passes or random layout changes.
+
+| View | Before | After |
+| --- | --- | --- |
+| Depot | [Unlit](docs/dusk/depot-before.jpg) | [Entrance](docs/dusk/depot.jpg) |
+| Farm | [Unlit](docs/dusk/farm-before.jpg) | [Ceiling strips](docs/dusk/farm.jpg) |
+| Station | [Unlit](docs/dusk/canopy-before.jpg) | [Canopy](docs/dusk/canopy.jpg) |
+
+At 960×540 with 20 players, Chrome on AMD D3D11 kept 101, 64 and 95 draws at depot, station and bridge. Median frozen redraws with readback across 35 warm samples changed from 2.0/1.4/1.6 ms to 1.8/1.3/1.7 ms. Small timing differences include noise. 27 Node tests and 15 browser suites passed. Framebuffer checks isolate the lights using a blank map, check the depot upper story, switch to day and back, and check for shader errors.
+
+## 77 · Hit direction
+
+In [#84](https://github.com/jvanschaack/dustline/pull/84), blast damage points back to the explosion, gunship rounds to the aircraft, and falls or directly overhead impacts have no false bearing. The fall animation uses the physical source as well. Credit and enemy reports remain separate. Skipped or unavailable replays no longer briefly listen from a hidden attacker’s position.
+
+[Before](docs/bearing/before.jpg) · [After](docs/bearing/after.jpg) · [Gunship](docs/bearing/gunship.jpg) · [Fall](docs/bearing/fall.jpg). In the staged frag impact the arc moved from the thrower at +99° to the blast at −42°. The gunship arc moved from −90° to +61°. A front gunshot matched byte for byte. 27 Node tests and 15 Chromium suites passed.
+
+## 78 · Stance clearance
+
+In [#85](https://github.com/jvanschaack/dustline/pull/85), moving, jumping and mantling reserve enough headroom for the taller of the current and requested stances. In Chrome a player rising from prone could sprint at 8.68 m/s under the barn stairs with a 0.86 m hitbox. Now the player must crawl through that opening. Crouched window mantles still work.
+
+[Before](docs/clearance/before.jpg) · [After](docs/clearance/after.jpg). Across 516,340 seeded movement steps, stance clearance mismatches fell from 1,257 to zero. 36 targeted traversal cases and 178,044 seeded mantle attempts passed, along with 27 Node tests and 15 Chromium suites after integration.
+
+## 79 · Respawn class selection
+
+On `codex/redeploy`, use the bracket keys in a Deathmatch or Relay killcam or spectator view to select the next class. The countdown keeps running and equipment changes once at spawn. The choice persists. Cyber setup still supports switching and revives retain the current kit.
+
+[Before](docs/redeploy/before.jpg) · [After](docs/redeploy/after.jpg) · [Spectating](docs/redeploy/spectate.jpg) · [480×320](docs/redeploy/compact.jpg). All 27 Node tests and 53 Chromium suites passed. Tested wraparound, Tab, modifier keys, custom attachments, saved choice and the four-second deadline. In an offline Chrome run through the actual menu, a captured player sprinted, issued a two-person map rally without changing aim, fired, reloaded and threw a flashbang. Automated browser input only.
