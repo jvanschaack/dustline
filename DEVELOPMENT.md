@@ -918,10 +918,16 @@ Passed 27 Node checks and 13 Chromium suites. In a staged grenade death with liv
 
 ## 124 · Share the drop
 
-On `codex/team-supply`, the crate prompt counts teammates who can use a refill. Opening it gives each living ally within six metres and clear reach up to one spare magazine per weapon. The opener keeps full reserves and the bonus streak. In a staged drop, Flint supplied the player with 30 Rift rounds while the seven in the gun stayed put. The player supplied two allies on the reverse run. A 640×360 test caught a pickup hiding the frag return prompt. The frag now takes priority.
+In [#131](https://github.com/jvanschaack/dustline/pull/131), the crate prompt counts teammates who can use a refill. Opening it gives each living ally within six metres and clear reach up to one spare magazine per weapon. The opener keeps full reserves and the bonus streak. In a staged drop, Flint supplied the player with 30 Rift rounds while the seven in the gun stayed put. The player supplied two allies on the reverse run. A 640×360 test caught a pickup hiding the frag return prompt. The frag now takes priority.
 
 Passed 27 Node checks, 85 Chromium suites and six offline Chrome suites. Scripted Chrome play from the northern opening sent two allies across the map with no change in aim on release. No external requests or console errors. [Before](docs/team-supply/before.jpg) · [Preview](docs/team-supply/hold.jpg) · [Two recipients](docs/team-supply/after.jpg) · [Flint shares](docs/team-supply/receive.jpg)
 
 ### Design review
 
 A rally can bring teammates within range of a crate. Warnings at the crate and during a rescue give the player a reason to wait or move. Keep those prompts short and contextual. Next, prioritize reliable cover on the creek banks, a quick way to try equipment and more control over who carries the EMP. Measure sight and damage from both sides of the slope before changing bot accuracy.
+
+## 125 · Keep rifle fire out of the creek bank
+
+On `codex/bank-sight`, a trace now checks every change in creek slope and finds the first crossing between them. Sampling every 78 cm sometimes let a shooter on the road see through the crest while a prone player could not see back. In 34,686 staged probes, hidden detections fell from 661 to zero and one-way detections from 212 to zero. In 96 moving bot trials, 52 through-ground damage events fell to zero. The bot can still advance and fire over the lip.
+
+A batch of 14,336 mixed rays took a median 14.2 ms before and 14.5 ms after. Route batches kept all 3,039 waypoints. Passed 27 Node checks and 17 browser suites including 1,080 two-way sight tests and 72 shots. [Before, 48 HP](docs/bank-sight/before.jpg) · [After, 100 HP](docs/bank-sight/after.jpg)
