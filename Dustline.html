@@ -2601,6 +2601,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  if(b.grounded)b.vy=0;
  if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
+ if(b===me&&emp)emp.takeFrom=null;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
  announce('EMP dropped')
@@ -4331,9 +4332,25 @@ function interaction(a,assigned){
  if(b)return ['Revive',b,C.revive]
  }
  }
- let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
+ let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];
+ // Hand off only after local interactions, including rescues, have priority.
+ if(a===me&&canTakeCase(emp?.carrier))return ['Handoff',emp.carrier,.35];
+ return null
 }
 function defuseTime(a){return C.defuse*(a.kit.r===1?.64:1)}
+function canTakeCase(b){
+ if(!b||b===me||b.team!==me.team||b.dead||b.action||emp.planted||phase!=='live'||
+ tab||fieldMapOpen()||targetingActive()||throwing||me.mantle||b.mantle||me.blind>now||me.knife>now||
+ me.p.distanceTo(b.p)>=plantRadius||b.p.distanceTo(sites[1-me.team])<=plantRadius)return false;
+ // Trace to the case carrier's chest. Leave panes intact until someone breaks them.
+ let o=eye(me),d=b.p.clone().add(V(0,b.h*.72,0)).sub(o),l=d.length();
+ d.normalize();
+ if(look(me).dot(d)<=.8||trace(o,d,l).obj)return false;
+ return !panes.some(p=>{
+ let {min,max}=p.box;
+ return !p.broken&&slab(o,d,min.x,min.y,min.z,max.x,max.y,max.z)<l
+ })
+}
 function holdingDefuse(a){
  let f=a?.action;
  return f?.name==='Defuse'&&f.target===emp&&!a.dead&&f.start+f.time<emp.end&&
@@ -4343,10 +4360,14 @@ function outOfAmmo(a){
  return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
 }
 function interact(a,assigned){
- if(a===me&&throwing?.frag){a.action=null;actionHint='';return false}
+ if(a===me&&throwing?.frag){a.action=null;actionHint='';if(emp)emp.takeFrom=null;return false}
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Handoff'){
+ actionHint='[F]  TAKE EMP FROM '+task[1].name.toUpperCase();
+ if(keys.KeyF&&emp.takeFrom!==task[1]){a.action=null;return false}
+ }else if(emp)emp.takeFrom=null;
  if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
@@ -4362,7 +4383,7 @@ function interact(a,assigned){
  if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
  }
  let f=a.action;
- if(dist(a.p,f.from)>1.5){a.action=null;return false}
+ if(name!=='Handoff'&&dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
@@ -4393,7 +4414,10 @@ function interact(a,assigned){
  if(!standing(emp.team))result(a.team,'EMP defused');
  else if(now>=ends)result(-1,'Time expired')
  }
- if(a===me&&a.review&&name==='Take EMP')a.review.pickups++;
+ if(name==='Handoff'){
+ target.path=[];target.nextPath=0;emp.takeFrom=null;actionHint='';
+ }
+ if(a===me&&a.review&&(name==='Take EMP'||name==='Handoff'))a.review.pickups++;
  emp.carrier=a;if(phase==='live')announce(a===me?'You have the EMP':a.name+' has the EMP')
  }
  a.action=null
@@ -5760,7 +5784,12 @@ function enterMatch(practice=false,opening=1){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
+function releaseCase(){
+ if(emp)emp.takeFrom=null;
+ if(me?.action?.name==='Handoff')me.action=null
+}
 function resetKeys(){
+ releaseCase();
  for(let k in keys)keys[k]=false;
  fieldHeld=false;
  if(drill)drill.retryAt=0;
@@ -5963,6 +5992,10 @@ onkeydown=e=>{
  }
  return
  }
+ // Holding F for another task must never pull the EMP off a passing ally.
+ if(k==='KeyF'&&emp&&!keys.KeyF){
+ emp.takeFrom=!e.ctrlKey&&!e.altKey&&!e.metaKey&&interaction(me)?.[0]==='Handoff'?emp.carrier:null;
+ }
  if(fieldMapOpen()&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC','KeyZ','ControlLeft','Space'].includes(k)){
  keys.KeyM=false;resetCursor()
  }
@@ -5997,7 +6030,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyF')releaseCase();if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -6559,7 +6592,11 @@ function weaponHint(a,x,y){
  paint(x-87,y-16,174,32,ink);
  label(emp.defuser.name.toUpperCase()+'  DEFUSING',x,y-2,15,white,'center','Arial Narrow',162);
  paint(x-87,y+12,174*clamp((now-f.start)/f.time,0,1),4,blue)
- }else label(actionHint,x,y,16,gold);
+ }else{
+ // A yellow case or a bright road can hide the gold interaction hint.
+ paint(x-103,y-14,206,28,ink);
+ label(actionHint,x,y,16,gold,'center','Arial Narrow',194)
+ }
  return
  }
  if(throwing)return;
