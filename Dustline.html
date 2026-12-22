@@ -5540,7 +5540,6 @@ function reviveSpace(a){
  if(mantleClear(p,q,h)){p.copy(q);return}
  }
 }
-function technicianTime(a,seconds){return a.kit.r===1?seconds*.64:seconds}
 function interaction(a,assigned){
  if(a.dead)return null;
  let nearPoint=(p,r=plantRadius)=>p.distanceTo(a.p)<r&&inReach(a,p);
@@ -5579,6 +5578,7 @@ function interaction(a,assigned){
  if(a===me&&canTakeCase(emp?.carrier))return ['Handoff',emp.carrier,.35];
  return null
 }
+function technicianTime(a,seconds){return a.kit.r===1?seconds*.64:seconds}
 function defuseTime(a){return technicianTime(a,C.defuse)}
 function canTakeCase(b){
  if(!b||b===me||b.team!==me.team||b.dead||b.action||emp.planted||phase!=='live'||
