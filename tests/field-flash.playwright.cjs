@@ -47,7 +47,10 @@ async function run(){
       check(energy(bright)>2000&&energy(dim)>0&&energy(dim)<energy(bright)*.6,'visual energy');
       opt.darkFlash=0;flushEffects();
       const first=pool.list[0],size=first.o.scale.x;
-      now+=.04;effects();camera.rotation.set(.4,.9,.07);flushEffects();
+      const traceStart=a.shotLine.from.clone();
+      now+=.04;effects();a.p.z-=.076;camera.rotation.set(.4,.9,.07);flushEffects();
+      check(first.o.position.distanceTo(fieldOrigin(a,eye(a)))<1e-6,'strafe detached light');
+      check(a.shotLine.from.equals(traceStart),'moved shot history');
       const normal=V(0,0,1).applyQuaternion(first.o.quaternion);
       check(normal.distanceTo(V(0,0,1).applyQuaternion(camera.quaternion))<1e-6,'flash orientation');
       check(first.o.scale.x<size*.6,'flash decay');
@@ -56,6 +59,8 @@ async function run(){
       shoot(3,2);check(!pool.batch.visible&&pools.smog.batch.visible,'suppressed');
       check(pool.list.length===allocated+1,'suppression changed pre-shot allocations');
       shoot(5,2);check(pool.batch.visible&&pool.batch.count===1,'pistol inherited suppressor');
+      equipWeapon(a,0);flushEffects();check(!pool.batch.visible,'sidearm flash on rifle');
+      shoot(0,0);
       me.dead=now;replay={duration:2,traceUntil:0};
       flushEffects();check(!pool.batch.visible,'live flash in replay');
       me.dead=0;replay=null;

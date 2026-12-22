@@ -2367,7 +2367,8 @@ function fire(a){
  // The player's flash is attached to the view model. Keep world effects out of the optic.
  if(!player){
  // Keep the same pool allocation and random draws before shot spread.
- fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42).visible=!quiet;
+ let flare=fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42);
+ flare.visible=!quiet;Object.assign(flare.userData,{shooter:a.id,shot:now,weapon:i});
  fx('smog',start,V(0,.7,0),.29,.085)
  }
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
@@ -3380,7 +3381,7 @@ function fx(type,p,v,life,size,layer=''){
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
- if(type==='flash')f.spin=o.rotation.x*TAU;
+ if(type==='flash'){f.spin=o.rotation.x*TAU;o.userData.shooter=-1}
  if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
  if(layer){
  (f.origin??=V()).copy(p);f.variation=o.rotation.y;
@@ -3477,6 +3478,13 @@ function flushEffects(){
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
  // Face the current camera even if a render occurs without a simulation tick.
  if(pool===pools.flash){
+ // A strafe can carry the muzzle past the glow before it expires.
+ // Keep only the light attached. Smoke and tracer retain their origins.
+ let source=o.userData,a=units[source.shooter];
+ if(a){
+ if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload){o.visible=false;continue}
+ o.position.copy(fieldOrigin(a,eye(a)))
+ }
  o.quaternion.copy(camera.quaternion);o.rotateZ(f.spin);
  o.scale.setScalar(f.size*Math.sqrt(Math.max(0,(f.end-now)/f.life)))
  }
