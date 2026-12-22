@@ -50,6 +50,8 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
+If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
+
 ### Personal records
 
 Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
@@ -104,6 +106,8 @@ Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
+[Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
+
 ### Squad tactics and resupply
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
@@ -138,6 +142,7 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
 | The game does not load | Check that the saved filename ends in `.html`. Open it directly in a desktop browser with WebGL and hardware acceleration enabled. If you see source text, download and extract the ZIP instead. |
+| [Waiting for graphics to recover](docs/recovery/paused.png) | The browser interrupted 3D rendering. The match is paused. Wait until the message clears, then select **Resume**. Reloading the page ends the current match. |
 
 Settings, custom classes, match records and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
 

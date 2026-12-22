@@ -494,10 +494,28 @@ In [#70](https://github.com/jvanschaack/dustline/pull/70), V prioritizes the nea
 
 ## 64 · One offline file
 
-On `codex/portable`, a player can save Dustline.html and play with no connection or adjacent folders. This increases the HTML from 241,369 to 912,374 bytes. The same Three.js 0.160.0 build previously fetched from jsDelivr now ships inline with its MIT notice. Verified the npm archive against its registry integrity value and checked both embedded files byte for byte. Keep the vendor block separate from game edits.
+In [#71](https://github.com/jvanschaack/dustline/pull/71), a player can save Dustline.html and play with no connection or adjacent folders. This increases the HTML from 241,369 to 912,374 bytes. The same Three.js 0.160.0 build previously fetched from jsDelivr now ships inline with its MIT notice. Verified the npm archive against its registry integrity value and checked both embedded files byte for byte. Keep the vendor block separate from game edits.
 
 All 26 Node tests and 45 browser suites passed before packaging. After packaging 27 Node tests and eight browser suites passed, including an isolated HTML file that reloaded settings, deployed the drill and fired without any subrequests. Chrome 159 with networking disabled showed [the dependency error before](docs/offline/error.jpg) and [the playable lobby after](docs/offline/ready.jpg).
 
 ### Design review
 
 Clearer maps and contact rules make movement and flanking easier to reason about. Offline packaging removes an actual startup failure. Concentrate next on late Relay decisions, context loss and reload feedback. Measure render cost in the full-screen map. Keep the current modes and the two open human balance questions.
+
+## 65 · Reload and chamber sounds
+
+In [#72](https://github.com/jvanschaack/dustline/pull/72), first-person magazine release, insertion, seating and readiness have distinct cues timed to the action. The Bracken loads each shell separately. The pump, bolt and sidearm swap have their own sounds. With no reserve, a trigger press gives one dry click. Bots keep their existing positional cues.
+
+27 Node tests and 16 Chromium suites passed, including cancellations, mute, reload timing, combat transitions and playback cleanup. Compare the six-second stereo mix [before](docs/audio/handling-before.mp3) and [after](docs/audio/handling-after.mp3). At 80% volume, release, seat and dry peaks were 0.20, 0.23 and 0.18 against 0.58 for the shot. Offline Web Audio render only. Physical speaker balance is unverified.
+
+## 66 · Last-second Relay contests
+
+In [#73](https://github.com/jvanschaack/dustline/pull/73), both teams keep their runners on the current fight if either could win before rotation. A winning hold shows the seconds left to contest it on the HUD and field map. The final zone no longer announces a rotation. [Before](docs/relay-close/before.jpg) · [After](docs/relay-close/after.jpg)
+
+In five seeded 60 Hz Regular simulations with an idle player, scores and durations were unchanged. In the 6v6 match with seed 111, blue scout time leaving a decisive enemy hold dropped from 9.78 seconds to zero. An eight-second hold on the rotation boundary wins, while a hold 0.01 seconds short rotates. 27 Node tests and eight Chromium suites passed after integration. Human small-team balance remains open in #30.
+
+## 67 · Graphics recovery
+
+On `codex/late-session`, losing the WebGL context pauses the round, clears held controls and [shows a recovery notice](docs/recovery/paused.png). Players choose when to resume once the browser restores graphics. During a simulated 900 ms outage with fire held, the old build spent 12 rounds and advanced 1.02 seconds. The new one spent zero and preserved the clock.
+
+Renderer allocations stabilized after warm-up over 80 class previews, 48 match starts or rematches and 64 drill retries. 27 Node tests and 11 Chromium suites passed, including a queued frame during loss, resize to 640×360, retry and results. Recovery depends on the browser restoring WebGL.

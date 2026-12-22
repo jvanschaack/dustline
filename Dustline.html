@@ -4,6 +4,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f8f7ef;background:#141c21;font:16px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;--gold:#ffbd32;--edge:clamp(28px,5vw,110px);--label:Impact,"Arial Narrow",sans-serif}
 canvas,#menu,.veil{position:absolute;inset:0;width:100%;height:100%}#hud{pointer-events:none}button,select,input{cursor:pointer;color:inherit;font:inherit;border:0}button{background:none;padding:0}button:hover{color:var(--gold)}button:focus-visible,select:focus-visible{outline:2px solid white}svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#recovery{position:fixed;inset:0 0 auto;background:#10191e;color:var(--gold);font:600 13px/22px "Segoe UI",sans-serif;text-align:center;z-index:4}
+#recovery:not([hidden])~#world{visibility:hidden}
+#recovery:not([hidden])~#menu,#recovery:not([hidden])~#overlay{padding-top:22px}
 #menu{background:linear-gradient(90deg,rgba(9,15,20,.96),rgba(10,16,21,.82) 24%,rgba(15,20,23,.32) 47%,transparent 72%),linear-gradient(0deg,rgba(6,12,14,.8),transparent 25%,transparent 75%,#0a141ab3);display:flex;flex-direction:column}
 header,footer,nav,.line,.row,.brand,.tag,.arrows,.primary{display:flex;align-items:center}
 header,footer{padding:0 var(--edge);flex-shrink:0}header{height:clamp(62px,10vh,104px);border-bottom:1px solid #ffffff30;background:#0b12162e}
@@ -249,7 +252,8 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide h2{display:none}
 }
 </style></head>
-<body><canvas id="world"></canvas><canvas id="hud"></canvas>
+<body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
+<canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="range" onclick="enterMatch(true)"><kbd>30s</kbd> Steel drill</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
@@ -399,7 +403,7 @@ const skies=[
  {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0},
  {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032}
 ];
-let menuDirty=true;
+let menuDirty=true,graphicsLost=false;
 function lighting(){
  menuDirty=true;
  const s=skies[opt.weather];
@@ -420,7 +424,14 @@ function lighting(){
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
 function resize(){menuDirty=true;hud.width=innerWidth;hud.height=innerHeight;renderer.setSize(Math.round(innerWidth*opt.scale/100),Math.round(innerHeight*opt.scale/100),false);for(let c of [camera,handCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}}
+// Animation frames and input can keep arriving while the world is blank.
+world.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ graphicsLost=true;$('recovery').hidden=false;
+ pauseSession();ctx.clearRect(0,0,hud.width,hud.height)
+});
 world.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false;$('recovery').hidden=true;
  renderer.shadowMap.needsUpdate=true;menuDirty=true
 });
 onresize=resize;resize();
@@ -1411,7 +1422,7 @@ function spawn(a){
  }
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
- if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
+ if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
@@ -1515,8 +1526,10 @@ function control(){
  if(a.runTap&&a.run<=now){tap=true;a.runTap=false}
  // A tap just before the first shell seats should fire that shell exactly once.
  if(tap&&a.weapon===4&&!a.ammo[4]&&a.reload>now&&a.reload-now<=.1&&!targetingActive())a.shellTap=true;
+ if(!mouse[0]||tap)a.dryClick=false;
  if(!targetingActive()&&!throwing&&(mouse[0]||tap)&&(a.weapon!==5||tap))fire(a);tap=false;
- if(throwing&&(now>=throwing.end||!keys[throwing.key]))releaseGrenade()
+ if(throwing&&(now>=throwing.end||!keys[throwing.key]))releaseGrenade();
+ if(a.reload)reloadAudio(a)
 }
 function targetingActive(){return targeting!==-1}
 function look(a){return dir(a.yaw+(a===me?drift+Math.sin(now*2)*sway:0),a.pitch+(a===me?kick+Math.cos(now*2.8)*sway:0))}
@@ -1534,18 +1547,20 @@ function reload(a,manual=false){
  return
  }
  if(a===me)a.aiming=false;
- a.reloadTime=reloadSeconds(i,a.kit,a.ammo[i]);a.reload=now+a.reloadTime;a.loadStart=now;sound(445,.1,.24,a.p,.6)
+ a.reloadTime=reloadSeconds(i,a.kit,a.ammo[i]);a.reload=now+a.reloadTime;a.loadStart=now;
+ if(a===me)a.cueStep=0;else sound(445,.1,.24,a.p,.6)
 }
 function refill(a){
- let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;sound(710,.095,.24,a.p,.5);
+ let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;
+ if(a===me)weaponCue('ready');else sound(710,.095,.24,a.p,.5);
  if(i===4){
  if(a===me&&a.shellTap){a.shellTap=false;tap=true;return}
  let start=a.loadStart;reload(a);a.loadStart=start
  }
 }
-function cancelReload(a){a.reload=0;a.reloadQueued=a.shellTap=false}
+function cancelReload(a){if(a===me)stopWeaponCues();a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
-function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();sound(320,.1,.22,me.p,.48)}
+function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
 function coneSize(a){let i=a.weapon;return W[i].spread*(i===4?1-ads*.26:1-ads*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
 const coreZones=[[.785,1,.218,'head'],[.48,.785,.275,'torso'],[.02,.48,.28,'limb']];
 function soldierHit(o,ray,b){
@@ -1565,8 +1580,12 @@ function soldierHit(o,ray,b){
 function fire(a){
  let i=a.weapon,w=W[i],player=a===me;
  if(weaponReadyAt(a)>now+shotEpsilon||a.run>now||a.mantle||a.dead)return;
- if(a.reload){if(i===4&&a.ammo[i])a.reload=0;else return}
- if(!a.ammo[i]){reload(a);return}
+ if(a.reload){if(i!==4||!a.ammo[i])return;a.reload=0;if(player)stopWeaponCues()}
+ if(!a.ammo[i]){
+ if(player&&!a.reserve[i]&&!a.dryClick){weaponCue('dry');a.dryClick=true}
+ reload(a);return
+ }
+ if(player)a.dryClick=false;
  if(now-a.shot>.34)a.count=0;
  // Keep fractional ticks during automatic fire. A pause must never bank shots.
  let due=a.nextShot[i]??now,continuous=i<3&&now-due<=dt+shotEpsilon;
@@ -1929,7 +1948,7 @@ let audio,master,noise;
 const reports=new Map(),impactClips=new Map(),impactSources=new Set(),impactNext=[0,0];
 function audioOn(){
  if(!audio){
- stopImpacts();impactClips.clear();
+ stopCombatAudio();impactClips.clear();cueClips.clear();
  audio=new AudioContext();master=audio.createGain();
  // Keep the normal mix linear. Round off peaks when a squad fires together.
  let trim=audio.createGain(),limit=audio.createWaveShaper(),curve=new Float32Array(4097);
@@ -1999,6 +2018,54 @@ function sound(freq,length,gain,pos=null,rough=0){
  volume.gain.setValueAtTime(gain/(1+l*.12),t);volume.gain.exponentialRampToValueAtTime(.0001,t+length);volume.connect(pan).connect(master);
  let osc=audio.createOscillator();osc.type='triangle';osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(Math.max(22,freq*(1-.74*rough)),t+length*.73);osc.connect(volume);osc.start();osc.stop(t+length);
  if(rough){let n=audio.createBufferSource(),f=audio.createBiquadFilter();n.buffer=noise;f.type='lowpass';f.frequency.value=freq*rough*19;n.connect(f).connect(volume);n.start(t);n.stop(t+length)}
+}
+// Local mechanical cues. Each pulse gives delay, resonance, decay and level.
+// Layer short bands of seeded noise with a damped metal ring, then reuse the clip.
+const cueParts={
+ release:[[0,1230,.009,.28],[.019,560,.018,.27],[.048,305,.024,.12]],
+ slide:[[0,385,.033,.12],[.025,520,.032,.12],[.057,790,.025,.14]],
+ seat:[[0,208,.025,.45],[.008,670,.016,.28],[.033,1450,.012,.17]],
+ ready:[[0,790,.011,.28],[.014,1870,.013,.16]],
+ shell:[[0,1110,.009,.16],[.022,480,.029,.18],[.065,705,.016,.12]],
+ bolt:[[0,790,.015,.32],[.021,1660,.018,.18],[.148,560,.03,.13],[.26,430,.024,.39],[.279,1220,.012,.17]],
+ pump:[[0,270,.023,.38],[.028,950,.018,.21],[.137,350,.042,.18],[.189,480,.026,.15],[.255,225,.024,.44],[.267,810,.011,.19]],
+ dry:[[0,1390,.007,.29],[.011,680,.01,.23],[.027,2320,.007,.095]],
+ swap:[[0,265,.032,.19],[.039,410,.032,.13],[.095,630,.016,.24]]
+};
+const cueClips=new Map(),cueSources=new Set();
+function weaponClip(kind){
+ if(cueClips.has(kind))return cueClips.get(kind);
+ let parts=cueParts[kind],rate=audio.sampleRate,white=noise.getChannelData(0);
+ let end=Math.max(...parts.map(([delay,,decay])=>delay+decay*6));
+ let clip=audio.createBuffer(1,Math.ceil(end*rate),rate),data=clip.getChannelData(0);
+ for(let [delay,hz,decay,level] of parts){
+ let offset=Math.round(delay*rate),low=0,mid=0,cut=1-Math.exp(-TAU*hz/rate);
+ for(let j=0;j<decay*6*rate&&offset+j<data.length;j++){
+ let t=j/rate,s=white[(j+hz*7)%white.length],phase=TAU*hz*t;
+ low+=(s-low)*cut;mid+=(s-mid)*.66;
+ let snap=(s-mid)*Math.exp(-t*290),ring=Math.sin(phase)+.51*Math.sin(phase*2.41);
+ let texture=.57*(mid-low)+low*1.85+.58*snap+ring*.28*Math.exp(-t*95);
+ data[offset+j]+=texture*level*.79*Math.min(1,t*2400)*Math.exp(-t/decay)
+ }
+ }
+ cueClips.set(kind,clip);return clip
+}
+function stopWeaponCues(){
+ for(let s of cueSources)s.stop();
+ cueSources.clear()
+}
+function weaponCue(kind){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!me||me.dead||killcamActive()||cueSources.size>=4)return;
+ let s=audio.createBufferSource();
+ s.buffer=weaponClip(kind);
+ s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][me.weapon]+.016*Math.sin(now*47);
+ s.connect(master);cueSources.add(s);s.onended=()=>cueSources.delete(s);s.start()
+}
+// Advance only with the simulation. No delayed cues can fire after an interruption.
+const magCues=[[.18,'release'],[.595,'slide'],[.78,'seat']],shellCues=[[.28,'shell']];
+function reloadAudio(a){
+ let steps=a.weapon===4?shellCues:magCues,progress=1-(a.reload-now)/a.reloadTime;
+ while(a.cueStep<steps.length&&progress>=steps[a.cueStep][0])weaponCue(steps[a.cueStep++][1])
 }
 // One cached mono report per barrel. A short crack leads a falling thump,
 // mechanical clack and scattered outdoor reflections.
@@ -2096,7 +2163,8 @@ function impactClip(kind){
  }
  impactClips.set(kind,clip);return clip
 }
-function stopImpacts(){
+function stopCombatAudio(){
+ stopWeaponCues();
  for(let s of impactSources)s.stop();
  impactSources.clear();impactNext.fill(0)
 }
@@ -2580,7 +2648,7 @@ function drillHud(x,y){
  }
 }
 function finishDrill(){
- stopImpacts();
+ stopCombatAudio();
  finished=paused=menuDirty=true;phase='over';document.exitPointerLock?.();
  let key=drill.moving?'swingBest':'drillBest',record=me.score>opt[key];
  if(record){opt[key]=me.score;save()}
@@ -2818,7 +2886,7 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=false;
+ r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
@@ -2867,12 +2935,19 @@ function relayLogic(){
  if(Math.max(...score)>=relayLimit||until>=ends){finish();return}
  if(until>=r.until)moveRelay()
  }
- if(!r.warned&&r.until-now<=10){
- r.warned=true;sound(1070,.18,.19);
+ let left=Math.min(ends,r.until)-now;
+ let needed=r.owner===0||r.owner===1?relayLimit-r.held[r.owner]:Infinity;
+ r.final=r.until>=ends-1e-7;
+ r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
+ r.warned=left<=10&&!r.final&&!r.winIn;
+ if(r.warned&&!r.alerted){
+ r.alerted=true;sound(1070,.18,.19);
+ // Keep both squads on a contest that could still decide the match.
+ if(Math.max(...r.held)+left>=relayLimit-1e-7)return;
  // One unengaged runner can rotate early while teammates stay on the fight.
  for(let team of [0,1]){
  let squad=units.filter(a=>a.team===team&&a!==me&&!a.dead);
- if(squad.length<3||score[team]+10>=relayLimit)continue;
+ if(squad.length<3)continue;
  let runner=squad.filter(a=>!a.target&&!inZone(a)&&!rally?.goals.has(a)).sort((a,b)=>dist(a.p,r.next)-dist(b.p,r.next))[0];
  if(runner){r.scouts.push(runner);runner.path=[];runner.nextPath=0}
  }
@@ -2880,6 +2955,7 @@ function relayLogic(){
 }
 const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
+ stopWeaponCues();
  restorePanes();
  pouches.length=0;
  keys.KeyM=tap=false;mouse.fill(false);resetCursor();
@@ -3681,7 +3757,7 @@ function settings(){
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
- stopImpacts();
+ stopCombatAudio();
  menuDirty=true;
  // A hidden tab may not receive another animation frame after losing focus.
  if(dustBed)dustAudio(null,false);
@@ -3741,6 +3817,7 @@ world.addEventListener('click',()=>{
  tryCanvasClick=false;requestCapture()
 });
 function enterMatch(practice=false){
+ if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
  if(!playing)start(practice);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
@@ -3765,7 +3842,10 @@ document.addEventListener('pointerlockchange',()=>{
  if(lost){resetKeys();if(!mapUnlock&&!paused&&!finished&&!targetingActive())menu()}
  if(!captured())mapUnlock=false;
 });
-onblur=()=>{resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}};
+function pauseSession(){
+ resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}
+}
+onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
 function turn(dx,dy){
  let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
@@ -3933,7 +4013,7 @@ onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.co
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
 function rematch(changePlates=false){
- if(!finished)return;
+ if(!finished||graphicsLost)return;
  playing=false;enterMatch(drill?(drill.moving!==changePlates?'swing':true):false)
 }
 function recordSummary({mode,value,previous}){
@@ -4059,7 +4139,10 @@ function fieldMap(w,h){
  let l=Math.round((w-s-panel)/2),t=Math.round((h-s)/2),x=l+s/2,y=t+s/2;
  let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
- let time=timeStr((emp?.planted?emp.end:relay?relay.until:ends)-now);
+ let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
+ let time=timeStr(relay?.winIn||until-now);
+ let call=relay?.winIn?relay.owner?'ENEMY WINS IN':'HOLD TO WIN':relay?.final?'FINAL ZONE':'';
+ if(!panel&&call)active=call;
  if(phase==='warm')active='SETUP';
  let tint=relay?relayColor():gold;
  paint(0,0,w,h,'#091218');
@@ -4078,7 +4161,7 @@ function fieldMap(w,h){
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
  v+=gap;
- let sub=relay?relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION':emp?'ROUND  '+round:'REMAINING';
+ let sub=relay?call||(relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION'):emp?'ROUND  '+round:'REMAINING';
  label(sub,a,v,13,'#b7c8ce','left','Consolas',r);
  if(s>=340){
  v+=gap;
@@ -4162,13 +4245,17 @@ function map(x,y,s,full=false,guide=false){
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
 function relayHud(x,y){
- let r=relay,c=relayColor(),left=r.until-now,inside=inZone(me);
+ let r=relay,c=relayColor(),left=Math.min(ends,r.until)-now,inside=inZone(me);
  let state=r.owner===2?'CONTESTED':r.owner===1?'ENEMY':r.owner===0?(inside?'HOLDING':'BLUE'):'OPEN';
- let title=r.name.toUpperCase()+'   /   '+state;
+ let title=(r.final?'FINAL  ·  ':'')+r.name.toUpperCase()+'   /   '+state;
  paint(x-111,65,222,29,ink);paint(x-111,92,222*clamp(left/relayCycle,0,1),3,c);
- label(title,x-102,79,13,c,'left');
+ label(title,x-102,79,13,c,'left','Arial Narrow',154);
  label(timeStr(left),x+102,79,14,white,'right','Consolas');
- if(r.warned&&!(markerSpace.danger?.v<152)){
+ if(r.winIn&&!(markerSpace.danger?.v<152)){
+ paint(x-111,96,222,22,ink);
+ label(r.owner?'ENEMY WINS IN':'HOLD TO WIN',x-101,107,12,c,'left');
+ label(timeStr(r.winIn),x+102,107,14,white,'right','Consolas')
+ }else if(r.warned&&!(markerSpace.danger?.v<152)){
  let [name]=relaySites[(r.index+1)%relaySites.length];
  paint(x-111,96,222,22,ink);label('NEXT   /   '+name.toUpperCase(),x-101,107,12,white,'left');
  label(Math.round(dist(watch.p,r.next))+'m',x+82,107,12,white,'right');
@@ -4253,7 +4340,7 @@ function warningPosition(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
- if(Math.abs(u-x)<126)v=Math.max(v,relay?relay.warned&&y>=210?154:130:112);
+ if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
  return {u,v,angleTo}
 }
 function grenadeWarning(g,{u,v,angleTo}){
@@ -4541,7 +4628,7 @@ function hudDraw(){
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
- if(!hc&&!a.dead&&!relay?.warned&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
+ if(!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
@@ -4580,7 +4667,7 @@ function recordFrame(){
  }))}
 }
 function beginReplay(killer,weapon,head){
- stopImpacts();
+ stopCombatAudio();
  watch=killer||me;replay={who:killer,weapon,head,duration:0};
  // An indirect kill has no recorded first-person trajectory. Show the cause while spectating.
  if(!killer||killer===me||killer.dead||killer.shot!==now||!killer.shotLine||W[killer.shotLine.weapon].name!==weapon)return;
@@ -4625,11 +4712,11 @@ function tick(){
  if(drill.shots&&now+1e-6>=ends){finishDrill();return}
  // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
  if(drill.retryAt&&now+1e-6>=drill.retryAt){
- stopImpacts();resetKeys();start(drill.moving?'swing':true);return
+ stopCombatAudio();resetKeys();start(drill.moving?'swing':true);return
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
- if(paused&&impactSources.size)stopImpacts();
+ if(paused&&(impactSources.size||cueSources.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
@@ -4640,7 +4727,7 @@ function tick(){
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reloadQueued&&weaponReadyAt(a)<=now+.32)reload(a);
  if(a.reload&&now>=a.reload)refill(a);
- if(a.cycle&&now>=a.cycle){a.cycle=0;sound(402,.14,.23,a.p,.66)}
+ if(a.cycle&&now>=a.cycle){a.cycle=0;if(a===me)weaponCue(a.weapon===4?'pump':'bolt');else sound(402,.14,.23,a.p,.66)}
  if(a===me){control();interact(me);if(Math.max(Math.abs(a.p.x),Math.abs(a.p.z))>60.5||a.p.y< -4){if(!a.out)a.out=now+C.out;if(now>=a.out)damage(a,null,200,'Boundary')}else a.out=0;
  if(a.hp<28&&!opt.hc&&now>ring){sound(67,.3,.52);ring=now+.64}}
  else bot(a)
@@ -4680,7 +4767,8 @@ let last=0,countFrames=0,startFPS=0;
 function loop(ms){
  let elapsed=clamp((ms-last)/1000,0,.09);last=ms;
  if(ms-startFPS>=1000){fps=Math.round(countFrames*1000/(ms-startFPS));countFrames=0;startFPS=ms}countFrames++;
- if(paused&&!menuDirty){requestAnimationFrame(loop);return}
+ // The context can go away one frame before the loss event is delivered.
+ if(graphicsLost||paused&&!menuDirty||renderer.getContext().isContextLost()){requestAnimationFrame(loop);return}
  menuDirty=false;
  if(!paused){
  // A repeated animation timestamp should redraw without a zero-length physics step.
