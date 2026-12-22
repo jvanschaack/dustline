@@ -4700,6 +4700,42 @@ function marker(p,text,c,objective=false,progress=null){
  label(text,x,y,14,c)
  }
 }
+// A living ally's name belongs to a visible silhouette. Rescue markers
+// are separate objectives and can still guide the player around a wall.
+function squadNames(scoping){
+ let o=eye(me),cx=hud.width/2,cy=hud.height/2,r=scoping?scopeRadius(hud.height)-4:Infinity;
+ let top=relay?128:opt.hc?84:106;
+ const fits=(x,y,half)=>x>=half&&x<=hud.width-half&&y>=12&&y<=hud.height-(captured()?12:43)&&
+ (Math.abs(x-cx)>220||y>top)&&Math.hypot(Math.abs(x-cx)+half,Math.abs(y-cy)+10)<=r;
+ let allies=units.filter(b=>b!==me&&!b.team&&!b.dead&&dist(me.p,b.p)<46);
+ allies.sort((a,b)=>o.distanceToSquared(a.p)-o.distanceToSquared(b.p));
+ for(let b of allies){
+ let head=eye(b),v=head.clone().project(camera);
+ if(v.z<=0||v.z>=1||!visible(o,head))continue;
+ let x=cx*(1+v.x),y=cy*(1-b.p.clone().add(V(0,b.h+.36,0)).project(camera).y);
+ let ray=head.sub(o),range=ray.length();ray.normalize();
+ ctx.font='bold 14px Arial Narrow,Arial';
+ let half=ctx.measureText(b.name).width/2+5;
+ // A close ally can fill the sight while their head is above the lens.
+ if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.hypot(x-cx,cy*v.y)>r||!fits(x,y,half)){
+ ray=camera.getWorldDirection(V());
+ let hit=soldierHit(o,ray,b);
+ if(!hit||!visible(o,o.clone().addScaledVector(ray,hit.t)))continue;
+ range=hit.t;x=cx;y=cy-38
+ }
+ if(units.some(u=>u!==me&&u!==b&&!u.dead&&soldierHit(o,ray,u)?.t<range))continue;
+ if(Math.abs(x-cx)<half+22&&Math.abs(y-cy)<38)y=cy-38;
+ let overlaps=q=>Math.abs(q.x-x)<q.half+half+3&&Math.abs(q.y-y)<21;
+ if(nameBoxes.some(overlaps))y-=21;
+ if(!fits(x,y,half)||nameBoxes.some(overlaps))continue;
+ if(Math.abs(x-cx)<half+22&&Math.abs(y-cy)<32)continue;
+ if(scoping&&!opt.hc&&Math.abs(x-cx)<half+64&&Math.abs(y-cy-scopeRadius(hud.height)*.79)<26)continue;
+ if(markerBoxes.some(q=>Math.abs(q.x-x)<q.half+half+3&&Math.abs(q.y-y-20)<24))continue;
+ nameBoxes.push({x,y,half});
+ paint(x-half,y-9,half*2,18,'#09151ed9');
+ label(b.name,x,y,14,blue)
+ }
+}
 function warningPosition(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
@@ -4912,7 +4948,7 @@ function hudDraw(){
  if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
  }
  if(relay)relayHud(x,y);
- for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
+ for(let b of units)if(b!==a&&b.down&&!b.team&&dist(a.p,b.p)<46){
  let helper=rescuer(b),caption=b.name,progress=null;
  if(helper===me)caption='+ '+b.name;
  else if(helper){
@@ -4922,8 +4958,8 @@ function hudDraw(){
  }else if(canRescue(a,b)){
  let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
  caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
- }else if(b.down)caption='OUT  '+b.name;
- marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),caption,blue,b.down,progress)
+ }else caption='OUT  '+b.name;
+ marker(b.p.clone().add(V(0,1,0)),caption,blue,true,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
@@ -4933,12 +4969,13 @@ function hudDraw(){
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
+ if(!drill)squadNames(scoping);
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
  let scoreX=x+47;
- if(!compact&&nameBoxes.length){
+ if(!compact&&nameBoxes.length&&pops.length&&now-pops[0].t<1.5){
  let rows=pops.filter(p=>now-p.t<1.5);
  ctx.font='bold 17px Arial Narrow,Arial';
  let width=Math.max(...rows.map(p=>ctx.measureText(p.s).width));
