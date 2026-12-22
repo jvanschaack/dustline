@@ -1363,8 +1363,16 @@ The four large buildings are easier to tell apart. The depot stripe helps when t
 
 ## 180 · Keep smoke in the killcam
 
-On `codex/replay-smoke`, a cloud that disperses before the fatal shot still appears in the replay. History samples retain membership while clouds exist. The replay uses the original position and expiry to reconstruct growth, movement in the shader and dissipation. Only the playback meshes are temporarily added to the scene, with shared geometry and material. An opaque screen also hides the YOU marker. The last frame holds at the time of the shot.
+In [#189](https://github.com/jvanschaack/dustline/pull/189), a cloud that disperses before the fatal shot still appears in the replay. History samples retain membership while clouds exist. The replay uses the original position and expiry to reconstruct growth, movement in the shader and dissipation. Only the playback meshes are temporarily added to the scene, with shared geometry and material. An opaque screen also hides the YOU marker. The last frame holds at the time of the shot.
 
 In a staged encounter the attacker had no sight line across the bridge. [The old replay](docs/replay-smoke/before.jpg) showed an exposed player. [The new one](docs/replay-smoke/after.jpg) shows the screen clearing before [the hit](docs/replay-smoke/shot.jpg). [Watch both views](docs/replay-smoke/compare.webm). This comparison uses a scripted shot on a one-health player after the cloud expires. Live projectiles are still excluded.
 
 Passed 28 Node checks and all 133 Chromium suites. After independent review the test counts live smoke submissions during playback and on return to spectator view. It also exercises the fallback overlay, overlapping screens, a late bloom, skip, a fresh round and the separate clock for smoke. A later test from inside an active cloud showed distant panes of glass. Check transparent draw order with both live and recorded smoke.
+
+## 181 · Stop shadows giving away a rescue
+
+On `codex/smoke-depth`, smoke surrounding the camera draws after glass and shadows. A contact shadow centered inside a cloud draws before it. The renderer checks the cloud positions in the active view, including killcams. A nearer window outside the smoke still uses the usual ordering.
+
+[Back on your feet before](docs/smoke-depth/before.jpg) · [After](docs/smoke-depth/after.jpg). Hiding the distant windows used to change 12,564 pixels in this 1080 × 608 frame. The truck and soldier shadows changed 1,518 and 167 pixels respectively. All three differences fell to zero. The outside view preserved all 4,367 measured glass pixels. [Watching a rescue](docs/smoke-depth/exposed.jpg), the soldier shadows changed 183 pixels in the cloud. [The corrected view](docs/smoke-depth/cover.jpg) showed zero. These counts compare the same frame with each kind of scenery hidden in turn. Draw calls and triangle counts stayed the same in all five paired views.
+
+Passed 28 Node checks and 25 Chromium suites. The change affects draw order only. Smoke continues to block sight without stopping a shot.
