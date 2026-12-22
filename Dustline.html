@@ -120,7 +120,7 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,kits:classes.map((_,i)=>defaults(i))};
+let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
@@ -140,7 +140,7 @@ function restoreOptions(data){
  for(let [key,count] of Object.entries({slot:classes.length,mode:2,diff:3,weather:3,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
  opt.hc=!!opt.mode;
- for(let key of ['hc','shadows','darkFlash'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
+ for(let key of ['hc','shadows','darkFlash','toggleAim'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
  if(data.kits.length>opt.kits.length)repaired=true;
@@ -551,7 +551,7 @@ function spawn(a){
  }
  let w=a.kit.w;
  Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:mag(a,w)*3,5:48},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
- if(a===me){killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
+ if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
  let p=a.p,x=p.x+v.x,z=p.z+v.z,y=floorAt(x,z,p.y);
@@ -599,17 +599,24 @@ function jump(){
  }
  me.vy=C.jump;me.grounded=false
 }
+const breathLimit=4;
+function wantsAim(){return opt.toggleAim?me.aiming:mouse[2]}
 function control(){
  let a=me,w=W[a.weapon],forward=dir(a.yaw),right=dir(a.yaw+pi/2),v=forward.multiplyScalar(+!!keys.KeyW-!!keys.KeyS).addScaledVector(right,+!!keys.KeyD-!!keys.KeyA).normalize();
- let sprint=(keys.ShiftLeft||keys.ShiftRight)&&keys.KeyW&&!mouse[0]&&!mouse[2]&&!throwing&&!a.reload;
+ let shift=keys.ShiftLeft||keys.ShiftRight;
+ let sprint=shift&&keys.KeyW&&!mouse[0]&&!wantsAim()&&!throwing&&!a.reload;
  if(sprint&&a.slide<=now){a.stance=0;a.run=now+(a.weapon===1?.085:.16)}
  if(a.slide>now){v=a.slideDir.clone();a.stance=1}
- let active=mouse[2]&&!sprint&&!a.reload&&!throwing&&!targetingActive();
+ let active=wantsAim()&&!sprint&&!a.reload&&!throwing&&!targetingActive()&&a.knife<=now;
  ads=clamp(ads+(active?1:-1)*dt/w.ads,0,1);a.scoped=ads>.85;
  let speed=a.slide>now?5+(a.slide-now)*8:sprint?(a.tac>now?C.tac:C.sprint)*(a.kit.p===0?1.1:1):C.speed*[1,.56,.26][a.stance]*(1-ads*.48)*(a.weapon===2?.87:1);
  movement(a,v,speed);
- let steady=a.scoped&&keys.ShiftLeft&&breath<4;breath=clamp(breath+dt*(steady?1:-.5),0,4.6);
- sway=(a.weapon===3?.008:.0015)*(steady?.07:1)*(a.kit.q===1?.42:1)*ads;
+ // Recover half the reserve after exhaustion before allowing another hold.
+ if(breath<=breathLimit/2)a.recovering=false;
+ a.steady=!!(a.scoped&&scoped(a)&&active&&shift&&!a.recovering);
+ breath=clamp(breath+dt*(a.steady?1:-.5),0,breathLimit);
+ if(breath>=breathLimit){a.recovering=true;a.steady=false}
+ sway=(a.weapon===3?.008:.0015)*(a.steady?.07:1)*(a.kit.q===1?.42:1)*ads;
  kick*=Math.exp(-dt*(now-a.shot>.13?12:4));drift*=Math.exp(-dt*9);shake*=Math.exp(-dt*9);
  if(!targetingActive()&&!throwing&&(mouse[0]||tap)&&(a.weapon!==5||tap))fire(a);tap=false;
  if(throwing&&(now>=throwing.end||!keys[throwing.key]))releaseGrenade()
@@ -623,13 +630,14 @@ const shotEpsilon=1e-8;
 function weaponReadyAt(a){return Math.max(a.ready,a.nextShot[a.weapon]||0)}
 function reload(a){
  let i=a.weapon,w=W[i];if((a===me&&throwing)||a.dead||a.reload||!a.reserve[i]||a.ammo[i]>=mag(a,i)||weaponReadyAt(a)>now+.32)return;
+ if(a===me)a.aiming=false;
  a.reloadTime=w.reload*(a.ammo[i]&&i!==4?.78:1)*(a.kit.q===0?.72:1);a.reload=now+a.reloadTime;sound(445,.1,.24,a.p,.6)
 }
 function refill(a){
  let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;sound(710,.095,.24,a.p,.5);if(i===4)reload(a)
 }
 function equipWeapon(a,i){a.weapon=i;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.reload=0}
-function swap(i){if(me.weapon===i||throwing)return;equipWeapon(me,i);ads=0;makeGun();sound(320,.1,.22,me.p,.48)}
+function swap(i){if(me.weapon===i||throwing)return;me.aiming=false;equipWeapon(me,i);ads=0;makeGun();sound(320,.1,.22,me.p,.48)}
 function coneSize(a){let i=a.weapon;return W[i].spread*(i===4?1-ads*.26:1-ads*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
 const coreZones=[[.785,1,.218,'head'],[.48,.785,.275,'torso'],[.02,.48,.28,'limb']];
 function soldierHit(o,ray,b){
@@ -683,7 +691,7 @@ function fire(a){
  if(i===3||i===4)a.cycle=now+.36;
 }
 function melee(){
- if(weaponReadyAt(me)>now||me.dead)return;me.ready=now+.55;me.reload=0;me.knife=now+.4;sound(150,.22,.25,me.p,.77);
+ if(weaponReadyAt(me)>now||me.dead)return;me.aiming=false;me.ready=now+.55;me.reload=0;me.knife=now+.4;sound(150,.22,.25,me.p,.77);
  let o=eye(me);for(let b of units){if(b===me||b.dead||(!opt.hc&&!b.team))continue;let p=eye(b),v=p.clone().sub(o);if(v.length()<C.melee&&v.normalize().dot(look(me))>.56&&visible(o,p)){me.move.addScaledVector(v,9);damage(b,me,180,'Knife');break}}
 }
 function damage(b,a,n,weapon,head=false){
@@ -702,7 +710,7 @@ function damage(b,a,n,weapon,head=false){
  for(let j of a.kit.s)if(cost[j]===a.streak){a.awards.push(j);if(a===me)announce(streak[j]+' ready  ['+(3+a.kit.s.indexOf(j))+']')}
  }
  feed.unshift({a,b,weapon,head,time:now});feed.length=Math.min(feed.length,6);
- if(b===me){if(targetingActive()){targeting=-1;menu()}throwing=null;replay={who:a||me,weapon,frames:historyFrames.slice(),start:now};watch=a||me}
+ if(b===me){me.aiming=false;if(targetingActive()){targeting=-1;menu()}throwing=null;replay={who:a||me,weapon,frames:historyFrames.slice(),start:now};watch=a||me}
 }
 // First person weapon assemblies (shared geometries and materials)
 let gun,magazine,bolt,muzzle,arms,blade;
@@ -792,7 +800,7 @@ let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
- me.reload=0;throwing={key,i,end:i===0?now+C.frag:Infinity}
+ me.aiming=false;me.reload=0;throwing={key,i,end:i===0?now+C.frag:Infinity}
 }
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
 function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);throwing=null}
@@ -1052,7 +1060,7 @@ function bot(a){
 // Air support
 function activate(a,j,p){
  let k=a.awards.indexOf(j);if(k<0)return;
- if(j===2&&!p){targeting=j;document.exitPointerLock?.();return}
+ if(j===2&&!p){me.aiming=false;targeting=j;document.exitPointerLock?.();return}
  a.awards.splice(k,1);if(a.bonus===j&&!a.awards.includes(j))a.bonus=null;announce((a.team?'Enemy ':'Friendly ')+streak[j]);
  if(!j){uav[a.team]=now+C.uav;return}
  let center=(j===1?a.p:p||V()).clone();
@@ -1102,10 +1110,12 @@ function loadout(){
  let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
  return '<section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'</small>'+primary('Equip class','menu(0)')+'</section>'
 }
+icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
+icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
 function settings(){
  let s='<section class="wide"><div class="kicker">System</div><h2>Settings</h2>';
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
- return s+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','sun')+primary('Done','menu(0)')+'</section>'
+ return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
  menuDirty=true;
@@ -1165,7 +1175,7 @@ function enterMatch(){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
-function resetKeys(){for(let k in keys)keys[k]=false;mouse.fill(false);tap=tab=false;resetCursor()}
+function resetKeys(){for(let k in keys)keys[k]=false;if(me)me.aiming=false;mouse.fill(false);tap=tab=false;resetCursor()}
 document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();
@@ -1232,6 +1242,7 @@ onmousedown=e=>{
  if(paused)return;
  if(targetingActive()){let {x,y,s}=tacticalMap(),u=(e.clientX-x)/s,v=(e.clientY-y)/s;
  if(e.button===0&&Math.abs(u)<.5&&Math.abs(v)<.5)activate(me,targeting,V(u*120,0,v*120));targeting=-1;requestCapture();return}
+ if(e.button===2&&opt.toggleAim&&!me.dead&&phase==='live'&&!throwing&&!me.reload&&me.knife<=now)me.aiming=!me.aiming;
  mouse[e.button]=true;if(!e.button)tap=true
 };
 onmouseup=e=>mouse[e.button]=false;
@@ -1260,7 +1271,7 @@ onkeydown=e=>{
  if(me.dead||phase!=='live'||targetingActive())return;
  if(k==='Space')jump();
  if(k==='KeyT')callSquad();
- if(k.startsWith('Shift')){if(now-lastShift<.31&&(!me.tac||now>me.tac+1))me.tac=now+C.tacTime;lastShift=now}
+ if(k.startsWith('Shift')&&!wantsAim()){if(now-lastShift<.31&&(!me.tac||now>me.tac+1))me.tac=now+C.tacTime;lastShift=now}
  if(k==='KeyC'||k==='ControlLeft'){if(me.run>now&&me.grounded&&me.slide<now){me.slide=now+C.slide;me.slideDir=dir(me.yaw)}me.stance=me.stance===1?0:1}
  if(k==='KeyZ')me.stance=me.stance===2?0:2;
  if(k==='KeyR')reload(me);if(k==='Digit1'||k==='Digit2')swap(k==='Digit1'?me.kit.w:5);
@@ -1368,14 +1379,37 @@ function grenadeWarning(g,x,y){
  circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
  line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
 }
+function drawScope(x,y,h){
+ const r=h*.438,step=r/17;
+ ctx.save();ctx.translate(x,y);
+ ctx.beginPath();ctx.rect(-x,-y,x*2,h);ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#090b0c';ctx.fill('evenodd');
+ circle(0,0,r,ink,6);circle(0,0,r+5,'#3a4144',1);
+ ctx.beginPath();
+ for(let sign of [-1,1]){
+ ctx.moveTo(sign*4,0);ctx.lineTo(sign*r,0);
+ ctx.moveTo(0,sign*4);ctx.lineTo(0,sign*r);
+ for(let i=1;i<=9;i++){
+ let d=i*step,l=step*(i%3?.22:.43);
+ ctx.moveTo(sign*d,-l);ctx.lineTo(sign*d,l);
+ if(sign>0){ctx.moveTo(-l,d);ctx.lineTo(l,d)}
+ }
+ }
+ ctx.strokeStyle='#ffffff55';ctx.lineWidth=2.6;ctx.stroke();
+ ctx.strokeStyle='#101316';ctx.lineWidth=1.3;ctx.stroke();
+ circle(0,0,3.2,ink);circle(0,0,2,red);
+ if(!opt.hc){
+ let c=me.recovering?red:me.steady?gold:white;
+ let hint=me.recovering?'RECOVERING':me.steady?'STEADY':'[SHIFT]  STEADY';
+ let Y=r*.79;
+ paint(-63,Y-13,126,29,ink);label(hint,0,Y,13,c);
+ paint(-63,Y+13,126*(1-breath/breathLimit),3,c)
+ }
+ ctx.restore()
+}
 function hudDraw(){
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,i=a.weapon,gun=W[i],hc=opt.hc,m=clamp(h*.21,122,196),scoping=scoped(me)&&ads>.88&&!me.dead;
  ctx.clearRect(0,0,w,h);
- if(scoping){
- ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.arc(x,y,h*.438,0,TAU);ctx.fillStyle='#090b0c';ctx.fill('evenodd');
- line(x-h*.44,y,x+h*.44,y,'#141619',1.3);line(x,y-h*.44,x,y+h*.44,'#141619',1.3);
- for(let j=1;j<11;j++)line(x-6,y+j*15,x+6,y+j*15,'#151719',1.4);circle(x,y,2,red);ctx.restore()
- }
+ if(scoping)drawScope(x,y,h);
  if(!me.dead){
  if(smoke.some(f=>eye(me).distanceTo(f.p)<f.r*1.04))paint(0,0,w,h,'#697070ed');
  let pain=Math.max(0,1-(now-a.lastHit)/2.6);
@@ -1393,7 +1427,7 @@ function hudDraw(){
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b))))marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),(b.down?'+ REVIVE  ':'')+b.name,blue,b.down);
  if(emp&&phase==='live'){
  empMarker();
- if(emp.carrier===me)label('CARRYING EMP',x,h-80,18,gold)
+ if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
  }
  for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}

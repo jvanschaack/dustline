@@ -4,12 +4,12 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes.
 
 ## Current priorities
 
-1. Check weapon handling for new players and alternate inputs.
-2. Revisit the controls guide and options for holding aim.
+1. Evaluate a short aiming drill at Mill Creek as repeatable solo practice.
+2. Review new player movement, shot feedback and class selection.
 3. Check bot lethality again with active human players before changing difficulty.
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -86,6 +86,20 @@ Fixed camera tests in SwiftShader at 960×540 measured 125/94/101 ms before and 
 
 ## 11 · Scoreboard and rematches
 
-On `codex/after-action`, mode-specific team tables replace simulated ping and irrelevant objective columns. A personal summary tracks best streak and headshot kills. Players can rematch with the same setup. Tab updates at most four times per second and keeps its scroll position. Scrolling no longer swaps weapons over the board.
+In [PR #14](https://github.com/jvanschaack/dustline/pull/14), mode-specific team tables replace simulated ping and irrelevant objective columns. A personal summary tracks best streak and headshot kills. Players can rematch with the same setup. Tab updates at most four times per second and keeps its scroll position. Scrolling no longer swaps weapons over the board.
 
 All 25 Node tests and seven browser suites passed, including resets in both modes and 20-player layouts. The [before](docs/results/before.jpg) and [after](docs/results/after.jpg) frames show the same 75–69 Deathmatch result. This was a scripted simulation with assisted aiming and the player moved to the bridge on spawn to exercise combat, not a difficulty test.
+
+## 12 · Steady aim and scope controls
+
+On `codex/steady-aim`, either Shift key steadies an optic. The new gauge shows breath remaining and recovery. After four seconds of steady aim, half the reserve must recover before it can engage again. Toggle aim is opt-in and saved. Melee, reload, weapon changes and death clear it.
+
+In the baseline at 60 Hz, holding Shift through exhaustion rapidly toggled steady aim. The new browser regression verifies no reactivation during the first 210 recovery ticks. All 25 Node tests and eight Chromium suites passed. [Original scope](docs/aim/before.jpg) · [Steady](docs/aim/steady.jpg) · [Recovering](docs/aim/recovering.jpg).
+
+### Design review after twelve cycles
+
+Player feedback and round pacing have improved. Avoid adding more persistent HUD elements. A short practice drill could let players try weapons, scopes and recoil without being shot on spawn. Prototype it in an isolated branch. Validate sight lines, reset behavior, score integrity and normal match rules before shipping. Human difficulty testing and attic routing remain open. All current tests use automated input or simulation.
+
+### Continuity
+
+Work from a clean `main` after merging each focused branch. Check GitHub for open work and verify `git worktree list`. Browser tooling for this run was installed outside the game under the system temporary directory in `dustline-qa/node_modules`. No required CI checks or unresolved owner decisions at this checkpoint.
