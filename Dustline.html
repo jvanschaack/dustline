@@ -6268,16 +6268,17 @@ function quit(){
 }
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
+const lockUnavailable='Mouse lock unavailable',lockPending='Requesting mouse lock';
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
 function captureFailed(){
  clearTimeout(captureTimer);
- if(!captured())captureStatus='Mouse lock unavailable';
+ if(!captured())captureStatus=lockUnavailable;
 }
 function requestCapture(){
  if(captured()||paused||targetingActive())return;
  clearTimeout(captureTimer);
  if(!world.requestPointerLock){captureFailed();return}
- captureStatus='Requesting mouse lock';
+ captureStatus=lockPending;
  captureTimer=setTimeout(captureFailed,1250);
  try{world.requestPointerLock()?.catch(captureFailed)}catch{captureFailed()}
 }
@@ -7306,6 +7307,30 @@ function hitBearing(x,y,bearing,alpha,latest,room){
  }
  ctx.restore()
 }
+// The ammo panel leaves one row for free-cursor help. Keep recovery visible
+// even when the browser has no pointer lock API to retry.
+function freeMouseGuide(w,h){
+ let tight=w<450,failed=captureStatus===lockUnavailable,pending=captureStatus===lockPending;
+ let status=tight&&failed?'Lock unavailable':tight&&pending?'Lock requested':captureStatus||'Free mouse';
+ let tips=[status,tight?'Home to level':'Home to level view',keys.KeyX?'X held  Move cursor':tight?'Hold X  Reposition':'Hold X to reposition'];
+ if(w>=580)tips.push('Sides to turn');
+ if(world.requestPointerLock&&!pending)tips.push(failed?'P to retry':'P to lock');
+ let highlight=keys.KeyX?2:Math.abs(me.pitch)>1.15?1:-1;
+ let size=w<520?12:13,gap=tight?14:22;
+ ctx.font='bold '+size+'px Arial Narrow,Arial';
+ let widths=tips.map(s=>Math.ceil(ctx.measureText(s).width));
+ let total=widths.reduce((a,b)=>a+b);
+ let scale=clamp((w-16-gap*tips.length)/total,0,1);
+ let width=total*scale+gap*tips.length,x=(w-width)/2;
+ paint(x,h-32,width,25,ink);
+ for(let i=0;i<tips.length;i++){
+ let span=widths[i]*scale+gap,active=i===highlight;
+ if(i)paint(x,h-26,1,13,'#ffffff52');
+ if(active)paint(x+3,h-30,span-6,21,gold);
+ label(tips[i],x+span/2,h-19,size,active?'#10191e':!i&&failed?gold:white,'center','Arial Narrow',span-gap);
+ x+=span
+ }
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -7491,8 +7516,7 @@ function hudDraw(){
  if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
- let hint=w<700?'P  Lock mouse   •   Home  Level view':(captureStatus||'Free mouse')+'    /    Sides to turn    •    Hold X to reposition    •    Home to level    •    P to lock';
- paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
+ freeMouseGuide(w,h);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
  if(threat){
