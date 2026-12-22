@@ -92,6 +92,7 @@ You keep the higher score for each match mode and each drill. A copy with **Cree
 | E | Grab a nearby enemy frag after it bounces. Release to throw it back. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
+| B or middle mouse while aiming | Call out the enemy in your sights to allies within 30 m |
 | Hold M in a match | Check the field map. Point and tap T to send allies. Release M to return to your view. |
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
@@ -104,6 +105,10 @@ You keep the higher score for each match mode and each drill. A copy with **Cree
 ### Reading the field map
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
+
+If you spot someone behind a teammate, aim down sights and press **B** or click the mouse wheel. A [callout](docs/contact/notice.jpg) warns nearby allies without changing their orders. They turn when free and must see the enemy before firing. Outside Hardcore, a hollow red diamond shows the [last position you reported](docs/contact/map.jpg). It stays there for three seconds even if the enemy moves. Then you can call again.
+
+[Compare two scripted encounters](docs/contact/compare.webm). Watch the blue soldier on the bridge. On the right, the player calls out the flanker.
 
 ![Two soldiers on the winding gravel bed between the striped banks of Mill Creek, seen from the bridge](docs/creek/deck.jpg)
 
