@@ -12,8 +12,10 @@
 
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
+3. Press **Enter** on [Deploy](docs/entry/after.jpg) or click it. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. Choose **Rematch** to play again from the same end or **Start north** to switch ends.
+
+To practice first, press **Tab** twice from Deploy and **Enter** to start Steel. Leaving a drill returns the keyboard to Deploy.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
