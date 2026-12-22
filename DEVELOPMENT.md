@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Let windows visibly react to shots without changing hit detection or sight lines.
+1. Improve class selection by showing weapon tradeoffs before deployment.
 2. Review new player movement, shot feedback and class selection.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -124,10 +124,16 @@ The browser regression reproduced repeated draw delays before the fix. It now pa
 
 ## 16 · Deathmatch window guards
 
-On `codex/window-overwatch`, each team with three or more living players can send one rifle, LMG or sniper bot to a creek-facing window. Guards hold up to ten seconds, then head for the stairs. Damage, close contact and rally orders interrupt the watch. Cyber and Steel drill skip assignments. Counting the human toward squad size fixed uneven 3v3 eligibility.
+In [PR #20](https://github.com/jvanschaack/dustline/pull/20), each team with three or more living players can send one rifle, LMG or sniper bot to a creek-facing window. Guards hold up to ten seconds, then head for the stairs. Damage, close contact and rally orders interrupt the watch. Cyber and Steel drill skip assignments. Counting the human toward squad size fixed uneven 3v3 eligibility.
 
 Across 48 automated 90-second rounds per build (seed 42, regular, 5+6 bots, idle player, sampled at 10 Hz), upper floor visits rose from 0 to 203, longest 19.7s including travel. Total team kills fell from 1,998 to 1,942 and the idle player died 48 times versus 33. The depot was strongest in a separate neutral simulation. Follow up in [#19](https://github.com/jvanschaack/dustline/issues/19). All 25 Node tests and ten Chromium suites passed. [Before](docs/windows/emptyfacade.jpg) · [After](docs/windows/facade.jpg) · [Inside the mill](docs/windows/mill.jpg). These use staged cameras during simulated matches.
 
 ### Design review after sixteen cycles
 
 The drill helped reveal sight obstructions and the window guards make existing buildings useful beyond Cyber. Continue with environmental feedback. Shots currently pass through intact panes without a sound or mark. Keep the single-file format and reuse the existing effect pool. Avoid adding more HUD prompts. The current branch has no other worktrees or dependencies. After merge, resume from synchronized main and check open GitHub work.
+
+## 17 · Breakable windows
+
+On `codex/breakable-windows`, the two sides of a window break separately. Shots, knives, grenade impacts, nearby blasts and player vaults produce falling glass and directional audio. Broken panes last until the next round or lobby. Existing visibility, projectile paths and damage stay intact.
+
+All 25 Node tests and eleven browser suites passed. Tests covered all 192 panes, shot damage, gunship fire, sound event counts, grenade previews, a 56-shard cap and exact matrix resets. Independent review verified crouched and prone mantles. Isolating renderer randomness yielded identical scores and final game random states across six paired 90-second simulations. These took 1.38s before and 1.47s after on one run without drawing. [Intact](docs/glass/glass002.jpg) · [Impact](docs/glass/glass006.jpg) · [Cleared](docs/glass/glass017.jpg) · [Scripted clip](docs/glass/pane.webm).
