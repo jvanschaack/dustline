@@ -85,6 +85,12 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 #board h2{margin:0;font-size:clamp(32px,5vh,56px)}
 #board .line{align-items:end}
 #board .kicker{font-size:12px;margin-bottom:6px}
+#board .resultLine{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px 20px}
+.resultLine>h2{white-space:nowrap;grid-column:3}
+.personalBest{border-left:3px solid #70828d;padding:6px 14px;background:#0003;font:bold 14px 'Arial Narrow',Arial;text-transform:uppercase}
+.personalBest small{display:block;font-size:11px;letter-spacing:.6px;margin-top:4px;color:#bacad2}
+.personalBest.new{border-color:var(--gold);background:#ffbd3215}
+.personalBest strong{color:var(--gold)}
 .rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;overflow:auto}
 .rosters caption{text-align:left;color:var(--team);font:bold 15px 'Arial Narrow',Arial;letter-spacing:1.5px;padding:8px 6px;border-top:3px solid var(--team);background:#0002}
 .rosters table{align-self:start}
@@ -106,12 +112,30 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .boardActions button:first-child:focus-visible,.boardActions button:first-child:hover{outline:2px solid white;outline-offset:-4px}
 @media(max-width:900px),(max-height:610px){
  #board{gap:10px;padding:14px}#board h2{font-size:29px}
+ #board .resultLine{gap:7px 10px}
+ .personalBest{font-size:12px;padding:5px 9px}
+ .personalBest small{font-size:10px}
  .rosters{gap:10px}.rosters td,.rosters th{font-size:12px;padding:3px}
  .rosters th{font-size:10px}.rosters caption{padding:4px;font-size:12px}
  .report{padding:7px 9px}.report b{font-size:14px}.report small{font-size:10px}
  .boardActions button{height:37px;font-size:14px}
 }
-@media(max-width:620px){.rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}}
+@media(max-width:620px){
+ .rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}
+ #board .resultLine{grid-template-columns:1fr auto}
+ .resultLine>h2{grid-column:2}
+ .personalBest{grid-column:1/-1;grid-row:2;display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+ .personalBest small{margin:0}
+}
+@media(max-width:620px) and (max-height:420px){
+ #board:has(.resultLine){padding:8px;gap:6px;overflow-y:auto}
+ #board .resultLine .kicker{font-size:10px;letter-spacing:1px}
+ #board .resultLine h2{font-size:25px}
+ .resultLine~.rosters{min-height:70px}
+ .resultLine~.report{gap:5px 14px;padding:6px;display:grid;grid-template-columns:1fr 1fr}
+ .resultLine~.report div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+ .resultLine~.report b{margin:0;font-size:12px}
+}
 .bench{display:grid;grid-template-columns:1.23fr 1fr;width:min(100%,1450px);margin:auto 0;gap:clamp(12px,2vw,38px)}
 .bench .wide{width:auto;min-width:0;margin:0}
 .weaponSheet{display:flex;flex-direction:column;min-width:0;background:#101c23f7;border-top:3px solid var(--gold);padding:clamp(15px,1.6vw,28px)}
@@ -249,8 +273,9 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,kits:classes.map((_,i)=>defaults(i))};
+let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
+const relayLimit=90;
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
 let canSave=true;
@@ -268,7 +293,8 @@ function restoreOptions(data){
  for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
  for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
  field(data,opt,key,index(count,key==='enemies'?1:0));
- for(let key of ['drillBest','swingBest'])field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0);
+ for(let key of ['drillBest','swingBest','tdmBest','cyberBest','relayBest'])
+ field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
  opt.hc=opt.mode===1;
  for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
@@ -1367,28 +1393,55 @@ function makeGun(){
  if(gun)hands.remove(gun);
  ({gun,magazine,bolt,arms,blade,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
 }
-function buildWeapon(parent,i,k,display=false){
- let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i],stock=shot?'grip':i===3?'sleeve':'poly';
- const b=(m,...v)=>mesh(gun,m,...v);
- b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,-.19);
+// Bake the glove and magazine details once. Swapping weapons only clones the joints.
+const glove=rigidPart(add=>{
+ add(0x161b20,-.35,.52,.33,.42,.79,.41,new T.SphereGeometry(.5,8,5),0,0,-.24);
+ for(let j=0;j<3;j++)add(0x282d2e,-.48,.01,-.33+j*.2,.13,.66,.155,cube,.09)
+});
+const magTrim=rigidPart(add=>{
+ add(0x171e22,0,-.485,0,1.08,.085,1.06);
+ add(0x192329,0,.445,0,1.04,.108,1.02);
+ add(0xc58936,0,.255,0,1.035,.062,1.02);
+ for(let z of [-.26,0,.26])add(0x53626a,0,-.118,z,1.04,.53,.08)
+});
+const magRound=rigidPart(add=>{
+ add(0xe4a443,0,0,.01,.045,.087,.045,tube,pi/2);
+ add(0xf1c474,0,0,.054,.048,.009,.048,tube,pi/2);
+ add(0xbe7640,0,0,-.043,.025,.028,.025,tube,pi/2)
+});
+// Only the receiver, stock and rails are common to every attachment.
+// Cache one rigid assembly per weapon and keep moving parts independent.
+const receivers=[];
+function buildReceiver(b,i,len){
+ let pistol=i===5,stock=i===4?'grip':i===3?'sleeve':'poly';
+ b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,cube,-.19);
  b('poly',0,.064,-.16,.132,.025,pistol?.29:.455);
  if(!pistol){b(stock,0,-.012,-.41,.114,.119,len*.47);for(let j=0;j<12;j++)b('gun',0,.083,-.03-j*.031,.123,.014,.016);
  for(let j=0;j<7;j++)b('dark',0,0,-.35-j*len*.044,.12,.092,.014)}
  b('gun',0,.009,-len*.76,.054,len*.52,.054,tube,pi/2);
- let diameter=k===2?.082:.072;
- b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
  if(!pistol){
- b('rubber',0,-.057,.257,.143,.194,.036,.06);
+ b('rubber',0,-.057,.257,.143,.194,.036,cube,.06);
  b('gun',0,.03,.15,.112,.044,.18);
- b('dark',0,-.097,-.145,.031,.09,.029,.28);
+ b('dark',0,-.097,-.145,.031,.09,.029,cube,.28);
  b('gun',0,-.146,-.144,.038,.017,.12);
  for(let j of [-1,1]){
- b('slate',j*.068,-.055,.148,.01,.058,.115,-.22);
- b('ochre',j*.068,-.055,.184,.012,.062,.018,-.22);
- b('dark',j*.064,-.181,-.056,.008,.039,.07,-.19)
+ b('slate',j*.068,-.055,.148,.01,.058,.115,cube,-.22);
+ b('ochre',j*.068,-.055,.184,.012,.062,.018,cube,-.22);
+ b('dark',j*.064,-.181,-.056,.008,.039,.07,cube,-.19)
  }
  }
  b('steel',-.064,0,-.18,.007,.04,.13);b('ochre',-.068,.017,-.11,.006,.012,.054);
+}
+function buildWeapon(parent,i,k,display=false){
+ let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i];
+ const b=(m,...v)=>mesh(gun,m,...v);
+ if(display)buildReceiver(b,i,len); // Keep individual bounds for armory framing.
+ else{
+ receivers[i]??=rigidPart(add=>buildReceiver(add,i,len));
+ gun.add(receivers[i].clone())
+ }
+ let diameter=k===2?.082:.072;
+ b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
  let magazine=group(gun);
  if(shot){
@@ -1405,7 +1458,12 @@ function buildWeapon(parent,i,k,display=false){
  }
  }else{
  magazine.position.z=pistol?-.06:-.24;
- mesh(magazine,'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12)
+ let body=mesh(magazine,'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12);
+ body.add(magTrim.clone());
+ if(!display){
+ let round=magRound.clone();round.position.y=body.scale.y*.5-.136;round.rotation.x=.12;
+ round.visible=false;magazine.add(round)
+ }
  }
  let bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
  if(k===4)b('poly',0,-.14,-.42,.065,.19,.08);
@@ -1419,23 +1477,55 @@ function buildWeapon(parent,i,k,display=false){
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
  if(display)return gun;
  let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
- if(shot){
- let hand=arms.children[1];
- mesh(hand,'rubber',-.35,.52,.33,.42,.79,.41,ball,0,0,-.24);
- for(let j=0;j<3;j++)mesh(hand,'dark',-.48,.01,-.33+j*.2,.13,.66,.155,.09)
- }
+ arms.children[1].add(glove.clone());
  b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);let blade=b('steel',-.24,.05,-.45,.04,.07,.52);
  let muzzle=new T.Sprite(flashMaterial);muzzle.position.set(0,.01,-len-.12);gun.add(muzzle);
  return {gun,magazine,bolt,arms,blade,muzzle}
 }
 function scoped(a){return a.weapon===3||a.weapon!==5&&a.kit.a===1}
+const sleeveRest=new T.Quaternion().setFromEuler(new T.Euler(-.55,-.51,0));
+function supportArm(sleeve,hand,reach=1){
+ // Anchor the forearm below the view while the receiver rolls in the hand.
+ let elbow=V(-.22,-.51,-.16).sub(gun.position).applyQuaternion(gun.quaternion.clone().invert());
+ sleeve.position.lerpVectors(elbow,hand.position,.5);
+ sleeve.scale.z=Math.max(.1,elbow.distanceTo(hand.position)-.125);
+ sleeve.quaternion.setFromUnitVectors(V(0,0,1),hand.position.clone().sub(elbow).normalize());
+ if(reach<1){
+ sleeve.position.lerp(V(-.219,-.26,-.17),1-reach);
+ sleeve.scale.z=mix(.57,sleeve.scale.z,reach);
+ sleeve.quaternion.slerp(sleeveRest,1-reach)
+ }
+}
+function changeMagazine(i,t,loaded){
+ // Sample the actual reload clock, including partial magazines and Quick Hands.
+ if(!t&&!magazine.userData.changing)return;
+ magazine.userData.changing=!!t;
+ let [sleeve,hand]=arms.children,[body,round]=magazine.children;
+ const ease=T.MathUtils.smoothstep;
+ let reach=ease(t,.025,.205)-ease(t,.785,.99);
+ let hold=ease(t,0,.225)-ease(t,.8,1),roll=hold*(opt.reduceMotion?.735:1);
+ gun.rotation.z-=1.4*roll;gun.rotation.y+=.245*roll;
+ gun.position.x+=.014*roll;gun.position.y+=((i===5?.066:.022)+(opt.reduceMotion?.044:0))*hold;
+ gun.position.z-=(i===5?.24:.14)*hold;
+ // Pull straight out, then lower the hand. Exchange magazines below the frame.
+ let out=ease(t,.18,.39)-.44*ease(t,.412,.58)-.56*ease(t,.595,.78);
+ let dip=ease(out,.59,.98),fresh=ease(t,.35,.455);
+ magazine.position.set(.47*dip,-(i===5?.63:.483)*out,(i===5?-.06:-.24)+mix(.045,-.105,fresh)*dip);
+ magazine.rotation.x=mix(.14,-.53,fresh)*dip;
+ round.visible=out>.01&&(loaded||fresh>.5);
+ // Keep the glove on the base plate, including the wider Rampart box.
+ let grip=V(i===2?-.105:-.067,-.159-body.scale.y*.46,i===5?-.04:.004);
+ grip.applyQuaternion(magazine.quaternion).add(magazine.position);
+ hand.position.set(-.071,-.112,-.38).lerp(grip,reach);
+ supportArm(sleeve,hand,reach)
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
  handSky.position.copy(hemi.position).transformDirection(camera.matrixWorldInverse);
  let a=me,run=T.MathUtils.smoothstep(a.lower,0,1),i=a.weapon,age=a.firedWeapon===i?now-a.shot:Infinity;
- let back=clamp(1-age/.11,0,1),reload=a.reload?Math.sin(pi*(a.reload-now)/a.reloadTime):0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,knife=Math.max(0,(a.knife||0)-now)*2.5;
- let shell=i===4&&a.reload,load=shell?clamp(1-(a.reload-now)/a.reloadTime,0,1):0;
+ let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,knife=Math.max(0,(a.knife||0)-now)*2.5;
+ let load=a.reload?clamp(1-(a.reload-now)/a.reloadTime,0,1):0,shell=i===4&&a.reload;
  if(shell){
  let lastShell=a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1;
  reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
@@ -1451,15 +1541,11 @@ function viewModel(){
  gun.rotation.z-=reload*.68;gun.rotation.x-=reload*.23;gun.position.y+=reload*.081;
  let [sleeve,hand]=arms.children;
  hand.position.set(-.071+reach*.084,-.112-reach*.088,-.38+reach*.19);
- // Anchor the forearm below the view while the receiver rolls in the hand.
- let elbow=V(-.22,-.51,-.16).sub(gun.position).applyQuaternion(gun.quaternion.clone().invert());
- sleeve.position.lerpVectors(elbow,hand.position,.5);
- sleeve.scale.z=elbow.distanceTo(hand.position)-.125;
- sleeve.quaternion.setFromUnitVectors(V(0,0,1),hand.position.clone().sub(elbow).normalize());
+ supportArm(sleeve,hand);
  magazine.visible=load>.22&&load<.8;
  magazine.position.set(-.09*(1-push),mix(-.18,-.061,push),mix(-.209,-.31,push));
  magazine.rotation.x=-.38*(1-push)
- }else{magazine.position.y=-reload*.36;arms.position.y=-reload*.21}
+ }else changeMagazine(i,load,!!a.ammo[i]);
  bolt.position.z=(i===4?-.5:-.12)+cycle*.14;blade.visible=knife>0;aim*=Math.exp(-dt*14);
  let flash=1-age/.055;
  muzzle.visible=flash>0&&(i===5||a.kit.a!==2);
@@ -2181,7 +2267,7 @@ function interact(a,assigned){
 }
 // Relay shares respawns with Deathmatch. Team time only advances on an uncontested site.
 const relaySites=[['Bridge',0,0],['Mill Yard',-34,-19],['Windmill',-35,16],['Silos',35,-16],['Station',43,19]];
-const relayRadius=5.5,relayCycle=40,relayLimit=90;
+const relayRadius=5.5,relayCycle=40;
 let relay=null;
 const zoneMeshes=[];
 function relayRing(bridge){
@@ -2298,7 +2384,17 @@ function start(practice=false){
  for(let i=0;i<=bots;i++){let a={id:i,name:names[i],team:+(i>opt.allies),score:0,held:0,kills:0,deaths:0,assists:0,revives:0,plants:0,defuses:0,best:0,headshots:0};units.push(a);if(!i)me=a}
  newRound()
 }
+function matchBest(){
+ let mode=opt.mode,top=Math.max(...score);
+ if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:C.limit))return;
+ let key=['tdmBest','cyberBest','relayBest'][mode],previous=opt[key];
+ let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:Math.floor(me.held+1e-7);
+ if(value>previous){opt[key]=value;save()}
+ if(value||previous)return {mode,value,previous}
+}
 function finish(){
+ if(phase==='over')return;
+ me.record=matchBest();
  menuDirty=true;targeting=-1;
  finished=true;paused=true;phase='over';winner=score[0]===score[1]?'Draw':score[0]>score[1]?'Blue victory':'Red victory';document.exitPointerLock?.();scoreboard(true)
 }
@@ -3268,13 +3364,20 @@ function rematch(changePlates=false){
  if(!finished)return;
  playing=false;enterMatch(drill?(drill.moving!==changePlates?'swing':true):false)
 }
+function recordSummary({mode,value,previous}){
+ let best=value>previous,format=n=>mode===2?timeStr(n):n;
+ let stat=[value===1?'Kill':'Kills','Total · Plants + defuses + revives','Zone time'][mode];
+ let note=best?'<strong>New best</strong>'+(previous?'   /   Previous '+format(previous):''):'Personal best   '+format(previous);
+ return '<div class="personalBest'+(best?' new':'')+'"><span>'+format(value)+' '+stat+'</span><small>'+note+(canSave?'':'   /   Session only')+'</small></div>'
+}
 function scoreboard(end=false){
  const board=$('board');
  if(!end&&!board.hidden&&now<boardRefresh)return;
  boardRefresh=now+.25;
  let sorted=units.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills),mvp=sorted[0];
  let mode=options.mode[opt.mode].replace('<br>',' ');
- let s='<div class="line"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
+ let s='<div class="line'+(end?' resultLine':'')+'"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; '+(end?mode:'Scoreboard')+'</div><h2>'+(end?winner:mode)+'</h2></div>';
+ if(end&&me.record)s+=recordSummary(me.record);
  s+='<h2><span style="color:'+blue+'">'+score[0]+'</span> / <span style="color:'+red+'">'+score[1]+'</span></h2></div>';
  if(end){
  let stats=[['Your score',me.score],relay?['Zone time',timeStr(Math.floor(me.held+1e-7))]:['Best streak',me.best],['Headshots',me.headshots],['Match MVP',mvp.score?mvp.name+' · '+mvp.score:'—']];
