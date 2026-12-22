@@ -1524,14 +1524,20 @@ function movement(a,v,speed){
  if(!moving(a,step,height)){moving(a,V(step.x,0,0),height);moving(a,V(0,0,step.z),height)}
  if(a===me){a.travel.copy(p).sub(old).multiplyScalar(1/dt);a.travel.y=0}
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
- let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let lift=a.vy===C.jump,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let land=!a.grounded&&next<=y&&a.vy< -4.5;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next}
- if(a.grounded&&a.speed>1&&now>a.foot){
+ let stride=a.grounded&&a.speed>1&&now>a.foot;
+ if(stride){
  a.foot=now+clamp(2.1/a.speed,.25,.58);
- let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');
- sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);
  if(a.kit.r)a.noise={at:now,until:now+.32,p:p.clone()}
+ }
+ // Vertical contacts are audio only. Bot hearing stays on the existing stride clock.
+ if(!a.dead&&(stride||land||lift&&a.vy>0)){
+ let at=lift?old:p;
+ let m=near(at.x,at.z).find(b=>Math.abs(b.y1-at.y)<.03&&inside(at.x,at.z,b,C.radius))?.m||roomSurface(at,'grass');
+ footstep(a,impactMaterial(m),land?'land':lift?'lift':'',at)
  }
 }
 function mantleClear(from,to,h){
@@ -2128,7 +2134,7 @@ let audio,master,noise;
 const reports=new Map(),impactClips=new Map(),impactSources=new Set(),impactNext=[0,0];
 function audioOn(){
  if(!audio){
- stopCombatAudio();impactClips.clear();cueClips.clear();
+ stopCombatAudio();impactClips.clear();cueClips.clear();stepClips.clear();
  audio=new AudioContext();master=audio.createGain();
  // Keep the normal mix linear. Round off peaks when a squad fires together.
  let trim=audio.createGain(),limit=audio.createWaveShaper(),curve=new Float32Array(4097);
@@ -2343,8 +2349,70 @@ function impactClip(kind){
  }
  impactClips.set(kind,clip);return clip
 }
+// A short heel impact followed by a quieter sole scuff. Takeoffs use only
+// the scuff. Landings play the full contact slower and with more weight.
+const stepClips=new Map(),stepVoices=new Map();
+function stepClip(kind){
+ if(stepClips.has(kind))return stepClips.get(kind);
+ let [base,hz,grit,ring]={soil:[76,1800,.58,0],wood:[109,2600,.41,315],
+ stone:[95,4600,.42,630],metal:[103,5000,.38,1190]}[kind];
+ let rate=audio.sampleRate,white=noise.getChannelData(0);
+ let clip=audio.createBuffer(1,Math.ceil(.17*rate),rate),data=clip.getChannelData(0);
+ let body=1-Math.exp(-TAU*330/rate),edge=1-Math.exp(-TAU*hz/rate),low=0,mid=0;
+ for(let i=0;i<data.length;i++){
+ let t=i/rate,n=white[i],w=TAU*t;
+ low+=(n-low)*body;mid+=(n-mid)*edge;
+ let heel=Math.exp(-t*44),toe=Math.exp(-Math.abs(t-.052)*59);
+ let thud=Math.sin(w*base*(.73+.52*Math.exp(-t*48)))*.52;
+ let texture=(mid-low)*grit+low*1.25;
+ let tap=ring?Math.sin(w*ring)*.16*Math.exp(-t*(kind==='metal'?32:78)):0;
+ data[i]=Math.tanh(thud*heel+texture*(heel+.58*toe)+tap)*Math.min(1,t*900,(data.length-i)/96)
+ }
+ stepClips.set(kind,clip);return clip
+}
+function footstep(a,kind,contact,p=a.p){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||killcamActive())return;
+ let listener=watch||me,local=a===listener,range=listener.p.distanceTo(p);
+ if(range>=20)return;
+ let level=(contact==='land'?.235:contact==='lift'?.15:a.speed>6?.19:.105)*(a.kit.r?.95:.38);
+ if(!contact)level*=[1,.78,.53][a.stance];
+ let bearing=0,blocked=false;
+ if(!local){
+ let ear=eye(listener),ray=p.clone().sub(ear);ray.y+=.28;
+ let distance=ray.length();blocked=distance>.3&&trace(ear,ray.normalize(),distance-.12).obj;
+ bearing=angle(listener.p,p)-listener.yaw;
+ level*=(blocked?.36*clamp((10-range)/4,0,1):clamp((20-range)/8,0,1))/(1+range*.12);
+ if(!level)return
+ }
+ // When a squad starts together, keep nearby steps and the listener's own feet.
+ let priority=local?1:level;
+ if(stepVoices.size>=8){
+ let drop,lowest=priority;
+ for(let [voice,rank] of stepVoices)if(rank<lowest){drop=voice;lowest=rank}
+ if(!drop)return;
+ drop.stop();stepVoices.delete(drop)
+ }
+ let s=audio.createBufferSource(),gain=audio.createGain();
+ s.buffer=stepClip(kind);
+ s.playbackRate.value=(contact==='land'?.78:contact==='lift'?1.08:1)+.05*Math.sin(now*31+p.z);
+ let t=audio.currentTime;
+ if(contact==='lift')gain.gain.setValueAtTime(0,t).linearRampToValueAtTime(level,t+.004);
+ else gain.gain.value=level;
+ if(local)s.connect(gain);
+ else{
+ let tone=audio.createBiquadFilter(),pan=audio.createStereoPanner();
+ tone.type='lowpass';tone.Q.value=-3;
+ tone.frequency.value=blocked?500:9500+6650*Math.min(0,Math.cos(bearing));
+ pan.pan.value=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,p));
+ s.connect(tone).connect(pan).connect(gain)
+ }
+ gain.connect(master);stepVoices.set(s,priority);s.onended=()=>stepVoices.delete(s);
+ s.start(t,contact==='lift'?.032:0)
+}
 function stopCombatAudio(){
  stopWeaponCues();
+ for(let s of stepVoices.keys())s.stop();
+ stepVoices.clear();
  for(let s of impactSources)s.stop();
  impactSources.clear();impactNext.fill(0)
 }
@@ -3171,7 +3239,7 @@ function relayLogic(){
 }
 const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
- stopWeaponCues();
+ stopCombatAudio();
  restorePanes();
  pouches.length=0;
  keys.KeyM=tap=false;mouse.fill(false);resetCursor();
@@ -5137,7 +5205,7 @@ function tick(){
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
- if(paused&&(impactSources.size||cueSources.size))stopCombatAudio();
+ if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();

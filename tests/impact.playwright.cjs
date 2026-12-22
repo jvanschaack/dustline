@@ -92,26 +92,26 @@ async function run(){
       // The visible floor, footfalls and weapon debris should agree across thresholds.
       // Once a pool fills the next impact wraps to its first slot.
       const latest=({list,i})=>list.at(i?(i-1)%list.length:-1).o;
-      const original=sound;
+      const original=footstep;
       for(const [type,x,z,w,d] of layout){
         const wood=type==='farm'||type==='barn';
         const sample=(z,expected)=>{
           const at=V(x,0,z);
           check(clear(x,0,z,1.8)&&floorAt(x,z,0)===0,'floor seam at '+type);
           let step;
-          sound=f=>{step=f};
+          footstep=(actor,kind)=>{step=kind};
           me.p.copy(at);me.foot=0;me.move.set(0,0,-4);dt=1/60;
           movement(me,dir(0),4);
-          sound=original;
+          footstep=original;
           check(step===expected,'footstep at '+[type,x,z,step,expected]);
         };
         fireAt(x,z,0,-1.4,wood?'wood':'stone');
         const chip=latest(pools[wood?'wood':'dust']);
         check(Math.abs(chip.position.x-x)<.1&&Math.abs(chip.position.z-z)<.5,'missing floor hit at '+type);
         check(chip.position.y>=0&&chip.position.y<.004,'floor debris height at '+type);
-        sample(z,wood?160:330);
-        sample(z+d/2-.5,wood?160:330);
-        sample(z+d/2+.5,82);
+        sample(z,wood?'wood':'stone');
+        sample(z+d/2-.5,wood?'wood':'stone');
+        sample(z+d/2+.5,'soil');
       }
       for(const pitch of [-1.4,-.65,-.19]){
         fireAt(0,24,0,pitch,'soil');
