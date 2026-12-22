@@ -383,11 +383,13 @@ function mesh(parent,m,x,y,z,w,h,d,geo=cube,rx=0,ry=0,rz=0){
  if(typeof geo==="number"){let shape=rz;rz=ry;ry=rx;rx=geo;geo=shape||cube}let o=new T.Mesh(geo,M[m]);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);parent.add(o);return o
 }
 function part(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,geo=cube){
- let key=m+'_'+geo.id+'_'+Math.floor(x/48)+'_'+Math.floor(z/48);
+ let key=m+'_'+geo.id;
+ // Keep transparent draw ordering, breakable pane indices and grass buffers independent.
+ if(M[m].transparent||m==='weed'||m==='straw')key+='_'+Math.floor(x/48)+'_'+Math.floor(z/48);
  if(!batches.has(key))batches.set(key,{m,geo,list:[]});
  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(key).list.push(dummy.matrix.clone())
 }
-const panes=[],hiddenPane=new T.Matrix4().makeTranslation(0,-100,0);
+const scenery=[],panes=[],hiddenPane=new T.Matrix4().makeTranslation(0,-100,0);
 function batch(){
  for(let {m,geo,list} of batches.values()){
  let g=geo;
@@ -396,12 +398,46 @@ function batch(){
  if(m==='weed'||m==='straw'){
  o.instanceMatrix.setUsage(T.DynamicDrawUsage);
  grassCells.push({mesh:o,source:o.instanceMatrix.array.slice()})
- }
+ }else if(!M[m].transparent)prepareScenery(o,list);
  if(m==='glass')list.forEach((matrix,index)=>{
  let p=V().setFromMatrixPosition(matrix),size=V().setFromMatrixScale(matrix);
  panes.push({batch:o,index,matrix,p,size,box:new T.Box3().setFromCenterAndSize(p,size),broken:false})
  })
  }batches.clear()
+}
+// Opaque scenery shares one draw per material and shape. Keep the original
+// transforms so changing a view never discards a shadow caster or loses detail.
+function prepareScenery(mesh,list){
+ const g=mesh.geometry;
+ if(!g.boundingBox)g.computeBoundingBox();
+ const bounds=list.map(matrix=>g.boundingBox.clone().applyMatrix4(matrix).expandByScalar(.01));
+ const indices=Uint32Array.from(bounds,(_,i)=>i);
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ scenery.push({mesh,bounds,indices,source:mesh.instanceMatrix.array.slice()})
+}
+let shadowFrame=-1;
+function updateScenery(view){
+ const shadow=renderer.shadowMap,frame=renderer.info.render.frame;
+ // A shadow pass caches its matrix uploads under the following draw's frame
+ // number in Three r160. Keep those casters intact until the cache advances.
+ const refresh=shadow.enabled&&(shadow.needsUpdate||shadow.autoUpdate);
+ const keepCasters=refresh||frame===shadowFrame;
+ if(refresh)shadowFrame=frame+1;
+ for(let {mesh,bounds,indices,source} of scenery){
+ // A shadow refresh also needs the objects behind the camera.
+ const full=mesh.castShadow&&keepCasters;
+ let dst=mesh.instanceMatrix.array,n=0,changed=false;
+ for(let i=0;i<bounds.length;i++){
+ if(!full&&!view.intersectsBox(bounds[i]))continue;
+ if(indices[n]!==i){
+ indices[n]=i;changed=true;
+ for(let k=0;k<16;k++)dst[16*n+k]=source[16*i+k]
+ }
+ n++
+ }
+ mesh.count=n;mesh.visible=!!n;
+ if(changed)mesh.instanceMatrix.needsUpdate=true
+ }
 }
 const cell=(x,z)=>Math.floor(x/5)+Math.floor(z/5)*256;
 function collider(m,x,y,z,w,h,d,thin=false){
@@ -479,7 +515,7 @@ function tree(x,z,k=1,pine=false,solid=true){
  if(pine)part(i<3?'pine':'olive',x,y+(2.4+i*1.15)*k,z,a*k,4.2*k,a*k,0,t,0,cone);
  else part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+(3.7+i*.63)*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,r,t,.2,ball)}
 }
-// Bake the pickups once per paint color, then batch the trucks by map cell.
+// Bake the pickups once per paint color.
 const fieldGear=M.fleet=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
 const pickups=new Map();
 const tireShape=new T.CylinderGeometry(.5,.5,1,12),rimShape=new T.CylinderGeometry(.5,.5,1,8);
@@ -1001,16 +1037,17 @@ function soldier(a){
  a.glint=mesh(gun,'lamp',.133,.088,-.455,.092,.092,.092,ball)
 }
 // Keep the articulated hierarchy for animation, then instance its parts by material.
-const squads=new Map(),squadView=new T.Frustum(),squadProjection=new T.Matrix4(),unitBounds=new T.Sphere(V(),2.2);
-function drawSoldiers(){
+const squads=new Map(),sceneView=new T.Frustum(),sceneProjection=new T.Matrix4(),unitBounds=new T.Sphere(V(),2.2);
+function prepareInstances(){
  for(let batch of squads.values())batch.count=0;
  camera.updateMatrixWorld();
- squadView.setFromProjectionMatrix(squadProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ sceneView.setFromProjectionMatrix(sceneProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ updateScenery(sceneView);
  if(playing)for(let a of units){
  let root=a.body;if(!root.visible)continue;
  // Keep a generous bound around the feet for raised barrels and fallen players.
  unitBounds.center.copy(root.position);
- if(!squadView.intersectsSphere(unitBounds))continue;
+ if(!sceneView.intersectsSphere(unitBounds))continue;
  root.updateMatrixWorld(true);
  root.traverseVisible(o=>{
  if(!o.isMesh)return;
@@ -3823,7 +3860,7 @@ function loop(ms){
  }
  fieldWind();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
- drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ prepareInstances();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);

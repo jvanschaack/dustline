@@ -1,0 +1,63 @@
+const {chromium}=require('playwright-core');
+const {join}=require('node:path');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+
+async function run(){
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  try{
+    const page=await browser.newPage({viewport:{width:640,height:360}}),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+    await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
+    await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
+    const samples=await page.evaluate(()=>{
+      const check=(ok,why)=>{if(!ok)throw Error(why)};
+      const gl=renderer.getContext(),samples=[];
+      Object.assign(opt,{slot:3,allies:9,enemies:10,reduceMotion:1});
+      start();paused=false;now=10;
+      for(let a of units.slice(1))a.p.set(a.id%5-2,0,-3-Math.floor(a.id/5));
+      renderer.info.autoReset=false;
+      const versions=()=>scenery.map(({mesh})=>mesh.instanceMatrix.version).join();
+      function draw(full=false){
+        // Reference render with every static instance submitted, same camera and lighting.
+        if(full)sceneView.intersectsBox=()=>true;
+        renderer.info.reset();loop(last);
+        if(full)delete sceneView.intersectsBox;
+        const {calls,triangles}=renderer.info.render;
+        const pixels=new Uint8Array(world.width*world.height*4);
+        gl.readPixels(0,0,world.width,world.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        return {calls,triangles,pixels};
+      }
+      function compare(frame,full,label){
+        let bad=0;
+        for(let j=0;j<frame.pixels.length;j+=4)
+          for(let k=0;k<3;k++)if(Math.abs(frame.pixels[j+k]-full.pixels[j+k])>3){bad++;break}
+        check(bad<8,label+' lost '+bad+' pixels');
+      }
+      for(const weather of [0,1])for(const shadows of [0,1]){
+        Object.assign(opt,{weather,shadows});lighting();
+        // Refresh facing away, then turn and zoom without advancing game time.
+        me.p.set(0,0,9);me.yaw=pi;me.pitch=0;ads=1;
+        draw();
+        if(shadows)for(let {mesh,source} of scenery)
+          check(!mesh.castShadow||mesh.count===source.length/16,'missing shadow casters');
+        me.yaw=.13;
+        const turned=draw(),scope=draw(),v=versions();
+        draw();check(v===versions(),'unchanged camera rewrote matrices');
+        const full=draw(true);
+        compare(turned,full,'first turn');compare(scope,full,'scope');
+        check(scope.calls<90&&scope.triangles<full.triangles*.7,'scope no longer saves draws');
+        ads=0;me.p.set(-2.8,0,52);me.yaw=0;
+        const spawn=draw();compare(spawn,draw(true),'spawn');
+        check(spawn.calls<155,'outdoor draw count');
+        samples.push([weather,shadows,scope.calls,scope.triangles,full.triangles]);
+      }
+      check(!gl.getError(),'WebGL error');
+      return samples;
+    });
+    assert.deepEqual(errors,[]);
+    console.log('Day and dusk scenery, shadow refresh, scope, turn and spawn views passed',samples);
+  }finally{await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});
