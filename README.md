@@ -22,6 +22,8 @@ In **Create-a-Class**, choose a custom slot to edit a loadout. The weapon stats 
 
 Choose **Steel drill** from the lobby to practice with your active class at a fixed firing line. The first shot starts a 30-second timer. Hit the gold plate for 100 points or its red center for 150. Each hit lights another target. A shotgun blast scores once. You have unlimited reserves and still need to reload. **Try again** starts a fresh run and your best score stays in this browser.
 
+Press **M** before the first shot to switch between fixed and swinging plates. Each swinging target follows its own arc and speed. Your browser keeps separate records for the two drills. **Try again** repeats the same drill. The middle button on the results screen switches drills.
+
 If **Save repaired** appears, Dustline kept the valid settings and reset damaged fields. The browser keeps the latest damaged save under `dustline2.recovery`. **Session only** means storage is unavailable and changes may be lost when you close or reload the page.
 
 ## Controls
