@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Check crowded re-entry, movement audio and grenade counterplay, including bot throws in tight spaces.
+1. Open the creek paths beneath both bridges. Check revives under pressure, sight alignment and soldier movement.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -652,6 +652,18 @@ Mill Creek now gives players more information about their route through lane pai
 
 ## 86 · Check the lob
 
-On `codex/bot-grenades`, bots check where a lethal grenade would first strike. If the throw threatens the thrower or a visible teammate in Hardcore, the bot keeps the grenade and can try again a second later. The check runs only on eligible throws. It uses the existing trajectory and cover rules. Movement and ricochets can still cause friendly fire.
+In [#93](https://github.com/jvanschaack/dustline/pull/93), bots check where a lethal grenade would first strike. If the throw threatens the thrower or a visible teammate in Hardcore, the bot keeps the grenade and can try again a second later. The check runs only on eligible throws. It uses the existing trajectory and cover rules. Movement and ricochets can still cause friendly fire.
 
 Across 18 seeded Regular simulations at 60 Hz with an idle player, each ending by 155 s, lethal throws fell from 493 to 416. Self hits fell from 39 to 9, suicides from 16 to 3 and friendly kills from 8 to 1. Enemy grenade kills fell from 129 to 123. These are simulation results, with no human balance verdict. Passed 27 Node checks and 11 focused Chromium tests. [Sticky on the ceiling](docs/lob/ceiling.jpg) · [Before](docs/lob/before.jpg) · [After](docs/lob/after.jpg)
+
+## 87 · Return a frag
+
+In [#94](https://github.com/jvanschaack/dustline/pull/94), press E within 1.65 m of a bounced enemy frag, aim and release. The original fuse keeps ticking. The live object follows the player, drops on death and transfers credit at release. An occupied hand cannot revive, use a weapon or consume another grenade. A competing earlier blast keeps its warning. The grab breaks intervening glass and respects hard cover. Hardcore omits the pickup prompt.
+
+27 Node checks and 60 browser tests passed. Review caught a map dismissal swallowing E, overlapping prompts at 640×360, a blocked return during multiple threats and intact glass. Verified the portable copy in offline Chrome with mouse, profile and Relay checks. [Staged 30 fps return against a stationary opponent](docs/throw-back/return.webm) · [Warning](docs/throw-back/warning.jpg) · [Remaining fuse](docs/throw-back/held.jpg) · [Result](docs/throw-back/result.jpg) · [Compact](docs/throw-back/compact.jpg)
+
+## 88 · Keep the sight on the shot
+
+On `codex/sight-alignment`, iron and reflex sights meet the reticle as hip fire gives way to aiming. The Bracken cycles without dropping the sight. During camera shake the weapon pivots about the eye to stay on the center of the shot pattern. Aiming reduces camera bob by 90%. Shot spread, recoil, mouse input and the 4× view are unchanged.
+
+The Bracken reflex dot was 43 pixels low at 117 ms on a 960×540 display. The maximum error across 1,741 poses measured at eight metres was 0.111 pixels after the change. Passed 27 Node checks and nine browser tests including nine rendered alignment samples. [Bracken before](docs/sights/pump-before.jpg) · [After](docs/sights/pump.jpg) · [Rift before](docs/sights/rifle-before.jpg) · [After](docs/sights/rifle.jpg)
