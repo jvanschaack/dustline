@@ -4,12 +4,12 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot.
 
 ## Current priorities
 
-1. Restore historical recoil, stride, glint and posture in killcams. Ensure the last shot plays.
-2. Review new player movement, shot feedback and class selection.
+1. Test sprint, slide, crouch and prone transitions in confined spaces.
+2. Evaluate reload timing, movement feedback and keyboard response.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
@@ -146,6 +146,16 @@ All 25 Node tests and twelve Chromium suites passed. Evidence includes all 25 co
 
 ## 19 · Field uniforms
 
-On `codex/field-uniforms`, new silhouettes use shaped helmets, tape on three sides, armor, articulated sleeves and boots. Rigid parts share geometry and the renderer skips offscreen characters. [Close before](docs/uniforms/baseuniformclose.jpg) · [After](docs/uniforms/kitclose.jpg) · [Dusk](docs/uniforms/kitdusk.jpg) · [Distance before](docs/uniforms/baseuniformfar.jpg) · [After](docs/uniforms/kitfar.jpg). Staged Chromium views.
+In [PR #23](https://github.com/jvanschaack/dustline/pull/23), new silhouettes use shaped helmets, tape on three sides, armor, articulated sleeves and boots. Rigid parts share geometry and the renderer skips offscreen characters. [Close before](docs/uniforms/baseuniformclose.jpg) · [After](docs/uniforms/kitclose.jpg) · [Dusk](docs/uniforms/kitdusk.jpg) · [Distance before](docs/uniforms/baseuniformfar.jpg) · [After](docs/uniforms/kitfar.jpg). Staged Chromium views.
 
 20 players, 1080×608 SwiftShader, 18 warmed draws with readback. Spawn, crossing and crowd means changed from 149.2/129.4/128.1 to 146.4/124.0/129.7 ms. CPU pose and batching time fell from 0.049/0.052/0.054 to 0.024/0.021/0.039 ms. With 19 visible characters, character triangles rose from 4,332 to 24,624 and batches from 9 to 10. No hardware FPS conclusion. All 25 Node tests and twelve browser suites passed. The overwatch test now isolates gameplay randomness from Three.js object creation across four simulations.
+
+## 20 · Killcam playback
+
+On `codex/killcam-playback`, the replay captures the fatal shot between regular samples, interpolates movement and reconstructs historical recoil, stride, grounding and glint. Space skips to spectating while redeploy and bleed-out timers keep running. Indirect kills show the cause without an unrelated shooter view. Flash effects no longer cover the skip prompt. The replay covers player poses and shooter traces. It does not rewind the environment or record explosives.
+
+All 25 Node tests and thirteen Chromium suites passed. Checks include a yaw crossing ±π, lethal pellet, one recorded shot cue, skip, revive, exact respawn timing and a sniper switching to the pistol. [Before](docs/replay/before.jpg) · [After](docs/replay/impact.jpg) · [Staged three-second replay](docs/replay/killcam.webm). The scene uses scripted unit positions and a real simulated hit on a one-health player.
+
+### Design review after twenty cycles
+
+The bridge and upper floors now provide more readable crossfire. New art still fits the procedural game and avoids extra dependencies. Current priorities shift back to inputs and movement. Keep player timing changes separate from difficulty tuning. The only open issue is [#19](https://github.com/jvanschaack/dustline/issues/19) for human evaluation of depot pressure. No owner decision is blocking work. Resume from synchronized main after merging the replay branch.

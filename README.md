@@ -40,6 +40,7 @@ If **Save repaired** appears, Dustline kept the valid settings and reset damaged
 | 6 | Use a bonus streak from a supply drop |
 | Arrow keys | Aim when mouse capture is unavailable |
 | Tab / Esc | Scoreboard / pause |
+| Space during a killcam | Skip to spectating without changing respawn or bleed-out time |
 
 **Rally** lasts 14 seconds. Call from open ground or an upper floor, then move to cover a different angle. The blue bar shows time left and the counter shows arrivals. Allies still fight, revive and handle the EMP. Planting or losing the caller ends the order.
 

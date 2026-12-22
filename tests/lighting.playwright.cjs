@@ -98,7 +98,7 @@ async function run() {
         start();me.p.set(0,0,8);me.yaw=0;
         for(const a of units.slice(1)){
           a.p.set(a.id%5-2,0,-Math.floor(a.id/5));
-          a.kit.w=3;a.scoped=true;a.h=a.id%2?1.2:1.8;
+          a.kit.w=a.weapon=3;a.scoped=true;a.h=a.id%2?1.2:1.8;
         }
         loop(last);
         const batches=[...squads.values()].filter(b=>b.visible);
@@ -108,6 +108,8 @@ async function run() {
         }
         const glints=batches.find(b=>b.material===M.lamp).count;
         if(glints!==19||me.body.visible)throw Error('Player or glint visibility');
+        units[1].weapon=5;loop(last);
+        if(units[1].glint.visible)throw Error('Pistol inherited primary scope glint');
         counts.push([squads.size,renderer.info.memory.geometries]);
         me.yaw=Math.PI;loop(last);
         if([...squads.values()].some(b=>b.visible))throw Error('Offscreen soldier still submitted');
