@@ -941,13 +941,40 @@ function vehicle(x,z,paint='truck'){
  part('shade',x,y+.016,z,3.89,6.19,1,-pi/2,0,0,shadePlane);
  for(let s of [-1,1])part('lamp',x+s*.823,y+1.078,z+2.453,.273,.161,.016)
 }
-function silo(x,z){
+function silo(x,z,number){
  box('cement',x,1,z,5.4,2,5.4);collider('tin',x,6,z,5.25,12,5.25);
  part('steel',x,6,z,6,12,6,0,0,0,tube);part('slate',x,13,z,6.45,2.32,6.45,0,0,0,cone);
- for(let i=0;i<=12;i++)part('slate',x,i,z,6.13,.09,6.13,0,0,0,tube);
- for(let i of [-1,1])part('dark',x+i*.38,6,z+3.08,.09,12,.1);
- for(let i=0;i<30;i++)part('dark',x,.4*i,z+3.12,.82,.072,.09);
- part('rust',x,14.35,z,.78,.9,.78,0,0,0,tube)
+ // Raised hoops and a painted band on the sixteen-sided galvanized shell.
+ for(let y of [2,3.4,4.8,6.2,9.4,10.7,11.9])part('slate',x,y,z,6.13,.1,6.13,0,0,0,tube);
+ part('rust',x,7.8,z,6.04,3.2,6.04,0,0,0,tube);
+ // Stencil each numeral flush with opposite facets facing the road approaches.
+ for(let a of [pi/16,pi+pi/16]){
+ let c=Math.cos(a),s=Math.sin(a),r=3.02*Math.cos(pi/16)+.009;
+ function mark(u,v,w,h){
+ part('trim',x+r*s+u*c,7.8+v,z+r*c-u*s,w,h,.022,0,a)
+ }
+ if(number===1){
+ mark(.08,.14,.36,1.84);mark(-.28,.79,.36,.28);mark(0,-.92,1,.28)
+ }else{
+ for(let v of [-.9,0,.9])mark(0,v,1.08,.32);
+ for(let k of [-1,1])mark(k*.37,k*.45,.34,.58)
+ }
+ // Recessed louvres just above the concrete base.
+ part('slate',x+r*s,2.66,z+r*c,1.07,.92,.09,0,a);
+ for(let i of [-1,0,1])part('dark',x+(r+.055)*s,2.65+i*.2,z+(r+.055)*c,.91,.1,.105,0,a)
+ }
+ // Seamed roof and a capped intake above the peak.
+ for(let i=0;i<8;i++){
+ let a=i*pi/4;
+ part('slate',x+Math.sin(a)*1.8,12.89,z+Math.cos(a)*1.8,3.42,.08,.08,0,a-pi/2,-.624)
+ }
+ part('slate',x,14.17,z,.83,.64,.83,0,0,0,tube);
+ part('rust',x,14.56,z,1.25,.19,1.25,0,0,0,tube);
+ part('slate',x,14.72,z,.98,.21,.98,0,0,0,cone);
+ // A fixed fill pipe replaces the non-functional ladder.
+ part('slate',x+3.09,7,z,.22,10,.24);
+ for(let y of [2.09,11.97])part('dark',x+3,y,z,.42,.3,.29);
+ for(let y of [4.8,9.4])part('dark',x+3.09,y,z,.31,.11,.35)
 }
 const rotors=[],windTime={value:0},windStrength={value:1};
 function millWheel(){
@@ -1572,7 +1599,7 @@ function makeMap(){
  }
  }
  }
- layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
+ layout.forEach(building);silo(31,-22,1);silo(36,-27,2);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}

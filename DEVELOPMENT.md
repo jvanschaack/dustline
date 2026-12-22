@@ -894,10 +894,14 @@ In 72 paired 45 Hz simulations with 5 or 9 bots per team and an idle Blue player
 
 ## 120 · Break the view across the creek
 
-On `codex/windmill-bank`, three bales screen part of Windmill from the mill bank. Rifles can still penetrate the hay. A direct sprint from Windmill to Silos took 10.17 seconds instead of 9.75, so that crossing gets a 13-second preview. Other sites keep ten. All 19 Windmill posts fit. Sixteen of 779 distant initial route searches exhausted their budget. All 16 recovered on the approach and reached the point without jumping.
+In [#127](https://github.com/jvanschaack/dustline/pull/127), three bales screen part of Windmill from the mill bank. Rifles can still penetrate the hay. A direct sprint from Windmill to Silos took 10.17 seconds instead of 9.75, so that crossing gets a 13-second preview. Other sites keep ten. All 19 Windmill posts fit. Sixteen of 779 distant initial route searches exhausted their budget. All 16 recovered on the approach and reached the point without jumping.
 
 In 48 matched simulations with five or nine bots per side and an idle Blue player, simultaneous Windmill contests rose from 2 to 15. On 14 full Silos visits shared by three builds, south arrival averaged 10.8 seconds before, 29.2 with hay and 17.3 with hay plus warning. Misses counted as 40. In 24 paired 2v2s, a scripted medium pilot reached 100/118 sites before and 92/114 after. A faster pilot won all 24 on each version. These results depend on play style. Passed 27 Node checks and 84 Chromium suites. [Before](docs/windmill-bank/before.jpg) · [From the bridge](docs/windmill-bank/crossing.jpg) · [Early warning](docs/windmill-bank/holding.jpg)
 
 ### Design review
 
 The callout reward, reloads and scout marker help players coordinate without another command. The new bank offers a closer fight at Windmill but the next crossing still favors the north in some simulations. Keep [#30](https://github.com/jvanschaack/dustline/issues/30) open for human 2v2 and 6v6 results before further balance changes. Prioritize readable landmarks and better information while awaiting a revive. Protect the free-cursor return tests when adding shortcuts or overlays.
+
+## 121 · Find Silos from either end of the road
+
+On `codex/grain-silos`, red bands and white numerals face both approaches. Silo 1 sits on the barn side and 2 faces the east road. Fill pipes replace ladders that suggested a climb. Distant trees still obscure some views. No changes to collision or paths. At six standing views across day, dusk and rain, draw calls stayed at 110–113 with 1,072 fewer triangles per frame including shadows. Passed 27 Node checks and 14 Chromium suites. [Before](docs/silos/before.jpg) · [Road](docs/silos/road.jpg) · [Dusk](docs/silos/dusk.jpg)
