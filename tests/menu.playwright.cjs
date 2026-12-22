@@ -33,6 +33,10 @@ async function run() {
       for (let i=0; i<3; i++) await key('Tab');
       assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Previous game mode/);
       await key('Enter');
+      assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Salvage/);
+      assert.match(await page.locator('#main p').first().innerText(),/red radios/i);
+      await visible('#main .primary');
+      await key('Enter');
       assert.match(await page.evaluate(() => document.activeElement.ariaLabel), /Relay/);
       await visible('#main .primary');
       await key('Enter');

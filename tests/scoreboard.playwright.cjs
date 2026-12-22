@@ -11,7 +11,7 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => {window.requestAnimationFrame=()=>0;});
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
-    for (const mode of [0,1,2]) {
+    for (const mode of [0,1,2,3]) {
       await page.evaluate(mode => {
         Object.assign(opt,{mode,allies:9,enemies:10});
         start(); paused=false; $('menu').hidden=true;
@@ -26,6 +26,7 @@ async function run() {
       assert.equal(await board.locator('tbody tr').count(),20);
       assert.equal(await board.locator('.self').count(),1);
       assert.equal(await board.locator('th').filter({hasText:'Plant'}).count(),mode===1?2:0);
+      assert.equal(await board.locator('th').filter({hasText:'Saved'}).count(),mode===3?2:0);
       assert.equal(await board.locator('th').filter({hasText:'Zone time'}).count(),mode===2?2:0);
       assert.equal(await board.locator('button').count(),0);
       await page.setViewportSize({width:600,height:400});
@@ -117,7 +118,7 @@ async function run() {
     assert.match(results.zones,/1 \/ 2 zones reached/);
     assert.ok(results.isolated);
     assert.deepEqual(errors,[]);
-    console.log('Three modes, 20 players, shots, holds, contested time, rematch, keyboard and lobby passed');
+    console.log('Four modes, 20 players, shots, holds, contested time, rematch, keyboard and lobby passed');
   } finally {
     await browser.close();
   }
