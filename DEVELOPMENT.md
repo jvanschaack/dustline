@@ -1249,8 +1249,16 @@ Passed 27 Node checks and 25 Chromium suites. [Before](docs/charge-rescue/before
 
 ## 168 · Take the second shot on the move
 
-On `codex/creek-strafe`, a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
+In [#176](https://github.com/jvanschaack/dustline/pull/176), a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
 
 Steel and Swing hold the player still. At 60 Hz a staged aimed sidestep in Creek and Deathmatch traveled 1.20 m in 0.4 s with equal spread. Across 75 paired runs with five kits the same inputs gave the same shots, timing and scores before and after. In 25 aimed runs the driver earned 95 of 100 strafe hits. Stationary controls earned zero. The slower rifle missed a step during a reload. Human skill transfer remains untested.
 
 A compact ammo count keeps the scope and reload prompts clear on narrow drill screens. Passed 27 Node checks and 28 Chromium suites. [Prompt](docs/creek-strafe/prompt.jpg) · [Hit](docs/creek-strafe/hit.jpg) · [Report](docs/creek-strafe/report.jpg) · [Scripted run against preset times](docs/creek-strafe/run.webm) · [Scope before](docs/creek-strafe/before.jpg) · [After](docs/creek-strafe/after.jpg)
+
+## 169 · Keep the last attacker near an armed EMP
+
+On `codex/hold-emp`, the last attacking bot skips new rescue assignments more than eight metres from an armed EMP. A nearby teammate can still get help, a revive already under way can finish, and a human player can choose any reachable rescue. A second surviving attacker frees the first to leave again.
+
+In 24 staged late plants, a downed ally 16 m away drew the guard as far as 14.86 m from the site. The scripted defender defused 18 times, turning those rounds into draws. Within the same setup, the new guard stayed within 3.36 m and stopped all 24 attempts, matching the no-casualty control. Tested both ends and both approaches with two defender kits over three seeds. In a separate sample of 36 automated rounds only three reached a plant. The staged results say little about typical round outcomes.
+
+Passed 27 Node checks and 21 Chromium suites. [Before](docs/hold-emp/before.jpg) · [After](docs/hold-emp/after.jpg)
