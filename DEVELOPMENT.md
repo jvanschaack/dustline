@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Make the creek easier to follow, check end screens after full matches and measure interruptions during rescues.
+1. Check airborne casualties, measure rescue interruptions and improve the plant and defuse animations.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -706,10 +706,22 @@ Passed 27 Node checks and 11 Chromium suites on top of #99.
 
 ## 94 · Stop unrequested edge turns
 
-On `codex/edge-aim`, a free cursor near either side could start spinning after Home, re-entry or a map reset. A vertical move alone turned the view sideways by 220.27° in one second in installed Chrome at 1080×608. Now that test gives 0° of yaw on both sides and still pitches up by 0.06 radians. A 4 px inward motion now turns only 0.46° in the intended direction instead of starting a 191° spin the other way. Outward pushes still give unlimited turns. [Same upward move at half speed](docs/edge/compare.webm)
+In [#101](https://github.com/jvanschaack/dustline/pull/101), a free cursor near either side could start spinning after Home, re-entry or a map reset. A vertical move alone turned the view sideways by 220.27° in one second in installed Chrome at 1080×608. Now that test gives 0° of yaw on both sides and still pitches up by 0.06 radians. A 4 px inward motion now turns only 0.46° in the intended direction instead of starting a 191° spin the other way. Outward pushes still give unlimited turns. [Same upward move at half speed](docs/edge/compare.webm)
 
 Passed 27 Node checks and nine integrated browser tests. The same file passed the mouse suite offline in installed Chrome 159. Physical mouse feel remains unconfirmed.
 
 ### Design review
 
 Movement and scope work help players follow one another through a fight. The navigation measurements support keeping the lower routes. Keep the current bindings and use the new terrain markings and post-match advice to teach them. The next gameplay priority is helping squads respond when a rescue would expose them to fire. Check how often an interruption costs a life before changing the four-second hold. Human feedback is still needed for the two team-balance issues and physical mouse feel.
+
+## 95 · Follow the pale wash
+
+In [#102](https://github.com/jvanschaack/dustline/pull/102), a winding band of fine sediment leads under the bridges. Exposed banks, broken layers and clusters of gravel mark the climb back to road level. The field tile and the new wash share a procedurally painted 2048×512 texture. [Before](docs/creek/before.jpg) · [From the bridge](docs/creek/deck.jpg) · [Beneath it](docs/creek/bed.jpg) · [Dust storm](docs/creek/storm.jpg)
+
+Eight matched views kept the same draw, triangle and texture counts. The larger texture adds about 5 MiB with mipmaps and took 7.6 ms to paint in one startup measurement. Soldier contrast in the deck sample changed from 113 to 111 on a 255-point scale. The art has its own random sequence. Passed 27 Node checks and 11 Chromium suites including context recovery, lighting and navigation.
+
+## 96 · Feedback on the last match
+
+On `codex/match-report`, one line in the final report pairs a personal stat with a next step. Deathmatch counts shots that hit an enemy, with each shell counted once. Cyber highlights interrupted or completed holds. Relay gives contested time or progress reaching rotations. These counters last through respawns, then reset on rematch and stay out of exported profiles.
+
+Passed 27 Node checks and 12 focused Chromium suites. Two sets of three complete scripted matches before and after had matching scores and durations. The captures below use the final camera and soldier poses. Default rosters fit at 640×360. A full 20-player list can scroll. [Before](docs/report/before.jpg) · [Deathmatch](docs/report/shots.jpg) · [Cyber](docs/report/cyber.jpg) · [Rotations](docs/report/zones.jpg) · [Staged contest](docs/report/relay.jpg)
