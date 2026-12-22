@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps and gunshots respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Explore how a fallen soldier’s equipment can offer a one-time field choice. Preserve existing ammo collection and life-local inventory.
+1. Keep small-window warnings clear and resolve trees that hide opponents from one side of a fight. Test a shorter Relay route through the buildings.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1139,8 +1139,18 @@ On Chrome with a Radeon RX 7900 XTX, Dusk and Creek fog each took a median 2.2 m
 
 ## 155 · Swap a rifle or restock
 
-On `codex/take-primary`, aim at a gold pouch within 3 m in Deathmatch or Relay and tap Y to replace your primary. The prompt shows the attachment and remaining rounds. Walking over it still grants ammo. Either choice consumes the same pouch. The replacement has no spare rounds, and the original class returns at respawn. Cyber revives keep their equipment and Salvage keeps its radios.
+In [#163](https://github.com/jvanschaack/dustline/pull/163), aim at a gold pouch within 3 m in Deathmatch or Relay and tap Y to replace your primary. The prompt shows the attachment and remaining rounds. Walking over it still grants ammo. Either choice consumes the same pouch. The replacement has no spare rounds, and the original class returns at respawn. Cyber revives keep their equipment and Salvage keeps its radios.
 
 Review caught scope edge offers, hidden reload timing, a clue about unseen grenades in Hardcore and overlapping text at 320 × 300. Tightened scoped aim, kept the reload visible, protected explosive prompts and made space on compact screens. Pausing distinguishes a changed primary from the next class. Added Y to the controls guide and grouped stance keys to fit 854 × 480.
 
 Passed 27 Node checks and 24 Chromium suites. Tested both pickup orders with an ally, reuse, expiry, walls, empty kits, identical scopes, changed magazines, mouse and keyboard priorities, saved data and respawn. A staged shot spent one of four rounds with zero reserve. [Offer](docs/take-primary/offer.jpg) · [Equipped](docs/take-primary/equipped.jpg) · [Scope](docs/take-primary/scope.jpg) · [Scripted clip](docs/take-primary/swap.webm)
+
+## 156 · A landmark across the creek
+
+On `codex/mill-front`, the two approaches to each mill have a weathered wheat sign, corner drainpipes and brackets. Brick courses align across door and window sections. All art is procedural. The original openings, collision and firing lanes are intact.
+
+Passed 27 Node checks and 19 Chromium suites. A split wall and a solid wall matched at both tested orientations within four red channel levels. In four frozen 1152 × 648 Chrome views the full scene gained one draw call and 332–428 triangles. The lane went from 80 draws and 37,861 triangles to 81 and 38,289. [Before](docs/mill-front/before.jpg) · [After](docs/mill-front/after.jpg) · [Paired pan](docs/mill-front/compare.webm) · [Dusk](docs/mill-front/dusk.jpg) · [Yard](docs/mill-front/yard.jpg)
+
+### Design review after 156
+
+The same shapes now connect a class preview, a visible throw and a grenade in flight. The pouch makes a player weigh a few loaded shots against a refill. Another pickup key would crowd that choice. Keep progression focused on personal records. Weather and recognizable buildings give players a reason to choose their approach, but a low pine can hide an opponent who can still see through it. Fix visibility and cramped HUD warnings before adding visual detail. Try a shorter optional Relay circuit using the creek and interiors. Measure actual bot travel and retain the full crossing for players who like long rotations. Human feedback on pacing and mouse feel remains open.
