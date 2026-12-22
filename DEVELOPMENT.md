@@ -1091,6 +1091,12 @@ A separate offline Chrome check at `ddda96c` ran 20 cycles with 80 match starts,
 
 ## 148 · Move away from a live frag
 
-On `codex/frag-escape`, a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
+In [#156](https://github.com/jvanschaack/dustline/pull/156), a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
 
 Ten staged flanking and smoke throws against six Relay defenders caused 21 deaths before and none after. Of 60 exposures, 28 prompted movement and all defenders stayed in the zone, averaging 38 HP afterward. Five short cooks still caused ten deaths. The bridge deck protected all 30 underpass cases. In eight matched pairs of full 6v6 games at 45 Hz, only three evasions started in 197 throws on the new side. Five pairs ended identically. The other three diverged, too few to infer balance. Passed 27 Node checks and 23 Chromium suites. [Before](docs/frag-escape/before.jpg) · [After](docs/frag-escape/after.jpg) · [Blast](docs/frag-escape/blast.jpg) · [Scripted comparison](docs/frag-escape/compare.webm)
+
+## 149 · Hear a window break
+
+On `codex/window-turn`, idle window guards and rallied teammates can look at a breaking pane within 13 m along a clear path. After their normal reaction delay they glance for up to 1.1 seconds. They keep their post and need sight to engage. The optional Glass caption uses the same proximity and cover checks even with the sound muted.
+
+In 20 staged upstairs Mill encounters, a posted guard initially facing away spotted an exposed player within 1.8 seconds in 0 before and 20 after. Suppressed shots into the wall stayed at 0. Review found that a separate shot could make a posted guard turn without any glass. Limited the change to the pane response and retested unseen gunfire, floors, short orders and a player leaving cover. Passed 27 Node checks and all 103 browser suites. [Before](docs/window-turn/before.jpg) · [After](docs/window-turn/after.jpg) · [Glass](docs/window-turn/glass.jpg) · [Scripted comparison](docs/window-turn/compare.webm)
