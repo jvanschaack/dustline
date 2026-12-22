@@ -344,10 +344,16 @@ Independent rendering checks found distant targets showing through the edges of 
 
 ## 44 · Flanking and patrols
 
-On `codex/ghost-patrol`, Deathmatch bots search the creek approaches and back roads without sampling unseen enemies. Strikes require a recent sighting, sound, direct enemy hit or UAV report. An independent review caught friendly fire overwriting a valid report and blasts revealing remote operators. Damage still counts. [Silent flank comparison](docs/patrol/flank.jpg) · [Half-speed recording](docs/patrol/flank.webm), previous behavior on the left, scripted with HUD hidden.
+In [#51](https://github.com/jvanschaack/dustline/pull/51), Deathmatch bots search the creek approaches and back roads without sampling unseen enemies. Strikes require a recent sighting, sound, direct enemy hit or UAV report. An independent review caught friendly fire overwriting a valid report and blasts revealing remote operators. Damage still counts. [Silent flank comparison](docs/patrol/flank.jpg) · [Half-speed recording](docs/patrol/flank.webm), previous behavior on the left, scripted with HUD hidden.
 
 In the two-second rear-flank setup, detection fell from 40/40 to 0/40. UAVs still found 40/40 ordinary players. All 1,470 sampled patrol legs had routes. Across eight seeded 100 s Regular Deathmatch runs at 60 Hz, 6v6 total kills averaged 43.625 before and 43.5 after. Mean first contact held at 5.375 s. A hidden idle player in 1v1 saw fewer deaths, 4.5 to 1.25. The active bridge route still had first sight at 6.75 s. Automated scenarios cannot establish player satisfaction. All 25 Node tests and 33 Chromium suites passed.
 
 ### Design review after cycle 44
 
 Cover, wind and squad behavior now support a deliberate flank. Keep rewards tied to the match and avoid adding more buttons to combat. The largest remaining interruptions are twenty seconds between Cyber rounds and unclear magazine changes. Make setup productive, fix overlapping EMP guard posts and try local bests that recognize the mode's objective. Keep human balance questions open. Active branches are `compact-menu`, `field-review`, `guard-posts`, `weapon-feel` and `match-records` under `codex/`.
+
+## 45 · Compact menus
+
+On `codex/compact-menu`, Play, Create-a-Class, Settings and the guide fit short desktop windows. The focused action scrolls into view after resizing. At 640×360, Deploy went from 6.6 px behind the footer to 21.2 px clear of it. At 854×360, the armory button went from 93 px below the limit to 18 px inside. At 480×320 the armory and guide can still scroll.
+
+The initial Chromium sweep covered 286 viewport pairs. After integration, verified eight keyboard layouts, resize with a custom class, the storm menu, all 25 Node tests and eight browser suites. [Before](docs/compact/before.jpg) · [Play](docs/compact/play.jpg) · [Armory](docs/compact/class.jpg) · [Settings](docs/compact/settings.jpg) · [Field guide](docs/compact/guide.jpg).
