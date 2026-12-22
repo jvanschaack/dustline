@@ -5055,6 +5055,7 @@ function holdPost(a){
 }
 function releaseOrder(a){
  a.path=[];a.nextPath=0;
+ rally.watch?.clear();
  rally.goals.delete(a)
 }
 function endRally(){
@@ -5392,7 +5393,8 @@ function nearbyCover(a,b){
  }
  return best
 }
-function outsideView(a,p,l=dist(a.p,p)){return l>6&&Math.abs(wrap(angle(a.p,p)-a.yaw))>1.22}
+const viewHalfAngle=1.22;
+function outsideView(a,p,l=dist(a.p,p)){return l>6&&Math.abs(wrap(angle(a.p,p)-a.yaw))>viewHalfAngle}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
@@ -5511,6 +5513,35 @@ function passTeammate(a,v){
  }
  return false
 }
+// Choose a sector once on arrival, using the assigned posts and solid scenery.
+// The first guard favors the front. The second looks for an uncovered lane.
+function rallyFacing(a,front){
+ if(a.memory&&now<a.forget)return angle(a.p,a.memory);
+ if(rally.goals.size<2)return front;
+ if(!a.grounded||a.speed>.2)return a.yaw;
+ let watch=rally.watch??=new Map();
+ if(watch.has(a))return watch.get(a);
+ let other=watch.values().next().value,o=eye(a),lanes=[],outward;
+ for(let [mate,p] of rally.goals)if(mate!==a)outward=angle(p,a.p);
+ // From a window, sight slightly down toward the street.
+ let pitch=upperFloor(a.p)?-.09:0,step=pi/12;
+ for(let i=0;i<24;i++){
+ let yaw=i*step,range=trace(o,dir(yaw,pitch),30).t;
+ let covered=other!=null&&Math.abs(wrap(yaw-other))<=viewHalfAngle;
+ let bias=1+.2*Math.cos(yaw-front)+.1*Math.cos(yaw-outward);
+ lanes.push(Math.max(0,range-5)*bias*(covered?.1:1))
+ }
+ let best=front,value=0;
+ for(let i=0;i<24;i++){
+ // Nine 15° samples approximate the guard's 140° field of view.
+ let score=0;
+ for(let j=-4;j<=4;j++)score+=lanes[(i+j+24)%24]*(1-.1*Math.abs(j));
+ if(other==null)score*=1+Math.cos(i*step-front);
+ if(score>value){best=i*step;value=score}
+ }
+ watch.set(a,best);
+ return best
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -5589,6 +5620,7 @@ function bot(a){
  if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
  }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&!forward&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
+ if(holding&&!report&&!guard&&!protecting)facing=rallyFacing(a,facing);
  a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
