@@ -110,9 +110,78 @@ async function run(){
       if(relay.winIn||!relay.warned||relay.scouts.length!==2)throw Error('premature countdown');
       now=relay.until;roundLogic();
       if(finished||score[1]!==89||relay.index!==1)throw Error('missed rotation');
+      start();
+      for(let i=0;i<5;i++){
+        for(let u of units)u.p.set(48,0,48);
+        now=relay.until-13.1;relay.last=now-.01;roundLogic();
+        if(relay.warned)throw Error('early warning');
+        now=relay.until-13;roundLogic();
+        if(relay.warned!==(relay.name==='Windmill'))throw Error('wrong warning for '+relay.name);
+        if(relay.warned){
+          if(relay.spots.length!==19||!relay.spots.every(p=>inZone({p})&&grid[node(p.x,p.z)]))throw Error('reserved post in hay');
+          const rows=labels(()=>fieldMap(1080,608));
+          if(!rows.some(([text])=>String(text).includes('NEXT   SILOS')))throw Error('missing long crossing');
+          let a=V(-32,1.6,16),b=V(-25,1.6,-14),t=trace(a,b.clone().sub(a).normalize(),a.distanceTo(b));
+          if(!t.obj||t.obj.m!=='hay')throw Error('lost sight break '+t.obj?.m);
+        }
+        now=relay.until-10;roundLogic();
+        if(!relay.warned)throw Error('standard warning');
+        moveRelay()
+      }
       start();now=ends-9;roundLogic();
       if(!relay.final||relay.warned||relay.scouts.length)throw Error('rotation at match timeout');
       if(!labels(()=>fieldMap(1080,608)).some(([s])=>s==='FINAL ZONE'))throw Error('missing final zone');
+    });
+    await page.evaluate(()=>{
+      Object.assign(opt,{mode:2,allies:4,enemies:4});
+      const soundFn=sound;
+      let alerts=0;
+      sound=(f,...args)=>{if(f===1070)alerts++;soundFn(f,...args)};
+      const advance=left=>{now=relay.until-left;roundLogic()};
+      function setup(){
+        start();paused=false;alerts=0;
+        for(let a of units){
+          a.p.set(12+a.id,0,20);
+          if(!a.team)a.target=units[5]
+        }
+        advance(10);
+        if(relay.scouts.length!==1||!relay.scouts[0].team)throw Error('busy squad sent early scout');
+      }
+      setup();
+      let first=relay.scouts[0],late=units[2];
+      units[1].target=late.target=null;
+      rally={p:units[1].p.clone(),goals:new Map([[units[1],units[1].p.clone()]]),end:now+14};
+      advance(7.6);
+      if(relay.scouts.length!==1)throw Error('premature retry');
+      advance(7.5);advance(6);
+      if(alerts!==1||relay.scouts.length!==2||relay.scouts[0]!==first||relay.scouts[1]!==late||
+          orders(late)!==relay.next||orders(units[1])!==rally.goals.get(units[1]))throw Error('scout duplicated or rally disrupted');
+      const mark=scoutMark,print=ctx.fillText;
+      let arrows=[],names=[];
+      scoutMark=(...args)=>arrows.push(args);
+      ctx.fillText=(text,x,y)=>{if(String(text).startsWith('Scout'))names.push([text,y])};
+      me.contact={p:V(),until:now+3};
+      function verify(show){
+        arrows=[];names=[];fieldMap(640,360);
+        if(show){
+          if(arrows.length!==2||arrows[0][3]!==angle(late.p,relay.next)||
+              names[0]?.[0]!=='Scout   /   '+late.name||names[0][1]>=300)throw Error('missing scout bearing or label');
+        }else if(arrows.length||names.length)throw Error('revealed inactive or hidden scout');
+      }
+      verify(true);opt.hc=true;verify(false);opt.hc=false;
+      late.dead=now;verify(false);late.dead=0;
+      rally.goals.set(late,me.p);verify(false);rally.goals.delete(late);
+      relay.warned=false;verify(false);relay.warned=true;
+      scoutMark=mark;ctx.fillText=print;
+      advance(0);
+      if(relay.scouts.length||relay.rechecked||relay.alerted)throw Error('scout state carried to next site');
+      setup();advance(7.5);units[1].target=null;advance(4);
+      if(relay.scouts.length!==1)throw Error('third dispatch');
+      setup();units[1].target=null;units[2].dead=units[3].dead=now;advance(7.5);
+      if(relay.scouts.length!==1)throw Error('split small squad');
+      setup();units[1].target=null;relay.held[1]=84;advance(7.5);
+      if(relay.scouts.length!==1)throw Error('abandoned deciding contest');
+      sound=soundFn;
     });
     // Let one squad at a time advance without combat hiding congestion at the point.
     await page.evaluate(()=>{
