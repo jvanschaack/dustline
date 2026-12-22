@@ -1289,6 +1289,16 @@ Passed 27 Node checks and 24 Chromium suites. Tested releasing F between ticks, 
 
 ## 172 · Learn controls for the current drill
 
-On `codex/drill-controls`, pause and press H to see what works in the current drill. The old screen promised squad commands, movement in a stationary drill and a field map. Following its rally instruction during a timed attempt could instead restart the drill. The new guide explains hold-to-retry, pre-shot plate switching, and when a sidestep can count. It follows the selected aim mode and weapon. Gameplay and scores are unchanged.
+In [#181](https://github.com/jvanschaack/dustline/pull/181), pause and press H to see what works in the current drill. The old screen promised squad commands, movement in a stationary drill and a field map. Following its rally instruction during a timed attempt could instead restart the drill. The new guide explains hold-to-retry, pre-shot plate switching, and when a sidestep can count. It follows the selected aim mode and weapon. Gameplay and scores are unchanged.
 
 Passed 27 Node checks and 23 Chromium suites. An additional 19 Chrome input checks included reloads, wheel swaps, sprint, slide and mantle. Those input checks stubbed pointer capture. The screenshots used Chrome capture. [Old controls](docs/drill-controls/before.jpg) · [Steel](docs/drill-controls/steel.jpg) · [Creek retry](docs/drill-controls/retry.jpg) · [Portrait](docs/drill-controls/portrait.jpg)
+
+## 173 · Meet in the dry wash
+
+On `codex/wash-case`, switch the EMP from Bridge to Dry Wash in the lobby. The case starts beside the striped barrier between the farmhouse and the flour mill. The case sits at terrain height in either location. The choice survives side switches and rematches in the same page. A fresh page keeps the familiar bridge opening. No new profile keys or separate records.
+
+First passes clipped Deploy at 320 × 300 and put the EMP caption over the wrong crossing. A shorter lobby description, two columns of keys on a short briefing and an EMP tag on the setup map kept the location legible. The mark clears when the round starts. Checked 5,672 legal positions for drops around the wash in Chrome, including 192 positions in pickup range. None buried the case or blocked a valid pickup.
+
+Eight full bot matches with the new starting location completed in 75 rounds, with a pickup in 50 rounds and a plant in four. Tested both ends at 3v3, 6v6 and 9v9, with and without Hardcore. The observer took no part. This checks round transitions and reachability. Human balance remains open.
+
+Passed 27 Node checks and 24 Chromium suites. [Lobby](docs/wash-case/lobby.jpg) · [Briefing](docs/wash-case/brief.jpg) · [Short screen](docs/wash-case/small.jpg) · [Portrait map](docs/wash-case/setup.jpg) · [Staged sprint at 80% speed](docs/wash-case/run.webm) · [Facing the mill](docs/wash-case/mill.jpg) · [Facing the farmhouse](docs/wash-case/farm.jpg)
