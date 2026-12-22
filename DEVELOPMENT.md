@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps and gunshots respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Check lobby focus, split squad sightlines at a rally and test how well nearby sound cues translate to text.
+1. Test charge removal while moving, check scoped rendering in crowds and review objective match results.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1031,6 +1031,28 @@ After real bot arrivals in 18 staged situations, the pair could see 2,660 of 3,3
 
 ## 140 · Read the barn loft
 
-On `codex/barn-loft`, plank flooring runs around the stair opening, knee braces sit between the windows and a red and cream patchwork star marks the creek end. The posts, gambrel rafters and boards are procedural. The upper windows and both hay doors stay clear.
+In [#148](https://github.com/jvanschaack/dustline/pull/148), plank flooring runs around the stair opening, knee braces sit between the windows and a red and cream patchwork star marks the creek end. The posts, gambrel rafters and boards are procedural. The upper windows and both hay doors stay clear.
 
 Twelve daylight and dusk views averaged 478 more triangles with unchanged draw, geometry and texture counts. Collision, navigation and random state matched. Isolating the scenery change, all 92 scripted samples matched for health, positions and arrivals. Passed 27 Node checks and 16 Chromium suites after integrating guard behavior. [Before](docs/loft/before.jpg) · [After](docs/loft/after.jpg) · [Dusk](docs/loft/dusk.jpg) · [Paired guards](docs/loft/arrive.jpg) · [Climb from #143 to this build](docs/loft/compare.webm)
+
+## 141 · Follow nearby action with the sound off
+
+In [#149](https://github.com/jvanschaack/dustline/pull/149), Settings offers Combat captions. Up to two labels mark nearby steps, reloads and gunfire, with a chevron for sounds panned to either side. The label records the stereo side when the sound occurs. It never tracks a soldier or names their team. Cover, suppressors and quieter steps reduce the signal. With audio enabled, crowded sounds rejected from the mix are skipped. Muted play still works. Captions avoid the Relay timer and move above health when markers need space. Other urgent prompts can take precedence. The option defaults off and uses profile v5 when enabled. Earlier profiles still import.
+
+In a 30-second scripted 12-player Relay run, 60 samples of positions, kills, health and scores matched with the option on and off, as did the final random state. Passed 27 Node checks and 97 Chromium suites, including voice limits, muted play, direction, old saves, doorway attenuation and short displays down to 320×300. [Before](docs/captions/before.jpg) · [Captions](docs/captions/after.jpg) · [Rotation](docs/captions/compact.jpg) · [Settings](docs/captions/options.jpg)
+
+## 142 · Leave a crate for the winning radio
+
+In [#150](https://github.com/jvanschaack/dustline/pull/150), a Salvage runner can give up a crate hold for an assigned radio that could settle the match sooner, or to score before the radio expires, sides switch or time runs out. The estimate uses straight-line distance and can miss detours. Combat, deliberate rallies and manual F captures retain priority. With no primary ammo, guidance now distinguishes scoring radios, supplies, inbound flights, available drop keys and melee. A blue save does not replenish a gun.
+
+Staged 24–24 finishes varied approach, final shot versus spare ammo, distance and time left. With a landed crate the bot went from 0/16 wins to 16/16, reaching the radio in 1.05–1.43 seconds. Without a crate both versions won 16/16. These are scripted cases with one seed. Passed 27 Node checks and 16 Chromium suites. [Before](docs/radio-first/before.jpg) · [After](docs/radio-first/after.jpg) · [Empty weapon](docs/radio-first/ready.jpg)
+
+### Design review
+
+A keyboard start, split sightlines and a runner who can finish a close game make a squad easier to direct. The loft now has a clear landmark. Optional captions help players follow a fight with the sound down, but every added label competes with the shot. Keep the next equipment interaction on E and test it muted and prone before changing the loadouts. Check scoped rendering in crowded lanes and the usefulness of the end screen after an objective win. Human matches still need to settle pacing and balance.
+
+## 143 · Skip hidden scenery and soldiers while scoped
+
+On `codex/scope-cull`, the scope's padded screen rectangle also bounds which scenery and soldiers go to the GPU. Aim and projection stay unchanged. Shadow refreshes, sights without a mask, menu views and replays retain the full view.
+
+In Chrome at 960×540 on a Radeon RX 7900 XTX, three frozen 10v10 firefights submitted 79,525 → 64,983 triangles in rain, 70,392 → 55,548 facing the barn and 84,965 → 73,437 from farther down the road. Saved 1–6 draws. World RGB matched pixel for pixel. Median times with a one-pixel readback varied by up to 0.2 ms either way across repeated runs of nine alternating pairs per scene. There is no clear FPS change. Passed 27 Node checks and 19 Chromium suites including portrait, high DPI, shadow refresh, injury and zoom transitions. [Staged flank view](docs/scope-cull/flank.jpg)

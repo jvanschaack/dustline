@@ -23,6 +23,10 @@ async function run(){
         box=undefined;loop(last);
         check(box!==undefined&&!!box===clipped,'unexpected scissor '+[box,clipped,phase,paused,ads]);
         check(!gl.isEnabled(gl.SCISSOR_TEST)&&!gl.getError(),'scissor left enabled');
+        if(!clipped){
+          const full=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+          check(full.planes.every((p,i)=>p.equals(sceneView.planes[i])),'cropped culling persisted after scope');
+        }
         return box?box[2]*box[3]/(world.width*world.height):1;
       };
       // Compare the composited frame against a second, unscissored world draw.
@@ -33,12 +37,14 @@ async function run(){
           g.drawImage(world,0,0,hud.width,hud.height);g.drawImage(hud,0,0);
           return g.getImageData(0,0,hud.width,hud.height).data;
         }
-        const area=frameArea(true),a=pixels();
-        renderer.clear();renderer.render(scene,camera);
+        const area=frameArea(true),a=pixels(),cropped=renderer.info.render.triangles;
+        // Rebuild both scenery and soldiers with the entire camera frustum.
+        // Removing only the scissor would leave missing instances undetected.
+        prepareInstances();renderer.clear();renderer.render(scene,camera);
         check(!box,'reference draw was clipped');
         const b=pixels();
         for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>1)throw Error('visible crop at '+i);
-        return area;
+        return {area,cropped,full:renderer.info.render.triangles};
       };
       Object.assign(opt,{slot:3,allies:1,enemies:1,reduceMotion:1});
       start();paused=false;now=6;$('menu').hidden=true;
@@ -46,18 +52,20 @@ async function run(){
       units[2].p.set(0,0,-10);units[2].yaw=pi;
     });
     const areas=[];
-    for(const [width,height,scale] of [[960,540,100],[641,361,50],[1281,721,150],[390,844,75],[801,603,125]]){
+    for(const [width,height,scale,fov,yaw] of [[960,540,100,82,0],[641,361,50,60,.43],[1281,721,150,110,-.25],[390,844,75,70,1.2],[801,603,125,92,-1.6]]){
       await page.setViewportSize({width,height});
-      const area=await page.evaluate(scale=>{
+      const {area}=await page.evaluate(([scale,fov,yaw])=>{
+        opt.fov=fov;me.yaw=yaw;
         opt.scale=scale;resize();
         if(world.width!==Math.round(innerWidth*scale/100)||world.height!==Math.round(innerHeight*scale/100))
           throw Error('incorrect render size');
         return compareScope();
-      },scale);
+      },[scale,fov,yaw]);
       assert.ok(area< (width/height>1.7?.46:.90));
       areas.push(Math.round(100*area));
     }
     await page.evaluate(()=>{
+      me.yaw=0;
       const enemy=units[2];
       me.hp=18;me.lastHit=now;me.blind=now+.45;compareScope();
       me.blind=0;me.awards=[2];activate(me,2);
@@ -79,8 +87,30 @@ async function run(){
       phase='live';frameArea(true);
       result(0,'Defused');frameArea(false);
     });
+    await page.setViewportSize({width:960,height:540});
+    const costs=await page.evaluate(()=>{
+      Object.assign(opt,{mode:0,slot:3,hc:false,fov:82,allies:9,enemies:10,scale:100,weather:4});
+      resize();lighting();start();paused=false;phase='live';ads=1;
+      me.p.set(0,0,28);me.yaw=0;me.pitch=-.02;
+      // At ~20 m the inner columns straddle the round mask. The outer
+      // columns sit inside the full camera and behind the black border.
+      for(const a of units.slice(1)){
+        const j=a.id-1,row=Math.floor(j/5),x=(j%5-2)*3.5+.4*row,z=17-row*3.3;
+        a.p.set(x,ground(x,z),z);
+      }
+      frameArea(false);frameArea(true);
+      const samples=[];
+      for(const yaw of [0,.31,-.23]){
+        me.yaw=yaw;
+        const {full,cropped}=compareScope();
+        if(!(cropped<full))throw Error('scope geometry '+[yaw,cropped,full]);
+        samples.push([full,cropped]);
+      }
+      ads=0;frameArea(false);
+      return samples;
+    });
     assert.deepEqual(errors,[]);
-    console.log('Scope composite, scaling, injury, map, pause, ADS, replay and round transitions passed',areas);
+    console.log('Scope composite, scaling, injury, map, pause, ADS, replay and round transitions passed',areas,costs);
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
