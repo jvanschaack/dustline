@@ -4800,7 +4800,18 @@ function collectAmmo(){
  }
  }
 }
-let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
+let grenades=[],aircraft=[],packages=[],bombs=[];
+function downedSmokeReady(){
+ return emp&&phase==='live'&&!paused&&!tab&&me.dead&&me.down&&
+ me.grounded&&!me.out&&me.kit.t===1&&me.tactical>0&&standing(me.team)&&
+ now<me.dead+C.bleed&&now+grenadeFuses[3]<(emp.planted?emp.end:ends)
+}
+function dropSmoke(){
+ // Spend the casualty's own tactical. The spectator camera never aims it.
+ launch(me,3,V());
+ let g=grenades.at(-1);
+ g.p.copy(me.p);g.p.y+=grenadeSize;g.stuck=true
+}
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
@@ -5135,6 +5146,11 @@ function mountCharge(g){
  g.o.quaternion.setFromUnitVectors(V(0,0,1),normal);
  g.o.visible=b!==me
 }
+function rebound(v,n,speed=v.dot(n)){
+ // Reflect only the normal component. Keep sliding along an angled wall.
+ v.multiplyScalar(.57).addScaledVector(n,-speed*(n.y>.7?.96:1));
+ return n.y>.7&&v.length()<1.3
+}
 function moveGrenade(g){
  if(g.host){mountCharge(g);g.last=now;return}
  if(throwing?.frag===g){g.p.copy(eye(me));g.last=now;return}
@@ -5166,25 +5182,42 @@ function moveGrenade(g){
  if(!g.i)g.rattle=now
  }
  g.bounced=true;
- // Reflect only the normal component. Keep sliding along an angled wall.
- g.v.multiplyScalar(.57).addScaledVector(hit.n,-speed*(hit.n.y>.7?.96:1));
- if(g.i===1||hit.n.y>.7&&g.v.length()<1.3){g.stuck=true;g.v.set(0,0,0)}
+ if(rebound(g.v,hit.n,speed)||g.i===1){g.stuck=true;g.v.set(0,0,0)}
  left=hit.left
  }
  // The first few centimetres are inside the first-person camera.
  g.o.visible=g.a!==me||g.p.distanceToSquared(eye(me))>(g.bounced?.2:.65)**2
 }
+// The gold flight and a short cyan rebound each cost one draw at most.
+const arc=[new T.InstancedMesh(ball,M.lamp,36),
+ new T.InstancedMesh(new T.OctahedronGeometry(.5),new T.MeshBasicMaterial({color:0x62edff}),6)];
+weatherMaterial(arc[1].material);
+for(let dots of arc){
+ dots.frustumCulled=false;dots.visible=false;dots.count=0;
+ dots.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dots)
+}
 function previewThrow(){
  let origin=eye(me),p=origin.clone(),v=throwVelocity(me),left=Math.min(throwing.end-now,grenadeFuses[throwing.i]);
- for(let i=1;i<=36&&left>1e-6;i++){
- let hit;
+ for(let leg=0;leg<arc.length;leg++){
+ // Tighten the spacing on a nearby wall so the return stays in view.
+ let dots=arc[leg],hit,step=leg?clamp(p.distanceTo(origin)*.006,.008,.035):.035;
+ dots.count=0;
+ for(let i=0;i<dots.instanceMatrix.count&&left>1e-6;i++){
  for(let j=0;j<2&&left>1e-6;j++){
- let h=Math.min(.035,left);left-=h;
+ let h=Math.min(step,left);left-=h;
  hit=grenadeStep(p,v,h,false);if(hit)break
  }
- let dot=arc[i]??=mesh(scene,'lamp',0,0,0,.06,.06,.06,ball);
- dot.position.copy(p);dot.visible=p.distanceToSquared(origin)>.04;
+ let range=p.distanceTo(origin);
+ if(range>(leg?.65:.2)){
+ let size=leg?Math.min(.135,range*.022):.06;
+ dots.setMatrixAt(dots.count++,dummy.matrix.makeScale(size,size,size).setPosition(p));
+ }
  if(hit)break
+ }
+ dots.visible=dots.count>0;
+ if(dots.visible)dots.instanceMatrix.needsUpdate=true;
+ // Only the time up to contact has elapsed. Preserve the rest of a cooked fuse.
+ if(!leg)left=hit&&throwing.i!==1&&!rebound(v,hit.n)?left+hit.left:0
  }
 }
 // Both squads can turn away before the flash pops. Facing the burst
@@ -7535,8 +7568,11 @@ function showControls(deploying){
  'Fire from a fixed position. Hit the gold plate for 100 points or its center for 150.')+'</p>';
  list=drillControls()
  }else{
- list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F',opt.mode===1?'EMP / revive / capture supplies':'Capture supplies'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Return frag / rip off charge · aim to help ally']);
+ if(opt.mode===1)list.push(['Q','Drop smoke while downed']);
+ else if(opt.mode!==3)list.push(['Y','Swap primary']);
+ list.push(['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  }
  $('overlay').setAttribute('aria-label',drill?title+' controls':'Controls');
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; '+title+'</div><h2>Controls</h2>'+intro+'<div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
@@ -7790,6 +7826,10 @@ onkeydown=e=>{
  if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
  if(targetingActive()&&k!=='Escape'){
  if(k==='KeyR')strikeVertical=!strikeVertical;
+ return
+ }
+ if(k==='KeyQ'&&me.dead){
+ if(!keys.KeyQ&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!killcamActive()&&downedSmokeReady())dropSmoke();
  return
  }
  if(k==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){reportContact();return}
@@ -8963,6 +9003,16 @@ function hudDraw(){
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  let stacked=choose&&w<600,strip=stacked?139:91,heading=h-(stacked?57:65),detail=h-(stacked?25:32);
+ let smokeLine='',smokeColor=gold;
+ if(a.down&&phase==='live'&&!tab){
+ let pending=!playingBack&&grenades.find(g=>g.i===3&&g.a===a&&g.life===a.deaths);
+ if(pending){
+ smokeLine='SMOKE AT YOUR BODY IN  '+Math.max(.1,pending.end-now).toFixed(1)+'s';smokeColor=blue
+ }else if(downedSmokeReady()){
+ smokeLine=playingBack?'AFTER REPLAY   ·   [Q]  DROP SMOKE AT YOUR BODY':'[Q]  DROP SMOKE AT YOUR BODY   ·   '+grenadeFuses[3]+'s FUSE'
+ }
+ if(smokeLine){heading=h-74;detail=h-46}
+ }
  if(helper)rescueHud(x,h-128,helper);
  else if(!playingBack&&a.down){
  let runner=incomingRescue();
@@ -8991,6 +9041,7 @@ function hudDraw(){
  if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,heading,15,white,'right','Arial Narrow',sideSpace);
  label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }
+ if(smokeLine)label(smokeLine,x,h-15,14,smokeColor,'center','Arial Narrow',w-36);
  if(choose)nextClass(w,h)
  }
  if(drill)drillHud(x,y);
