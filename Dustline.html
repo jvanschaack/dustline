@@ -5657,8 +5657,9 @@ function pauseSession(){
 }
 onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
+function mouseGain(){return .002*opt.sens*mix(1,scoped(me)?.22:.67,ads)}
 function turn(dx,dy){
- let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
+ let k=mouseGain();
  me.yaw+=dx*k;me.pitch=clamp(me.pitch-dy*k,-1.51,1.51);aim=clamp(aim-dx*.0001,-.032,.032)
 }
 // Some pointer-lock transitions report a screen-sized delta. Reject an
@@ -5697,17 +5698,23 @@ function freeLook(){
 function pitchTravel(y,origin,k){
  let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
  let room=(1.51+Math.sign(d)*origin.pitch)/k;
- if(span<=room||room*k<.3)return d;
+ // After pushing against a hard stop, a full pullback can level the view without flipping it.
+ if(origin.overrun)room=Math.min(room,1.51/k);
+ // Preserve a reversible stroke after a map or window transition. Less than one
+ // pixel of headroom counts as the stop, including the last addressable row.
+ if(span<=room||room<1)return d;
  let direct=Math.min(.5/k,room*.5);
  if(Math.abs(d)<=direct)return d;
  return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
 }
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now();
- if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
- const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
- cursorPoint={x,y,origin};
+ const old=cursorPoint,t=performance.now(),gain=mouseGain();
+ if(keys.KeyX||!old){cursorPoint={x,y,gain,pitch:me.pitch,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ // Zoom and keyboard aim can change the relationship between cursor height and pitch.
+ // Start the next stroke at the current angle without moving the camera.
+ let origin=old.gain===gain&&old.pitch===me.pitch?old.origin:{y:old.y,pitch:me.pitch};
+ const k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -5716,8 +5723,9 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
- // Re-entering the window while already near a stop must not create a dead zone.
- if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
+ cursorPoint={x,y,gain,pitch:me.pitch,origin};
+ // An outward stroke that starts at the stop must not eat the first inward pixel.
+ if(Math.abs(me.pitch)===1.51&&Math.abs(me.pitch-origin.pitch)<k&&me.pitch*dy<0)cursorPoint.origin={y,pitch:me.pitch,overrun:true};
  // Re-entering at the side, levelling the view or closing a map can
  // leave the pointer in the band. Only a push outward starts a spin.
  edgeX=!backX&&(dx*nextX>0||edgeX*nextX>0)?nextX:0
