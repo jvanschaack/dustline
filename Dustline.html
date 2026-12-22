@@ -118,8 +118,35 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 #board .boardActions button{margin:0}
 .matchActions{display:grid;grid-template-columns:.8fr 1fr 1.14fr}
 .matchActions button{width:auto;padding-inline:7%}
-.matchActions button:last-child{background:#354a59;color:white}
-.matchActions button:last-child:is(:focus-visible,:hover){outline:2px solid white;outline-offset:-4px}
+.matchActions button:nth-child(n+3){background:#354a59;color:white}
+.matchActions button:nth-child(n+3):is(:focus-visible,:hover){outline:2px solid white;outline-offset:-4px}
+.matchActions:has(.zoneToggle){grid-template-columns:.8fr 1fr 1.25fr 1.2fr;order:1}
+.matchActions .zoneToggle[aria-expanded]{background:#263640;color:var(--gold)}
+.zoneReview{overflow:auto}
+.zoneReview .practiceTip{margin-bottom:8px}
+.zoneReview:focus-visible{outline:2px solid white;outline-offset:1px}
+.zoneReview thead{position:sticky;top:0;background:#263640}
+.zoneReview th,.zoneReview td{padding:8px 12px}
+.zoneReview thead th{font:bold 12px 'Arial Narrow',Arial;text-transform:uppercase;letter-spacing:1px;color:#c7d2db}
+.zoneReview tbody th{font:bold 14px Arial;color:white}
+.zoneReview th span{color:#9aaab3;margin-right:10px;font-family:Consolas,monospace}
+.zoneReview tr>:nth-child(2){color:#68caff}
+.zoneReview tr>:nth-child(3){color:#ff786a}
+.zoneReview tr>:nth-child(4){color:var(--gold)}
+.zoneReview td:nth-child(5){font:bold 13px Arial}
+@media(max-width:900px),(max-height:610px){
+ .zoneReview .practiceTip{margin-bottom:4px;font-size:12px;padding:4px 7px}
+ .zoneReview th,.zoneReview td{padding:5px;font-size:12px}
+ .zoneReview thead th{font-size:10px;letter-spacing:.4px}
+ .zoneReview tbody th,.zoneReview td:nth-child(5){font-size:12px}
+}
+@media(max-width:540px){
+ .zoneReview .practiceTip{display:none}
+ .zoneReview th,.zoneReview td{padding:5px 2px;font-size:11px}
+ .zoneReview thead th{font-size:10px;letter-spacing:0}
+ .zoneReview tbody th,.zoneReview td:nth-child(5){font-size:11px}
+ .zoneReview th span{margin-right:4px}
+}
 @media(max-width:780px){
  .matchActions{gap:6px}
  #board .matchActions button{font-size:clamp(10px,2.25vw,14px);letter-spacing:.4px;padding:0 4px;justify-content:center}
@@ -5401,6 +5428,13 @@ function relayLogic(){
  let mask=0;
  for(let a of units)if(inZone(a))mask|=1<<a.team;
  let owner=mask===1?0:mask===2?1:mask===3?2:-1;
+ // Log only played intervals. The last one can end mid-tick at the score limit.
+ let zone=r.log.at(-1);
+ if(zone?.until!==r.until){
+ zone={name:r.name,until:r.until,duration:0,held:[0,0],you:0};
+ r.log.push(zone)
+ }
+ if(owner===2)zone.contest??=zone.duration;
  // Only count a rotation once, including when one tick crosses the boundary.
  if(me.review){
  let stats=me.review;
@@ -5412,16 +5446,21 @@ function relayLogic(){
  }
  if(r.owner!==owner&&owner!==-1)sound(owner===0?810:owner===1?285:515,.17,.18);
  r.owner=owner;
+ let elapsed=until-r.last;
  if(owner===0||owner===1){
- let elapsed=Math.min(until-r.last,relayLimit-r.held[owner]);
+ elapsed=Math.min(elapsed,relayLimit-r.held[owner]);
+ zone.first??=owner;
+ zone.held[owner]+=elapsed;
  r.held[owner]+=elapsed;
  score[owner]=Math.floor(r.held[owner]+1e-7);
  for(let a of units)if(a.team===owner&&inZone(a)){
  let before=Math.floor(a.held+1e-7);
+ if(a===me)zone.you+=elapsed;
  a.held+=elapsed;
  a.score+=15*(Math.floor(a.held+1e-7)-before)
  }
  }
+ zone.duration+=elapsed;
  r.last=until;
  if(Math.max(...score)>=relayLimit||until>=ends){finish();return}
  if(until>=r.until)moveRelay()
@@ -5469,7 +5508,7 @@ function newRound(){
  phase='live';soldier(me);spawn(me);setupDrill();return
  }
  if(opt.mode===2){
- relay={index:-1,p:V(),until:now,last:now,held:[0,0]};
+ relay={index:-1,p:V(),until:now,last:now,held:[0,0],log:[]};
  moveRelay()
  }
  if(opt.mode===1){
@@ -7319,6 +7358,26 @@ function matchTip(){
  if(contested>=1)return tip(timeStr(Math.floor(contested+1e-7))+' contested','Stay in the ring to block enemy points. Clear it to score.');
  return tip(reached+' / '+zones+' zones reached','Watch for the next zone marker. Leave Windmill early for Silos.')
 }
+function zoneReport(){
+ const held=t=>t>0&&t<.05?'&lt;0.1s':(t+1e-7).toFixed(1)+'s';
+ const rows=relay.log.map((z,i)=>{
+ let first=z.first==null?'—':z.first?'Red':'Blue';
+ let contest=z.contest==null?'—':timeStr(Math.floor(z.contest+1e-7));
+ let duration=z.duration<relayCycle-1e-7?' · '+held(z.duration):'';
+ return '<tr><th scope="row"><span>'+String(i+1).padStart(2,'0')+'</span>'+z.name+duration+'</th>'+
+ '<td>'+held(z.held[0])+'</td><td>'+held(z.held[1])+'</td><td>'+held(z.you)+'</td><td>'+first+'</td><td>'+contest+'</td></tr>'
+ }).join('');
+ return '<div class="zoneReview" id="zoneReview" tabindex="0" role="region" aria-label="Zone report" hidden>'+
+ '<div class="practiceTip"><strong>Zone report</strong>First contest shows how long it took both teams to share the ring.</div>'+
+ '<table aria-label="Time held by rotation"><thead><tr><th>Zone</th><th>Blue</th><th>Red</th><th>You</th><th>Scored first</th><th>First contest</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+}
+function toggleZones(button){
+ const report=$('zoneReview'),show=report.hidden;
+ $('board').querySelector('.rosters').hidden=show;
+ report.hidden=!show;
+ button.setAttribute('aria-expanded',show);
+ button.textContent=show?'Roster':'Zone report'
+}
 function scoreboard(end=false){
  const board=$('board');
  if(!end&&!board.hidden&&now<boardRefresh)return;
@@ -7344,8 +7403,11 @@ function scoreboard(end=false){
  }
  let scroll=board.hidden||end?0:board.querySelector('.rosters')?.scrollTop||0;
  let other=openingSide===1?'north':'south';
+ let zones=end&&relay?.log.length;
  board.innerHTML=s+'</div>'+(end?'<div class="boardActions matchActions">'+primary('Lobby','quit()')+primary('Rematch','rematch()')+
- '<button class="primary" title="Rematch with Blue starting in the '+other+'" onclick="rematch(true)">Start '+other+icon('go')+'</button></div>':'');
+ '<button class="primary" title="Rematch with Blue starting in the '+other+'" onclick="rematch(true)">Start '+other+icon('go')+'</button>'+
+ (zones?'<button class="primary zoneToggle" aria-controls="zoneReview" aria-expanded="false" onclick="toggleZones(this)">Zone report</button>':'')+'</div>':'')+
+ (zones?zoneReport():'');
  board.hidden=false;
  if(scroll)board.querySelector('.rosters').scrollTop=scroll;
  if(end)board.querySelector('button').focus({preventScroll:true})
