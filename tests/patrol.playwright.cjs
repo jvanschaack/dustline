@@ -152,6 +152,37 @@ async function run(){
       unseen.ammo[0]=0;reload(unseen);smoke.push({p:V(-10,1.5,24),r:4.8});
       window.reseed(1);perceive(unseen);
       check(!unseen.target&&!unseen.hide,'selected cover against an unseen shooter');
+
+      // Two empty Ramparts used to claim cover only 53 cm apart. The second
+      // could also move into the lane after the first had already committed.
+      opt.enemies=2;
+      function emptyRampart(a){
+        a.weapon=a.kit.w=2;a.kit.q=1;a.ammo[2]=0;a.reserve[2]=100;
+        a.yaw=angle(a.p,me.p);a.target=me;a.react=now-.1;a.grenTime=999;
+        reload(a);window.reseed(1);perceive(a);
+      }
+      for(const late of [false,true]){
+        const a=encounter(22,12,22,36),mate=units[2];
+        if(!late)mate.p.set(23.25,0,12);
+        emptyRampart(a);
+        if(late)mate.p.set(23.25,0,12);
+        emptyRampart(mate);
+        check(a.cover&&mate.cover&&dist(a.cover,mate.cover)>.61,'overlapping destinations');
+        for(let i=0;i<240;i++){
+          tick();
+          for(const u of [a,mate]){
+            check(u.grounded,'jumped into teammate during reload');
+            if(i>=60)check(u.reload>now&&u.stance===1&&!visible(eye(u),eye(me)),'stalled in view');
+          }
+        }
+      }
+      const blocked=encounter(22,12,22,36);
+      emptyRampart(blocked);
+      check(blocked.cover.x>23,'expected right lane');
+      units[2].p.set(23.25,0,12);
+      // Keep this teammate stationary and let the reloader perceive and move normally.
+      for(let i=0;i<90;i++){now+=dt;bot(blocked);check(blocked.grounded,'jumped at blocked lane')}
+      check(blocked.p.x<21&&blocked.stance===1&&!visible(eye(blocked),eye(me)),'failed to change lanes');
     });
     assert.deepEqual(errors,[]);
     console.log('Hidden patrols, flanking lanes, last reports, smoke, Ghost, UAV and cover checks passed');
