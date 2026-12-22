@@ -37,6 +37,9 @@ async function run(){
     const press=k=>page.keyboard.press(k);
     const text=()=>page.evaluate(()=>breakText());
     assert.match(await text(),/STARTS IN 15.*VANGUARD/);
+    await page.evaluate(()=>{me.pitch=.7});
+    await press('Home');
+    assert.equal(await page.evaluate(()=>me.pitch),0);
     await press('BracketLeft');
     assert.match(await text(),/CUSTOM 05/);
     await press('BracketRight');
@@ -58,11 +61,23 @@ async function run(){
     ]),[5,3,8,24,2,true,'warm']);
     await page.evaluate(()=>advancePhase());
     await press('BracketRight');
-    await page.evaluate(()=>{damage(units[1],me,200,'Test');tick()});
+    await page.mouse.move(780,200);
+    await page.mouse.move(959,200);
+    await page.evaluate(()=>{
+      if(!edgeX)throw Error('Expected a free cursor at the turning edge');
+      damage(units[1],me,200,'Test');tick();
+    });
+    const yaw=await page.evaluate(()=>me.yaw);
+    await page.mouse.move(0,200);
+    await page.mouse.move(1,200);
+    await page.evaluate(()=>{for(let i=0;i<60;i++)tick()});
+    assert.equal(await page.evaluate(()=>me.yaw),yaw);
     assert.equal(await page.evaluate(()=>opt.slot),5);
     assert.match(await text(),/ROUND WON.*1\|KILLS.*100\|YOUR SCORE.*ROUND 2 SETUP/);
     const wait=await page.evaluate(()=>{
-      const from=now;advancePhase();advancePhase();
+      const from=ends-C.result;advancePhase();
+      const heading=me.yaw;advancePhase();
+      if(me.yaw!==heading)throw Error('Free cursor turned the next spawn');
       return now-from
     });
     assert.ok(wait>=10-1e-6&&wait<10.04);

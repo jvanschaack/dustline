@@ -2229,7 +2229,7 @@ const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
  restorePanes();
  pouches.length=0;
- tap=false;mouse.fill(false);
+ tap=false;mouse.fill(false);resetCursor();
  rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?(round===1?C.warm:C.ready):C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
@@ -3110,7 +3110,7 @@ function freeCursor(x,y){
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{
- if(paused||!me||me.dead||tab||!$('board').hidden)return;
+ if(paused||!me||me.dead||phase==='result'||tab||!$('board').hidden)return;
  if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
  if(captured()){lockedLook(e.movementX,e.movementY,e.timeStamp);return}
  freeCursor(e.clientX,e.clientY)
@@ -3188,8 +3188,9 @@ onkeydown=e=>{
  if(!killcamActive()&&phase==='live'&&!tab)followAlly(k==='ArrowRight'?1:-1);
  return
  }
- if(me.dead||phase!=='live'||targetingActive())return;
- if(k==='Home'){e.preventDefault();me.pitch=0;resetCursor();return}
+ if(me.dead||targetingActive())return;
+ if(k==='Home'&&(phase==='warm'||phase==='live')){e.preventDefault();me.pitch=0;resetCursor();return}
+ if(phase!=='live')return;
  if(drill&&k==='KeyM'){switchPlates();return}
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k))return;
  if(k==='Space')jump();
@@ -3733,7 +3734,7 @@ function tick(){
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
  updateRally();
- if(!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
+ if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
