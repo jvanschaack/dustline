@@ -60,7 +60,34 @@ async function run() {
     });
     assert.deepEqual(errors, []);
     assert.equal(samples, 18);
-    console.log('Idle redraw, grass geometry and 18 light and repeat-frame scenarios passed');
+    const firing=await page.evaluate(()=>{
+      for(const slot of [0,1,2,4]) {
+        opt.slot=slot;
+        start(true);ads=1;mouse[2]=true;tap=true;
+        loop(last+17);
+        const sight=gun.children.find(o=>o.material===(slot===0?M.dot:M.lamp));
+        const center=sight.getWorldPosition(V()).project(handCam);
+        if(Math.hypot(center.x,center.y)>1e-5)throw Error('Sight moved off aim during recoil');
+        if(muzzle.visible!==(slot!==1))throw Error('Unexpected flash or suppressor state');
+        if(pools.fire?.batch.visible||pools.smog?.batch.visible)throw Error('Duplicate flash');
+        const brass=pools.brass.list.find(f=>f.o.visible).o;
+        const p=brass.position.clone().project(camera);
+        if(p.x<.15||brass.scale.x>=brass.scale.y)throw Error('Casing crosses optic or has invalid scale');
+        swap(5);viewModel();
+        if(muzzle.visible)throw Error('Pistol inherited flash');
+        swap(me.kit.w);viewModel();
+        if(muzzle.visible)throw Error('Flash carried across swaps');
+      }
+      const batch=pools.brass.batch;
+      for(let i=0;i<200;i++)fx('brass',eye(me),V(),.58,i%2?.022:.059);
+      flushEffects();
+      const active=batch.count;
+      now+=.6;effects();flushEffects();
+      return [active,batch.count,pools.brass.batch===batch,renderer.getContext().getError()];
+    });
+    assert.deepEqual(firing,[56,0,true,0]);
+    assert.deepEqual(errors,[]);
+    console.log('Idle redraw, grass, 18 lighting scenarios, sight alignment, flash and casing reuse passed');
   } finally {
     await browser.close();
   }
