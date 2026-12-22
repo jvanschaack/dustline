@@ -460,10 +460,16 @@ In [#65](https://github.com/jvanschaack/dustline/pull/65), F selects the nearest
 
 ## 59 · Grenade contact and timing
 
-On `codex/ordnance`, live throws and previews sweep a grenade body along the same arc. The guide stops at contact or fuse expiry, up to 36 dots. Sticky charges sit on the surface and angled bounces retain sideways travel. Hide the departing grenade until it clears the camera. Standard allies and protected opponents resist flashes. Self-flashes and Hardcore friendly flashes remain.
+In [#66](https://github.com/jvanschaack/dustline/pull/66), live throws and previews sweep a grenade body along the same arc. The guide stops at contact or fuse expiry, up to 36 dots. Sticky charges sit on the surface and angled bounces retain sideways travel. Hide the departing grenade until it clears the camera. Standard allies and protected opponents resist flashes. Self-flashes and Hardcore friendly flashes remain.
 
 All 26 Node tests and 13 Chromium suites passed. At 45, 60, 144 and 240 Hz the farmhouse sticky reached z = 13.2795 m. Independent tests found a 5.29 m guide miss and a 5.97 m refresh-rate difference on the creek lip. Checking the height at the terrain breakpoints held preview error to 0.03 mm across 24 reruns. Also checked the bridge underside, ceiling, jamb, open door, windows, blast cover and two short fuses. [Release before](docs/throws/early.jpg) · [After](docs/throws/release.jpg) · [Cook before](docs/throws/before.jpg) · [After](docs/throws/cooked.jpg) · [Sticky](docs/throws/wall.jpg).
 
 ### Design review
 
 Fast retries improve practice, and the shared rescue timer makes a two-person recovery possible under pressure. Distinct indoor surfaces and the roadside sign help players describe routes. The next gap is finding those routes without committing an airstrike. Add a readable field map, verify what gunfire really reveals behind cover and check the melee hit against the reticle. Preserve Hardcore limits and existing bindings. Do not adjust balance from scripted tests alone.
+
+## 60 · Break contact after a shot
+
+On `codex/sound-reports`, shots and footsteps retain their own positions. Bots and radar used to follow the shooter's hidden movement for up to 1.6 seconds. Bots now remember newer sightings or audible steps. Only UAV coverage can track a concealed enemy on radar, and Ghost still evades it.
+
+In 64 silent movements behind smoke, tracking fell from 64/64 to zero. In these rendered strike maps the shooter fired from the bridge, then moved seven metres east in 1.21 seconds. [Before](docs/reports/before.jpg) the red dot moved with them. [After](docs/reports/after.jpg) it stays at the muzzle report. 26 Node tests and 14 Chromium suites passed.
