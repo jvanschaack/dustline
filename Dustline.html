@@ -3455,6 +3455,17 @@ function recoveryGoal(a,b){
  if(best){a.pouchExpiry=best.until;a.seekUntil=now+5}
  return best||(enemy?b:null)
 }
+// In Hardcore, check the barrel's current direction before pulling the trigger.
+// Leave room at a teammate's shoulders, without predicting the spread roll.
+function friendlyInLine(a,b){
+ let o=eye(a),d=look(a),limit=soldierHit(o,d,b)?.t??o.distanceTo(eye(b));
+ for(let f of units){
+ if(f===a||f.dead||f.team!==a.team)continue;
+ let {x,y,z}=f.p,r=a.weapon===4?.68:.46;
+ if(slab(o,d,x-r,y,z-r,x+r,y+f.h+.06,z+r)<limit)return true
+ }
+ return false
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -3513,7 +3524,9 @@ function bot(a){
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
  if(!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
  let vv=dir(yaw).multiplyScalar(l/1.42);vv.y=9.45;launch(a,a.lethal?a.kit.l:2+a.kit.t,vv);a.grenTime=now+15;a.ready=now+.46
- }else{fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}}
+ }else if(!opt.hc||!friendlyInLine(a,b)){
+ fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}
+ }
  }
  }else{
  a.scoped=false;a.stance=0;a.pitch*=.88;
