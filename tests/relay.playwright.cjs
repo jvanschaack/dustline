@@ -69,6 +69,51 @@ async function run(){
       opt.mode=1;start();if(relay||!emp||phase!=='warm')return false;
       opt.mode=0;start();return !relay&&!emp&&phase==='live';
     }));
+    await page.evaluate(()=>{
+      Object.assign(opt,{mode:2,hc:false,allies:5,enemies:6});
+      function setup(held){
+        start();paused=false;
+        for(const a of units)a.p.set(48,0,48);
+        now=relay.until-8;relay.last=now-.01;
+        relay.held[1]=held;score[1]=Math.floor(held);
+        units[6].p.copy(relay.p);roundLogic();
+      }
+      function labels(draw){
+        const out=[],print=ctx.fillText;
+        try{
+          ctx.fillText=(s,x,y)=>out.push([s,y]);
+          draw();return out;
+        }finally{ctx.fillText=print}
+      }
+      setup(84.2);
+      if(relay.winIn!==6||relay.warned||relay.scouts.length)throw Error('rotating away from deciding hold');
+      const row=labels(hudDraw).filter(([,y])=>y===107).map(([s])=>s);
+      if(row.join()!=='ENEMY WINS IN,0:06')throw Error('unclear win countdown '+row);
+      for(const width of [640,1080]){
+        const text=labels(()=>fieldMap(width,608)).map(([s])=>String(s)).join(' ');
+        if(!text.includes('ENEMY WINS IN')||text.includes('NEXT'))throw Error('stale map preview');
+      }
+      const held=relay.held[1],personal=units[6].held;
+      me.p.copy(relay.p);now+=.5;roundLogic();
+      if(relay.winIn||relay.owner!==2||relay.held[1]!==held||units[6].held!==personal||
+          !relay.warned||relay.scouts.length)throw Error('contest failed to interrupt deciding hold');
+      me.p.set(48,0,48);now+=.5;roundLogic();
+      if(relay.winIn!==6||relay.warned||relay.scouts.length)throw Error('countdown failed to resume');
+      me.p.copy(relay.p);units[6].p.set(48,0,48);relay.held[0]=89;now+=.2;roundLogic();
+      if(!labels(hudDraw).some(([s])=>s==='HOLD TO WIN'))throw Error('missing friendly countdown');
+      // Eight seconds left. The fractional score decides whether a win is possible before rotation.
+      setup(81.99);
+      if(relay.winIn!==8||relay.warned)throw Error('win on exact boundary');
+      now=relay.until;roundLogic();
+      if(!finished||score[1]!==90||relay.index!==0)throw Error('wrong result on boundary');
+      setup(81.98);
+      if(relay.winIn||!relay.warned||relay.scouts.length!==2)throw Error('premature countdown');
+      now=relay.until;roundLogic();
+      if(finished||score[1]!==89||relay.index!==1)throw Error('missed rotation');
+      start();now=ends-9;roundLogic();
+      if(!relay.final||relay.warned||relay.scouts.length)throw Error('rotation at match timeout');
+      if(!labels(()=>fieldMap(1080,608)).some(([s])=>s==='FINAL ZONE'))throw Error('missing final zone');
+    });
     // Let one squad at a time advance without combat hiding congestion at the point.
     await page.evaluate(()=>{
       for(const team of [0,1]){
@@ -105,7 +150,7 @@ async function run(){
       if(a.heldSpot||orders(a)!==relay.next)throw Error('stale hold blocked scout order');
     });
     assert.deepEqual(errors,[]);
-    console.log('Relay save, contest, 5 sites, 10 rotations, split tick, match, respawns, full squads and occupied routes passed');
+    console.log('Relay save, contest, win countdown, final zone, 5 sites, 10 rotations, split tick, match, respawns, full squads and occupied routes passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
