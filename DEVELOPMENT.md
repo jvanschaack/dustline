@@ -436,6 +436,12 @@ Team arrivals and shorter Cyber breaks reduce time spent waiting. The records gi
 
 ## 55 · Mill Creek service station
 
-On `codex/mill-fuel`, look for the winged sun on the canopy when Relay moves to Station. Four numbered pumps have mechanical meters, hoses and nozzles. An original canvas texture supplies all 20 sign faces in one draw. New lamp strips and crossbeams mark the aisle. Pump hits sound metallic. Collision dimensions and thin cover are unchanged.
+In [#62](https://github.com/jvanschaack/dustline/pull/62), look for the winged sun on the canopy when Relay moves to Station. Four numbered pumps have mechanical meters, hoses and nozzles. An original canvas texture supplies all 20 sign faces in one draw. New lamp strips and crossbeams mark the aisle. Pump hits sound metallic. Collision dimensions and thin cover are unchanged.
 
 Across eight fixed cameras the station cost one or two additional draws and 460–1,732 additional triangles. 26 Node tests and all 40 browser suites passed, including each pump's collision face, clear aisle, instancing, lighting and Relay arrivals. [Before](docs/station/before.jpg) · [Dusk](docs/station/dusk.jpg) · [Day](docs/station/pump.jpg) · [Storm](docs/station/storm.jpg).
+
+## 56 · Retry a drill at the firing line
+
+On `codex/training-restart`, hold T for 0.7 seconds during either drill to start fresh. Release early to keep the run. Tap T on the report to retry. Resetting clears pending shots, reloads and wheel gestures. A tie with the deadline still saves the completed run. The best score appears before the first shot.
+
+All 26 Node tests and ten integrated browser suites passed. Six suites passed after cross-review identified residual wheel movement switching the fresh loadout. Chromium kept mouse lock during the retry and reacquired it from the report in a separate capture test. [Before](docs/retry/before.jpg) · [Hold](docs/retry/hold.jpg) · [360×320 report](docs/retry/results.jpg).

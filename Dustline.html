@@ -108,6 +108,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 #board .boardActions button{margin:0}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
+.drillActions kbd{margin:0;border-color:currentColor;color:inherit}
 .boardActions button:first-child{background:#27343c;color:white}
 .boardActions button:first-child:focus-visible,.boardActions button:first-child:hover{outline:2px solid white;outline-offset:-4px}
 @media(max-width:900px),(max-height:610px){
@@ -122,6 +123,10 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-width:620px){
  .rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}
+ .drillActions{display:grid;grid-template-columns:.8fr 1fr 1.15fr;gap:8px}
+ .drillActions button{width:auto;padding:0 5px;letter-spacing:.4px;justify-content:center;gap:5px}
+ .drillActions svg{display:none}
+ .drillActions kbd{min-width:17px;padding:1px 2px}
  #board .resultLine{grid-template-columns:1fr auto}
  .resultLine>h2{grid-column:2}
  .personalBest{grid-column:1/-1;grid-row:2;display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -2151,7 +2156,7 @@ function equipment(){
  }}
 }
 // A fixed firing line gives every loadout the same seven clear sight lines.
-const plateRadius=.55,bullRadius=.18,drillSeconds=30;
+const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
 // Travel limits keep each target clear of both the scenery and its neighbors.
 const swingArcs=[[-.78,.54],[-.17,.65],[-.72,.78],[-.76,.37],[-.49,.25],[-.74,.76],[-.78,.78]];
 function setupDrill(){
@@ -2219,7 +2224,12 @@ function drillHud(x,y){
  paint(x-161,20,322,55,ink);paint(x-161,73,322*clamp(remaining/drillSeconds,0,1),3,gold);
  label(drill.moving?'SWING DRILL':'STEEL DRILL',x-145,36,13,gold,'left');
  label(me.score+' PTS',x-145,57,18,white,'left','Consolas');
- label(timeStr(remaining),x,48,23,remaining<6?red:white,'center','Consolas');
+ let best=drill.moving?opt.swingBest:opt.drillBest;
+ label(timeStr(remaining),x,drill.shots||best?38:48,23,remaining<6?red:white,'center','Consolas');
+ if(drill.retryAt){
+ label('RELEASE TO CANCEL',x,57,11,gold);
+ paint(x-46,65,92,3,'#65727c');paint(x-46,65,92*clamp(1-(drill.retryAt-now)/retryHold,0,1),3,gold)
+ }else if(drill.shots||best)label(drill.shots?'HOLD T TO RETRY':'BEST  '+best,x,60,12,gold);
  label('HITS',x+145,36,13,gold,'right');
  label(drill.hits+' / '+drill.shots,x+145,57,17,white,'right','Consolas');
  let p=drill.plates[drill.active].p,v=p.clone().project(camera);
@@ -2256,7 +2266,8 @@ function finishDrill(){
  let board=$('board');
  board.innerHTML='<div class="line"><div><div class="kicker">'+(drill.moving?'Swing drill':'Steel drill')+' &nbsp; / &nbsp; 30s</div><h2>'+(record?'New best':'Drill complete')+'</h2></div><h2 style="color:'+gold+'">'+me.score+' PTS</h2></div>'+
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+primary('Try again','rematch()')+'</div>';
+ '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
+ '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
 // Cyber equipment shares rigid geometry across carriers, rounds and side changes.
@@ -3398,7 +3409,13 @@ function enterMatch(practice=false){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
-function resetKeys(){for(let k in keys)keys[k]=false;if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()}
+function resetKeys(){
+ for(let k in keys)keys[k]=false;
+ if(drill)drill.retryAt=0;
+ if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;
+ // Ignore the tail of a trackpad gesture that began before a reset.
+ wheelUsed=true;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()
+}
 document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();
@@ -3510,7 +3527,14 @@ window.addEventListener('wheel',e=>{
  if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
- let k=e.code;if(paused){
+ let k=e.code;
+ if(drill&&k==='KeyT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if(e.repeat||keys.KeyT)return;
+ if(finished){rematch();return}
+ if(!paused&&drill.shots){keys.KeyT=true;drill.retryAt=now+retryHold}
+ return
+ }
+ if(paused){
  if(k==='KeyH'&&!finished)help(false);
  if(k==='Escape')hideHelp();
  if(k==='Tab'&&!$('overlay').hidden){
@@ -3551,7 +3575,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -4102,7 +4126,11 @@ function sampleReplay(){
 function tick(){
  now+=dt;frame++;pathBudget=1;arc.forEach(o=>o.visible=false);
  if(drill){
- if(drill.shots&&now>=ends){finishDrill();return}
+ if(drill.shots&&now+1e-6>=ends){finishDrill();return}
+ // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
+ if(drill.retryAt&&now+1e-6>=drill.retryAt){
+ stopImpacts();resetKeys();start(drill.moving?'swing':true);return
+ }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
  if(paused&&impactSources.size)stopImpacts();
