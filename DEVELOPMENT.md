@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The depot and flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. The semi-automatic trigger can retain a click just before the next shot is ready. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check depot landmarks, first-person rescues and smoke in killcams. Retest physical mouse feel.
+1. Check floating window panes in dense smoke and try spending an unused smoke grenade to cover a rescue. Retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1351,7 +1351,7 @@ In [#187](https://github.com/jvanschaack/dustline/pull/187), a faded yellow frei
 
 ## 179 · See the dressing pouch during a rescue
 
-On `codex/rescue-hand`, an idle support hand lifts a dressing pouch as you hold F. The motion follows the active revive. Aiming, firing, reloading and switching to EMP work take over immediately. Reduced motion keeps the pouch still. The cue reuses the throwing arm, adds one rigid pouch mesh and leaves health, combat and hold rules alone.
+In [#188](https://github.com/jvanschaack/dustline/pull/188), an idle support hand lifts a dressing pouch as you hold F. The motion follows the active revive. Aiming, firing, reloading and switching to EMP work take over immediately. Reduced motion keeps the pouch still. The cue reuses the throwing arm, adds one rigid pouch mesh and leaves health, combat and hold rules alone.
 
 [Before](docs/rescue-hand/before.jpg) · [After](docs/rescue-hand/after.jpg) · [480 × 320](docs/rescue-hand/short.jpg) · [Three-second Medic revive](docs/rescue-hand/medic.webm). Inspected a [Medic at work](docs/rescue-hand/medic.jpg) in the integrated game in Chrome. The staged rescue uses a stationary player and a downed teammate. Passed 28 Node checks and 25 Chromium suites including hold timing at both lengths, scope, combat, interruption, fresh holds, changing to the EMP, narrow screens and round reset.
 
@@ -1360,3 +1360,11 @@ On `codex/rescue-hand`, an idle support hand lifts a dressing pouch as you hold 
 The perks now affect decisions under fire. Choosing a quicker revive can save a teammate near bleed-out and a shorter supply hold leaves more time to reach a radio. Both reuse F. The class menu needs to make it clear when a perk has no benefit. In Hardcore outside Cyber, Medic still has none. Avoid adding passive bonuses until players report how often they run into that choice.
 
 The four large buildings are easier to tell apart. The depot stripe helps when the compass is crowded, though it does not answer the sight-line question in #19. Shift attention to what players see after they go down. Smoke currently vanishes from the killcam, making it harder to judge when a lane opened. Try a chance to use a remaining smoke grenade while waiting for a rescue. It must cost a real charge and preserve the risk of obstructing your own team.
+
+## 180 · Keep smoke in the killcam
+
+On `codex/replay-smoke`, a cloud that disperses before the fatal shot still appears in the replay. History samples retain membership while clouds exist. The replay uses the original position and expiry to reconstruct growth, movement in the shader and dissipation. Only the playback meshes are temporarily added to the scene, with shared geometry and material. An opaque screen also hides the YOU marker. The last frame holds at the time of the shot.
+
+In a staged encounter the attacker had no sight line across the bridge. [The old replay](docs/replay-smoke/before.jpg) showed an exposed player. [The new one](docs/replay-smoke/after.jpg) shows the screen clearing before [the hit](docs/replay-smoke/shot.jpg). [Watch both views](docs/replay-smoke/compare.webm). This comparison uses a scripted shot on a one-health player after the cloud expires. Live projectiles are still excluded.
+
+Passed 28 Node checks and all 133 Chromium suites. After independent review the test counts live smoke submissions during playback and on return to spectator view. It also exercises the fallback overlay, overlapping screens, a late bloom, skip, a fresh round and the separate clock for smoke. A later test from inside an active cloud showed distant panes of glass. Check transparent draw order with both live and recorded smoke.

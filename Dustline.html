@@ -1626,6 +1626,7 @@ function updateRain(){
 function fieldWind(){
  updateGrass();
  windTime.value=now;
+ orderSmoke();
  rainClock.value=opt.reduceMotion?-1:now;
  windStrength.value=[1,.68,1.42,1.42,1.25,.36][opt.weather];
  updateDust();
@@ -2238,11 +2239,15 @@ function trace(o,d,range,pen=0){
  return {t,obj,loss,point,entry:entry&&entry.t<=t?entry:null}
 }
 let smoke=[];
+function throughSmoke(a,d,l,clouds){
+ for(let f of clouds)if(f.r>0&&a.clone().addScaledVector(d,clamp(f.p.clone().sub(a).dot(d),0,l)).distanceTo(f.p)<f.r)return true;
+ return false
+}
 function visible(a,b){
  let d=b.clone().sub(a),l=d.length();d.normalize();
  if(opt.weather===3&&l*dustDensity(now)>1.08)return false;
  if(opt.weather===5&&l*mistDensity(a.y,b.y)>1.08)return false;
- for(let f of smoke)if(a.clone().addScaledVector(d,clamp(f.p.clone().sub(a).dot(d),0,l)).distanceTo(f.p)<f.r)return false;
+ if(throughSmoke(a,d,l,smoke))return false;
  return !trace(a,d,l).obj
 }
 const N=119,grid=new Uint8Array(N*N),node=(x,z)=>clamp(Math.round(x)+59,0,118)+N*clamp(Math.round(z)+59,0,118);
@@ -4794,6 +4799,17 @@ function collectAmmo(){
  }
 }
 let grenades=[],aircraft=[],packages=[],bombs=[];
+function downedSmokeReady(){
+ return emp&&phase==='live'&&!paused&&!tab&&me.dead&&me.down&&
+ me.grounded&&!me.out&&me.kit.t===1&&me.tactical>0&&standing(me.team)&&
+ now<me.dead+C.bleed&&now+grenadeFuses[3]<(emp.planted?emp.end:ends)
+}
+function dropSmoke(){
+ // Spend the casualty's own tactical. The spectator camera never aims it.
+ launch(me,3,V());
+ let g=grenades.at(-1);
+ g.p.copy(me.p);g.p.y+=grenadeSize;g.stuck=true
+}
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
@@ -4980,7 +4996,7 @@ function smokeModel(){
  let mat=new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:depth?T.BackSide:T.FrontSide,
  extensions:{fragDepth:depth},
- uniforms:{clouds:{value:tile},creekFog:atmosphere.creekFog,time:windTime,sunDir:atmosphere.sunDir,base:atmosphere.base,light:{value:sun.color},fogAmount:atmosphere.fogAmount},
+ uniforms:{clouds:{value:tile},creekFog:atmosphere.creekFog,time:{value:0},sunDir:atmosphere.sunDir,base:atmosphere.base,light:{value:sun.color},fogAmount:atmosphere.fogAmount},
  vertexShader:`
  varying vec3 localEye,ray;
  varying float radius;
@@ -5046,6 +5062,23 @@ function smokeModel(){
  return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
 }
 const screeningCloud=smokeModel();
+function insideCloud(p,f){return p.distanceToSquared(f.p)<f.r*f.r}
+function orderSmoke(){
+ const playback=killcamActive(),clouds=playback?replay.clouds:smoke;
+ screeningCloud.material.uniforms.time.value=playback?replay.time:now;
+ // The cloud centre can sort behind the camera. Only an eye inside the
+ // opaque core needs the smoke drawn after foreground glass.
+ for(let f of clouds)f.o.renderOrder=insideCloud(camera.position,f)?1:0;
+ // A soldier on the near half of the cloud can otherwise give away
+ // their position via a transparent contact shadow drawn over the smoke.
+ for(let a of units)if(a.shadow.visible){
+ a.shadow.renderOrder=clouds.length&&clouds.some(f=>insideCloud(a.shadow.position,f))?-1:0
+ }
+}
+function smokeRadius(end,time){
+ if(time<end-C.smoke-1e-6||time>=end)return 0;
+ return 4.8*clamp(Math.min(C.smoke-end+time,end-time),.04,1)
+}
 // Both the guide and live throws sweep the grenade body over short ballistic
 // segments. Only a live grenade can break the glass it reaches.
 const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
@@ -5215,7 +5248,7 @@ function equipment(){
  }
  }
  grenades=grenades.filter(g=>now<g.end);
- smoke=smoke.filter(f=>{if(now>=f.end){dynamic.remove(f.o);return false}f.r=4.8*clamp(Math.min(C.smoke-f.end+now,f.end-now),.04,1);f.o.scale.setScalar(f.r);return true});
+ smoke=smoke.filter(f=>{if(now>=f.end){dynamic.remove(f.o);return false}f.r=smokeRadius(f.end,now);f.o.scale.setScalar(f.r);return true});
  if(throwing)previewThrow()
 }
 // A fixed firing line gives every loadout the same seven clear sight lines.
@@ -7533,8 +7566,11 @@ function showControls(deploying){
  'Fire from a fixed position. Hit the gold plate for 100 points or its center for 150.')+'</p>';
  list=drillControls()
  }else{
- list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F',opt.mode===1?'EMP / revive / capture supplies':'Capture supplies'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Return frag / rip off charge · aim to help ally']);
+ if(opt.mode===1)list.push(['Q','Drop smoke while downed']);
+ else if(opt.mode!==3)list.push(['Y','Swap primary']);
+ list.push(['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  }
  $('overlay').setAttribute('aria-label',drill?title+' controls':'Controls');
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; '+title+'</div><h2>Controls</h2>'+intro+'<div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
@@ -7788,6 +7824,10 @@ onkeydown=e=>{
  if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
  if(targetingActive()&&k!=='Escape'){
  if(k==='KeyR')strikeVertical=!strikeVertical;
+ return
+ }
+ if(k==='KeyQ'&&me.dead){
+ if(!keys.KeyQ&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!killcamActive()&&downedSmokeReady())dropSmoke();
  return
  }
  if(k==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){reportContact();return}
@@ -8812,8 +8852,8 @@ function hudDraw(){
  return
  }
  if(scoping)drawScope(x,y,h);
+ if(screeningCloud.material.side===T.FrontSide&&(killcamActive()?replay.clouds:smoke).some(f=>insideCloud(camera.position,f)))paint(0,0,w,h,'#697070');
  if(!me.dead){
- if(screeningCloud.material.side===T.FrontSide&&smoke.some(f=>camera.position.distanceTo(f.p)<f.r))paint(0,0,w,h,'#697070');
  let pain=Math.max(0,1-(now-a.lastHit)/2.6);
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
@@ -8961,6 +9001,16 @@ function hudDraw(){
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  let stacked=choose&&w<600,strip=stacked?139:91,heading=h-(stacked?57:65),detail=h-(stacked?25:32);
+ let smokeLine='',smokeColor=gold;
+ if(a.down&&phase==='live'&&!tab){
+ let pending=!playingBack&&grenades.find(g=>g.i===3&&g.a===a&&g.life===a.deaths);
+ if(pending){
+ smokeLine='SMOKE AT YOUR BODY IN  '+Math.max(.1,pending.end-now).toFixed(1)+'s';smokeColor=blue
+ }else if(downedSmokeReady()){
+ smokeLine=playingBack?'AFTER REPLAY   ·   [Q]  DROP SMOKE AT YOUR BODY':'[Q]  DROP SMOKE AT YOUR BODY   ·   '+grenadeFuses[3]+'s FUSE'
+ }
+ if(smokeLine){heading=h-74;detail=h-46}
+ }
  if(helper)rescueHud(x,h-128,helper);
  else if(!playingBack&&a.down){
  let runner=incomingRescue();
@@ -8974,7 +9024,7 @@ function hudDraw(){
  let px=x*(1+u.x),py=y*(1-u.y),scoreBottom=relay?(relay.warned||relay.winIn?118:95):emp?80:63;
  let top=Math.abs(px-x)<130?scoreBottom+11:px>x?markerSpace.right:markerSpace.left;
  let at=clamp(py,top,h-strip-11);
- if(u.z>0&&u.z<1&&px>16&&px<w-16&&at>=top&&Math.abs(at-py)<28)label('YOU',px,at,14,blue);
+ if(!replay.screened&&u.z>0&&u.z<1&&px>16&&px<w-16&&at>=top&&Math.abs(at-py)<28)label('YOU',px,at,14,blue);
  paint(0,h-strip,w,strip,ink);paint(0,h-strip,w*clamp(t/replay.duration,0,1),3,red);
  label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,heading,14,red,'left','Arial Narrow',sideSpace);
  label(replay.who.name+'   /   '+replay.weapon,25,detail,25,white,'left','Impact',sideSpace);
@@ -8989,6 +9039,7 @@ function hudDraw(){
  if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,heading,15,white,'right','Arial Narrow',sideSpace);
  label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }
+ if(smokeLine)label(smokeLine,x,h-15,14,smokeColor,'center','Arial Narrow',w-36);
  if(choose)nextClass(w,h)
  }
  if(drill)drillHud(x,y);
@@ -9054,7 +9105,8 @@ weatherMaterial(replayTrace.material,true);
 replayTrace.visible=false;scene.add(replayTrace);
 function lastShell(a){return a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1}
 function recordFrame(){
- return {t:now,s:units.map(a=>({
+ // Cloud origins and expiry times stay fixed. Only membership needs a snapshot.
+ return {t:now,clouds:smoke.length?smoke.slice():null,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
  grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
  gait:a.gait,dx:a.dx,dz:a.dz,toss:a.toss,
@@ -9077,7 +9129,16 @@ function beginReplay(killer,weapon,head){
  first--
  }
  let from=Math.max(now-2.8,frames[first].t);
- watch=killer;replay={who:killer,weapon,head,frames,from,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
+ // A screen can disperse before the lethal shot. Replay it independently
+ // of live smoke, using the same geometry and shader.
+ let seen=new Set(),clouds=[];
+ for(let i=first;i<frames.length;i++)if(frames[i].clouds)for(let f of frames[i].clouds){
+ if(f.end<=from||seen.has(f))continue;
+ seen.add(f);
+ let o=screeningCloud.clone();o.position.copy(f.p);
+ clouds.push({o,p:o.position,end:f.end,r:0})
+ }
+ watch=killer;replay={who:killer,weapon,head,frames,from,clouds,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
 }
 function killcamActive(){return !!(playing&&replay&&me.dead&&now-me.dead<replay.duration)}
 function sampleReplay(){
@@ -9100,6 +9161,15 @@ function sampleReplay(){
  })
  }
  let shooter=s[r.who.id],line=shooter.shotLine;
+ r.time=Math.min(time,frames.at(-1).t);
+ if(r.clouds?.length){
+ for(let f of r.clouds){
+ f.r=smokeRadius(f.end,r.time);
+ f.o.scale.setScalar(f.r)
+ }
+ let a=eye(shooter),d=eye(s[me.id]).sub(a),l=d.length();
+ r.screened=throughSmoke(a,d.normalize(),l,r.clouds)
+ }
  if(line&&shooter.shot>r.last){
  r.last=shooter.shot;r.traceUntil=now+.06;
  replayTrace.position.lerpVectors(line.from,line.to,.5);
@@ -9236,8 +9306,11 @@ function loop(ms){
  if(emp)hidden.push(emp.o,emp.light);
  hidden=hidden.filter(o=>o.visible);
  for(let o of hidden)o.visible=false;
- renderer.render(scene,camera);
+ for(let f of replay.clouds)if(f.r)scene.add(f.o);
+ try{renderer.render(scene,camera)}finally{
+ for(let f of replay.clouds)if(f.r)scene.remove(f.o);
  for(let o of hidden)o.visible=true
+ }
  }else if(crop)drawThroughScope(crop);
  else renderer.render(scene,camera);
  if(!paused){
