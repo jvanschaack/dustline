@@ -307,7 +307,7 @@ function batch(){
  for(let {m,geo,list} of batches.values()){
  let g=geo;
  if(M[m].map&&geo===cube){g=cube.clone();let uv=g.attributes.uv;for(let i=0;i<uv.count;i++){let side=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(side<2?1.7:2),uv.getY(i)*1.4)}}
- let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=!['cloud','weed','straw','hill','grass','dirt','glass'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
+ let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
  if(m==='glass')list.forEach((matrix,index)=>{
  let p=V().setFromMatrixPosition(matrix),size=V().setFromMatrixScale(matrix);
  panes.push({batch:o,index,matrix,p,size,box:new T.Box3().setFromCenterAndSize(p,size),broken:false})
@@ -388,11 +388,86 @@ function tree(x,z,k=1,pine=false,solid=true){
  if(pine)part(i<3?'pine':'olive',x,y+(2.4+i*1.15)*k,z,a*k,4.2*k,a*k,0,t,0,cone);
  else part(['pine','olive','olive','leaf','leaf'][i],x+Math.sin(t)*r,y+(3.7+i*.63)*k,z+Math.cos(t)*r,(3+r)*k,(3.2+r)*k,(3.3+r)*k,r,t,.2,ball)}
 }
+// Bake the pickups once per paint color, then batch the trucks by map cell.
+const fieldGear=M.fleet=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
+const pickups=new Map();
+const tireShape=new T.CylinderGeometry(.5,.5,1,12),rimShape=new T.CylinderGeometry(.5,.5,1,8);
+const shadePlane=new T.PlaneGeometry();
+M.shade=(()=>{
+ let c=document.createElement('canvas');c.width=128;c.height=192;
+ let g=c.getContext('2d');g.filter='blur(8px)';g.fillRect(23,23,82,146);
+ return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.48,depthWrite:false})
+})();
+function pickupBody(teal){
+ let paint=teal?0x397b80:0xab4828,shadow=teal?0x265157:0x713323;
+ let cream=0xeee2bd,metal=0x959f9d,trim=0x454e50,tire=0x161b1e,black=0x10161b;
+ let cab=cube.clone(),pos=cab.attributes.position;
+ for(let i=0;i<pos.count;i++)if(pos.getY(i)>0){
+ pos.setX(i,pos.getX(i)*.93);pos.setZ(i,pos.getZ(i)>.1?.39:-.47)
+ }
+ let model=rigidPart(b=>{
+ b(black,0,.46,0,2.09,.23,4.63);
+ b(paint,0,.95,0,2.25,.86,4.7);
+ b(shadow,0,.64,0,2.27,.19,4.54);
+ b(cream,0,1.16,0,2.27,.14,4.68);
+ b(paint,0,1.368,1.6,1.81,.072,1.39);
+ b(0x304757,0,1.728,-.12,2.04,.76,2.24,cab);
+ b(cream,0,2.135,-.20,2.08,.115,2.14);
+ b(paint,0,2.064,-.2,2.09,.055,2.16);
+ b(0x607d87,0,1.91,.815,1.82,.17,.018,cube,-.314);
+ // Inset grille, brightwork, front and rear plates.
+ b(metal,0,1.014,2.355,2.19,.547,.055);
+ b(black,0,1.014,2.389,2.07,.451,.036);
+ for(let j=-2;j<=2;j++)b(trim,0,1.02+j*.082,2.415,1.178,.032,.035);
+ b(cream,0,1.028,2.435,.209,.103,.035);
+ b(shadow,0,1.028,2.459,.116,.055,.016);
+ for(let s of [-1,1]){
+ b(trim,0,.62,s*2.393,2.34,.216,.175);
+ b(metal,0,.675,s*2.456,2.34,.082,.068);
+ b(cream,0,.604,s*2.495,.41,.197,.032);
+ b(trim,0,.604,s*2.514,.3,.048,.01);
+ b(black,.77*s,.61,2.47,.128,.283,.094);
+ b(cream,.823*s,1.078,2.421,.353,.231,.061);
+ b(0xe39236,.823*s,.863,2.421,.326,.081,.045);
+ // Sloping pillars, door seams, quarter windows and mirrors.
+ b(paint,.98*s,1.71,.887,.121,.794,.104,cube,-.31,0,s*.09);
+ b(paint,.98*s,1.71,-1.189,.139,.783,.152,cube,.09,0,s*.09);
+ b(trim,.994*s,1.71,-.518,.053,.743,.09,cube,0,0,s*.091);
+ b(0x587382,.994*s,1.923,-.19,.024,.176,1.843,cube,0,0,s*.094);
+ for(let j of [-.534,.91,-1.227])b(shadow,s*1.138,1.012,j,.014,.776,.022);
+ b(trim,s*1.155,1.278,-.32,.048,.056,.236);
+ b(black,s*1.158,1.49,.731,.274,.055,.054);
+ b(trim,s*1.291,1.56,.71,.122,.212,.17);
+ b(metal,s*1.298,1.566,.618,.101,.168,.028);
+ b(trim,s*1.136,.509,.061,.161,.075,1.943);
+ b(metal,s*1.092,1.4,-1.757,.078,.052,1.147);
+ b(0xbb3621,s*.968,1.015,-2.361,.172,.462,.075);
+ b(cream,s*.968,.91,-2.407,.152,.069,.025);
+ for(let j of [-1,1]){
+ let z=j*1.52;
+ b(trim,s*1.127,.57,z,1.123,.086,1.123,tireShape,0,0,pi/2);
+ b(tire,s*1.06,.5,z,1,.44,1,tireShape,0,0,pi/2);
+ b(metal,s*1.27,.5,z,.58,.053,.58,tireShape,0,0,pi/2);
+ b(trim,s*1.3,.5,z,.459,.026,.459,rimShape,0,0,pi/2);
+ b(metal,s*1.318,.5,z,.218,.063,.218,rimShape,0,0,pi/2);
+ }
+ }
+ b(0x3b3930,0,1.39,-1.79,2.08,.027,1.054);
+ for(let i=-3;i<=3;i++)b(trim,i*.25,1.411,-1.79,.028,.021,1.037);
+ b(shadow,0,1.032,-2.357,1.68,.393,.027);
+ b(paint,0,1.032,-2.38,1.56,.295,.03);
+ b(trim,0,1.236,-2.398,.309,.076,.065)
+ });
+ return model.children[0].geometry
+}
 function vehicle(x,z,paint='truck'){
  let y=ground(x,z);
- box(paint,x,y+.87,z,2.25,1.05,4.7,true);box('slate',x,y+1.69,z-.12,2.04,.84,2.24,true);part(paint,x,y+2.14,z,2.2,.14,2.48);
- for(let s of [-1,1]){part('dark',x,y+.61,z+s*2.39,2.34,.27,.19);part('lamp',x+s*.8,y+1.13,z+2.36,.42,.24,.09);for(let j of [-1,1]){
- part('rubber',x+s*1.06,y+.5,z+j*1.52,1,.44,1,0,0,pi/2,tube);part('steel',x+s*1.06,y+.5,z+j*1.52,.5,.46,.5,0,0,pi/2,tube);part(paint,x+.99*s,y+1.7,z+j*1.08,.14,.91,.14)}}
+ collider(paint,x,y+.87,z,2.25,1.05,4.7,true);
+ collider('slate',x,y+1.69,z-.12,2.04,.84,2.24,true);
+ if(!pickups.has(paint))pickups.set(paint,pickupBody(paint==='truck'));
+ part('fleet',x,y,z,1,1,1,0,0,0,pickups.get(paint));
+ part('shade',x,y+.016,z,3.89,6.19,1,-pi/2,0,0,shadePlane);
+ for(let s of [-1,1])part('lamp',x+s*.823,y+1.078,z+2.453,.273,.161,.016)
 }
 function silo(x,z){
  box('cement',x,1,z,5.4,2,5.4);collider('tin',x,6,z,5.25,12,5.25);
@@ -439,7 +514,7 @@ function makeMap(){
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}
  for(let [x,z] of [[-52,17],[-34,14],[-9,36],[31,39],[54,29],[8,23],[48,49],[-29,42],[52,12],[-43,25],[-55,43],[24,45],[-36,38]])tree(x*s,z*s,.87+rng()*.62,rng()<.36);
- for(let [x,z] of [[0,31],[-41,18],[41,34],[-4,13]])vehicle(x*s,z*s,s>0?'truck':'rust');
+ for(let [x,z] of [[0,31],[-41,18],[37,34],[-4,13]])vehicle(x*s,z*s,s>0?'truck':'rust');
  for(let [x,z] of [[-31,24],[44,15],[6,40],[-3,40],[35,27],[-47,29],[-10,14],[50,30],[27,12],[-24,38],[17,39],[-35,3],[18,2],[-15,1],[54,2],[8,25]]){
  x*=s;z*=s;let y=ground(x,z),v=rng();cover.push(V(x,y,z));
  if(v<.34){crate(x,z,1.75);crate(x+1.65,z,1.42);crate(x,z,1.27,y+1.75)}
@@ -562,7 +637,6 @@ function contact(a){
  let s=a.shadow=new T.Mesh(tube,contactMat);dynamic.add(s);s.scale.set(.93,.012,.62)
 }
 // Bake rigid pieces once per joint. Instances share geometry across the whole squad.
-const fieldGear=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8});
 const bevel=new T.CylinderGeometry(.5,.5,1,8,1,false,pi/8);
 const helmet=new T.SphereGeometry(.5,8,4,pi/8,TAU,0,pi/2);
 function rigidPart(build){

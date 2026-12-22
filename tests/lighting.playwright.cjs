@@ -36,6 +36,19 @@ async function run() {
       const triangles = grass.reduce((n,o) => n+o.count*(o.geometry.index?.count||o.geometry.attributes.position.count)/3,0);
       const tufts = grass.reduce((n,o) => n+o.count,0);
       if (!tufts || triangles!==3*tufts) throw Error('Expected three blades per tuft');
+      const trucks=solids.filter(b=>b.thin&&(b.m==='truck'||b.m==='rust'));
+      const bodies=scene.children.filter(o=>o.material===M.fleet);
+      if(trucks.length!==8||bodies.reduce((n,o)=>n+o.count,0)!==8||new Set(bodies.map(o=>o.geometry)).size!==2)
+        throw Error('Expected eight trucks sharing two models');
+      for(const b of trucks){
+        const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
+        if(buildings.some(u=>Math.abs(u.x-x)<u.w/2+1.35&&Math.abs(u.z-z)<u.d/2+2.52))
+          throw Error('Vehicle inside a building at '+[x,z]);
+        for(const [u,v] of [[2,0],[-2,0],[0,-3],[0,3]])
+          if(!clear(x+u,0,z+v,1.8))throw Error('Blocked approach to truck at '+[x,z]);
+        if(trace(V(x,1.7,z+3),V(0,0,-1),6).obj?.m!=='slate')
+          throw Error('Cab provides no cover at '+[x,z]);
+      }
       start();
       paused = false;
       let samples = 0;
