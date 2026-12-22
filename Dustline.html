@@ -157,7 +157,7 @@ function worldFallback(){
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),pi=Math.PI,TAU=2*pi,clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),mix=(a,b,t)=>a+(b-a)*t,rand=Math.random,pick=a=>a[Math.floor(rand()*a.length)],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),angle=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),dir=(a,p=0)=>V(Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p));
 let seed=47191;function rng(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 // Match configuration, armory and persistent classes
-const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6,slide:.72,gravity:21,jump:6.65,step:.34,mantle:1.53,fall:4,regen:4,hp:100,hc:30,respawn:4,limit:75,time:600,wins:6,round:180,warm:15,result:5,plant:2,defuse:3,revive:4,bleed:30,fuse:35,capture:3,out:5,melee:2.15,uav:30,heli:60,smoke:13,frag:3.3,sticky:2.2,flash:1.65,throw:21,botSight:54,reaction:[.45,.31,.2],error:[.047,.029,.016],weapons:[
+const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6,slide:.72,gravity:21,jump:6.65,step:.34,mantle:1.53,fall:4,regen:4,hp:100,hc:30,respawn:4,limit:75,time:600,wins:6,round:180,warm:15,result:5,plant:2,defuse:3,revive:4,bleed:30,fuse:35,capture:3,out:5,melee:2.15,uav:30,heli:20,smoke:13,frag:3.3,sticky:2.2,flash:1.65,throw:21,botSight:54,reaction:[.45,.31,.2],error:[.047,.029,.016],weapons:[
  // name, type, rpm, ammo, damage, falloff, minimum, spread, recoil, reload, ads, penetration
  ['Rift 30','Assault rifle',750,30,26,32,.73,.038,.018,2,.21,.73],
  ['Flicker','SMG',900,32,24,20,.46,.045,.015,1.7,.14,.51],
@@ -1086,7 +1086,7 @@ function fire(a){
  if(i===3||i===4)a.cycle=now+.36;
 }
 function melee(a=me){
- if(weaponReadyAt(a)>now||a.dead)return;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
+ if(weaponReadyAt(a)>now||a.dead)return;a.safe=0;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
  let o=eye(a),d=look(a);
  for(let b of units){
  if(b===a||b.dead||(!opt.hc&&a.team===b.team)||a!==me&&b!==a.target)continue;
@@ -1097,7 +1097,7 @@ function melee(a=me){
  }
  breakAlong(o,d,trace(o,d,C.melee).t)
 }
-function damage(b,a,n,weapon,head=false){
+function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
  b.hp-=n;b.lastHit=now;if(a&&b!==a){b.taggers[a.id]=now;b.memory=a.p.clone();b.forget=now+3}
  if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
@@ -1111,11 +1111,14 @@ function damage(b,a,n,weapon,head=false){
  }
  if(a&&a.team!==b.team){
  if(!drill&&!b.droppedAmmo)dropAmmo(b,a.team);
- a.kills++;a.streak++;a.best=Math.max(a.best,a.streak);if(head)a.headshots++;
+ a.kills++;if(head)a.headshots++;
  a.score+=100+50*head;if(!opt.mode)score[a.team]++;
  if(a===me){killed=now+.23;popup('+100  KILL'+(head?'   +50  HEADSHOT':''))}
  for(let id of Object.keys(b.taggers)){let f=units[id];if(f!==a&&f.team===a.team&&now-b.taggers[id]<8){f.assists++;f.score+=25;if(f===me)popup('+25  ASSIST')}}
+ if(earnsStreak){
+ a.streak++;a.best=Math.max(a.best,a.streak);
  for(let j of a.kit.s)if(cost[j]===a.streak){a.awards.push(j);if(a===me)announce(streak[j]+' ready  ['+(3+a.kit.s.indexOf(j))+']')}
+ }
  }
  feed.unshift({a,b,weapon,head,time:now});feed.length=Math.min(feed.length,6);
  if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;if(targetingActive()){targeting=-1;menu()}throwing=null;beginReplay(a,weapon,head)}
@@ -1468,9 +1471,10 @@ function prime(key){
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
 function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);throwing=null}
 function launch(a,i,v,end){
+ a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
  let o=mesh(dynamic,i===1?'rust':i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
- grenades.push({o,a,i,v,p:eye(a),end:Number.isFinite(end)?end:now+[C.frag,C.sticky,C.flash,1.75][i]});sound(252,.23,.2,a.p,.8)
+ grenades.push({o,a,life:a.deaths,i,v,p:eye(a),end:Number.isFinite(end)?end:now+[C.frag,C.sticky,C.flash,1.75][i]});sound(252,.23,.2,a.p,.8)
 }
 const grenadeRadius=7;
 function blastDamage(p,b,r){
@@ -1478,13 +1482,16 @@ function blastDamage(p,b,r){
  if(l>=r||trace(p,q.sub(p).normalize(),l).obj)return 0;
  return 155*(1-l/r)
 }
-function blast(p,a,r,name){
+function blast(p,a,r,name,life){
+ // Only hand-thrown ordnance from this life advances a streak. Resolve
+ // eligibility once so a simultaneous self-kill cannot depend on roster order.
+ let earnsStreak=life!=null&&life===a.deaths&&!a.dead;
  for(let pane of panes)if(!pane.broken&&pane.p.distanceTo(p)<r*.72){
  let d=pane.p.clone().sub(p),len=d.length();
  if(!trace(p,d.normalize(),len).obj)breakPane(pane,d)
  }
  explosion(p,r);for(let b of units)if(!b.dead){
- let n=blastDamage(p,b,r);if(n)damage(b,a,n,name)
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak)
  }
 }
 function grenadeThreat(){
@@ -1507,7 +1514,7 @@ function equipment(){
  if(g.i===1)g.stuck=true;else{if(floor||d.y<0&&clear(p.x,p.y+.35,p.z,.1,.04)){g.v.y*=-.39;g.v.x*=.57;g.v.z*=.57}else g.v.multiplyScalar(-.43);if(g.v.length()<1.3)g.stuck=true}
  }else g.p.copy(p);g.o.position.copy(g.p)}
  if(now<g.end)continue;dynamic.remove(g.o);
- if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag');
+ if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag',g.life);
  else if(g.i===2){for(let a of units)if(!a.dead&&dist(a.p,g.p)<17&&visible(g.p,eye(a))){a.blind=now+3.7*(1-dist(a.p,g.p)/19);if(a===me)sound(2820,2.7,.32)}sound(690,.29,.66,g.p,1)}
  else{let o=group(dynamic);o.position.copy(g.p);for(let i=0;i<19;i++)mesh(o,'slate',rand()-.5,rand()*.45,rand()-.5,1.35,1.25,1.35,ball,rand(),rand());smoke.push({o,p:g.p.clone().add(V(0,1,0)),r:0,end:now+C.smoke})}
  }
@@ -2143,7 +2150,10 @@ function bot(a){
  }
  movement(a,V(),0);return
  }
- if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
+ if(a.awards.length&&rand()<dt*.52){
+ let j=a.awards.find(j=>j!==0||uav[a.team]<=now);
+ if(j!=null)activate(a,j,b?.p||a.memory||pick(foes(a))?.p||V())
+ }
  if(!b&&a.weapon===5&&a.reserve[a.kit.w])equipWeapon(a,a.kit.w);
  let dry=outOfAmmo(a);
  if(dry&&(a.post||a.withdraw)){a.post=a.withdraw=null;a.path=[];a.nextPath=0}
@@ -2289,6 +2299,10 @@ function chuteModel(){
 const supplyChute=chuteModel();
 function activate(a,j,p){
  let k=a.awards.indexOf(j);if(k<0)return;
+ if(j===0&&uav[a.team]>now){
+ if(a===me)announce('UAV active · '+Math.ceil(uav[a.team]-now)+'s');
+ return
+ }
  if(j===2&&!p){if(throwing)return;me.aiming=me.reloadQueued=me.shellTap=false;targeting=j;document.exitPointerLock?.();return}
  let center=j===1?supplyLanding(a):(p||V()).clone();
  if(!center){if(a===me)announce('Move to open ground');return}
@@ -2299,6 +2313,18 @@ function activate(a,j,p){
  mesh(o,'olive',0,0,0,2,1.75,jet?9:5);mesh(o,'slate',0,.14,-2.2,1.8,1.36,1.7);mesh(o,'dark',0,.25,3.7,.5,.52,4);mesh(o,'olive',0,1,5.4,.45,2,1.3);
  let rotor=mesh(o,'dark',0,jet?0:1.34,0,jet?10:13,.14,jet?2:.32);aircraft.push({o,rotor,p:o.position,center,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
  }
+}
+function gunshipTarget(f){
+ // Hold a visible target through the burst. Acquire the least recently
+ // engaged opponent next, breaking ties by range instead of roster slot.
+ let candidates=foes(f.owner).filter(b=>b.safe<=now);
+ if(candidates.includes(f.focus)&&visible(f.p,eye(f.focus)))return f.focus;
+ f.engaged??=new Map();
+ let age=b=>f.engaged.get(b)??-1;
+ candidates.sort((a,b)=>age(a)-age(b)||f.p.distanceToSquared(a.p)-f.p.distanceToSquared(b.p));
+ f.focus=candidates.find(b=>visible(f.p,eye(b)));
+ if(f.focus)f.engaged.set(f.focus,now);
+ return f.focus
 }
 function air(){
  if(packages.length)packages=packages.filter(f=>{
@@ -2313,15 +2339,17 @@ function air(){
  });
  aircraft=aircraft.filter(f=>{
  let t=now-f.start,j=f.kind,p=f.p;f.o.visible=t>=0;if(t<0)return true;
+ if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}
  if(j===3){
  p.set(38*Math.cos(t*.29),24,38*Math.sin(t*.29));f.o.rotation.y=-t*.29+pi;
  if(now>=f.next){
- let b=foes(f.owner).find(b=>visible(p,eye(b)));
+ let b=gunshipTarget(f);
  if(b){
  let q=eye(b);breakAlong(p,q.clone().sub(p).normalize(),q.distanceTo(p));
- tracer(p,q);damage(b,f.owner,23,'Gunship');gunshot(2,p,false)
+ tracer(p,q);damage(b,f.owner,23,'Gunship',false,false);gunshot(2,p,false)
+ if(b.dead)f.focus=null;
  }
- f.next=now+.24
+ f.next=now+(b?.dead?1.65:.24)
  }
  }else{
  p.copy(f.center).add(V(j===2?(f.n-1)*7:0,24,(2.5-t)*(j===2?37:18)));f.o.rotation.y=0;
@@ -2335,7 +2363,7 @@ function air(){
  bombs.push({o,pack,chute,owner:f.owner,speed:pack?6:19,released:now})}
  }
  if(j!==2)f.rotor.rotation.y+=dt*32;
- if(f.hp<=0||t>(j===3?C.heli:6)){if(f.hp<=0)explosion(p,6);dynamic.remove(f.o);return false}return true
+ return true
  });
  bombs=bombs.filter(b=>{let p=b.o.position;p.y-=dt*b.speed;let landing=ground(p.x,p.z)+.56;
  if(b.pack){
@@ -2404,7 +2432,7 @@ function drawPreview(canvas){
 }
 function loadout(){
  let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
