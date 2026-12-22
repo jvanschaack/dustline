@@ -6443,7 +6443,9 @@ function weaponHint(a,x,y){
 // opponent can pull the runner away before they reach the casualty.
 function incomingRescue(){
  if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
- return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&canRescue(a,me))
+ let time=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now-C.revive;
+ return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&time>0&&
+ a.p.distanceTo(me.p)<plantRadius+time*botSpeed(a))
 }
 function approachHud(x,y,helper){
  let meters=Math.ceil(helper.p.distanceTo(me.p));
@@ -6823,7 +6825,13 @@ function followAlly(step=0){
  let allies=units.filter(a=>a.team===me.team&&!a.dead);
  if(!allies.length||!replay)return me;
  let current=replay.focus;
- if(!current||current.dead)current=rescuer(me)||incomingRescue()||allies[0];
+ if(!current||current.dead){
+ current=rescuer(me)||incomingRescue();
+ // An indirect hit can end the frame after assignments. Preview a teammate
+ // without committing the spectator choice until the squad can respond.
+ if(!current&&!step&&me.down&&phase==='live'&&!(emp.plannedAt>me.dead))return allies[0];
+ current??=allies[0]
+ }
  replay.focus=step?allies[(allies.indexOf(current)+step+allies.length)%allies.length]:current;
  return replay.focus
 }
