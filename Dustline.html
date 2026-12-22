@@ -407,7 +407,7 @@ function material(id,color,pattern='',metal=0,rough=.87){
 }
 for(let s of [['brick','#b6684b','brick'],['stucco','#ebd8ac'],['red','#ac3825','wood'],['white','#ffefc7','wood'],['wood','#96613b','wood'],['crate','#bb8550','wood'],['tin','#65747a','metal',.36],['steel','#a3acaa','metal',.36],['cement','#afa899','concrete'],['road','#6c6963','asphalt'],['dirt','#ba9569','dirt'],['grass','#a59951','grass'],['bag','#958565','cloth'],['hay','#dfaa41','wood'],['gun','#38434a','',.58,.41],['poly','#20262a'],['grip','#936242','wood'],['blue','#397bb4','camo'],['enemy','#bf4637','camo'],['sleeve','#6d755d','camo']])material(...s);
 function flat(k,c,extra={}){M[k]=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.88,...extra})}
-for(let [k,c] of Object.entries({dark:0x282d2e,rubber:0x161b20,trim:0xffedcc,ochre:0xe39826,olive:0x5c652a,leaf:0x889033,pine:0x384e33,straw:0xe2b45c,weed:0xb49b44,bark:0x573f2b,rust:0xa54d2d,slate:0x404949,truck:0x427c80,rock:0x796e5c,hill:0x61735d,cloud:0xfffaf1,skin:0x98664a,azure:0x238fff,scarlet:0xff3731}))flat(k,c);
+for(let [k,c] of Object.entries({dark:0x282d2e,rubber:0x161b20,trim:0xffedcc,ochre:0xe39826,olive:0x5c652a,leaf:0x889033,pine:0x384e33,straw:0xe2b45c,weed:0xb49b44,bark:0x573f2b,rust:0xa54d2d,slate:0x404949,truck:0x427c80,rock:0x796e5c,cloud:0xfffaf1,skin:0x98664a,azure:0x238fff,scarlet:0xff3731}))flat(k,c);
 flat('glass',0x8ccbd7,{transparent:true,opacity:.4,metalness:.36,depthWrite:false});flat('lamp',0xffc256,{emissive:0xff9412});flat('dot',0xff2912,{emissive:0xff1200});
 const cube=new T.BoxGeometry(),ball=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,16),cone=new T.ConeGeometry(.5,1,8),dummy=new T.Object3D(),batches=new Map(),solids=[],cells=new Map(),buildings=[],cover=[],stairs=[];
 function mesh(parent,m,x,y,z,w,h,d,geo=cube,rx=0,ry=0,rz=0){
@@ -983,6 +983,54 @@ function fuelStation(){
  labels.computeVertexNormals();
  part('sign',0,0,0,1,1,1,0,0,0,labels)
 }
+// Two distant ridgelines beyond the playable square, with a saddle under the setting sun.
+function foothills(){
+ const positions=[],colors=[];
+ const rock=new T.Color(0x364b5c),crown=new T.Color(0x728792),sage=new T.Color(0x596d57),pine=new T.Color(0x2f4843);
+ function point(t,r,y,c){return [V(Math.sin(t)*r,y,-Math.cos(t)*r),c]}
+ function face(...verts){
+ for(let [p,c] of verts){positions.push(p.x,p.y,p.z);colors.push(c.r,c.g,c.b)}
+ }
+ for(let far of [true,false]){
+ // One height every 15 degrees clockwise from north. Subdivide for uneven slopes.
+ let heights=far?[48,32,24,31,43,31,49,39,31,44,35,26,36,45,32,47,34,28,41,44,34,31,46,29]:
+ [15,22,18,23,14,17,21,16,20,24,16,19,22,16,16,23,18,16,20,19,14,24,21,20];
+ let n=heights.length*4,rows=[];
+ for(let i=0;i<n;i++){
+ let j=Math.floor(i/4),t=2*pi*i/n;
+ let h=mix(heights[j],heights[(j+1)%heights.length],(i%4)/4)+(rng()-.5)*(far?10:3);
+ let r=(far?136:108)+rng()*8;
+ rows.push([point(t,r-19,-9,pine),point(t+.03*rng(),r-8-rng()*8,h*(.49+.36*rng()),far?rock:pine),
+ point(t,r,h,far?crown:sage)])
+ }
+ for(let i=0;i<n;i++){
+ let a=rows[i],b=rows[(i+1)%n];
+ for(let k=0;k<2;k++){face(a[k],b[k],a[k+1]);face(a[k+1],b[k],b[k+1])}
+ if(far||rng()<.26)continue;
+ // Irregular stands of conifers follow the nearer crest.
+ for(let j=0;j<9;j++){
+ let p=a[2][0].clone().lerp(b[2][0],(j+rng())/9),h=1.9+3.4*rng()**2;
+ let offset=V(-p.z,0,p.x).normalize().multiplyScalar(h*.215);
+ p.multiplyScalar(.997);p.y-=.95;
+ face([p.clone().sub(offset),pine],[p.clone().add(offset),pine],[p.add(V(0,h,0)),pine])
+ }
+ }
+ }
+ let g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.computeVertexNormals();
+ flat('hill',0xffffff,{vertexColors:true});
+ part('hill',0,0,0,1,1,1,0,0,0,g);
+ // Leave open sky between banks and a clear view of the sunset from the bridge.
+ for(let [a,y,n] of [[-.31,59,5],[1.05,66,4],[1.79,62,2],[2.37,52,4],[3.05,74,5],[3.88,60,3],[4.39,47,2],[4.93,66,5],[5.5,46,3]]){
+ for(let j=-n;j<=n;j++){
+ let r=145+rng()*10,h=3+(n+1-Math.abs(j))*(1+rng()*3);
+ let x=Math.sin(a)*r+Math.cos(a)*j*8,z=-Math.cos(a)*r+Math.sin(a)*j*8;
+ part('cloud',x,y+h*.42+rng()*1.5,z,11+rng()*16,h,17,0,-a,0,ball)
+ }
+ }
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -1022,7 +1070,7 @@ function makeMap(){
  part(j%3?'weed':'straw',u,ground(u,v)-.015,v,1,h*(.6+rng()*.7),1,(rng()-.5)*.5,j*2.4,(rng()-.5)*.5,tuft)
  }
  }
- for(let i=0;i<65;i++){let t=i*2.4;part('hill',Math.sin(t)*115,-6,Math.cos(t)*115,53,23+rng()*56,60,0,t,0,ball);if(i%3===0)for(let j=0;j<7;j++)part('cloud',Math.sin(t)*131+j*5,23+rng()*8,Math.cos(t)*131,24,6+rng()*7,18,0,t,.08,ball)}
+ foothills()
  batch()
 }
 makeMap();lighting();
