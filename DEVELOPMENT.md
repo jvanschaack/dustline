@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, fight for rotating Relay sites or guide two squadmates to a crossing on the field map. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
 
-The creek, fuel station, bridge markings and evening lighting help players read the terrain. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Identify weapons across the lane, check their muzzle positions and make the blocked west doors usable.
+1. Test alternate Relay approaches, reward useful callouts and make nearby reloads audible.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -854,6 +854,34 @@ Review caught a random sequence change on suppressed shots and a flash trailing 
 
 ## 114 · Find the upper floor
 
-On `codex/stair-detail`, timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
+In [#121](https://github.com/jvanschaack/dustline/pull/121), timber posts support the farmhouse and barn rails. Painted risers distinguish the farmhouse from exposed barn wood. Yellow handrails and steel edges pick out the industrial stairs. All trim is decorative. Collision shapes, window counts and the map seed matched the baseline.
 
 At 32 fixed day and dusk viewpoints draw counts stayed flat and triangle counts rose 1.8% on average. A scripted walk through the west farmhouse entrance reached the 3.30 m floor without jumping. Passed 27 Node checks and 13 Chromium suites including route, glass, mantle and lighting coverage. [Before](docs/treads/before.jpg) · [Farmhouse](docs/treads/farm.jpg) · [Dusk](docs/treads/dusk.jpg) · [Climb comparison](docs/treads/compare.webm)
+
+## 115 · Play the other end
+
+In [#122](https://github.com/jvanschaack/dustline/pull/122), Start north and Start south let Blue change its opening side on the report. Rematch repeats that side. Lobby starts and drills still open in the south. Cyber rotates every two rounds with the data centers in the right places. This choice stays out of saved profiles.
+
+Independent simulation caught north-start Deathmatch sentries heading to the far buildings. With window assignments keyed to the current end, all 31 assignments targeted home windows and 12 sentries reached them, up from zero. All 1,305 spawns faced the right way across nine scripted matches. Passed 27 Node checks and 83 Chromium suites, including five menu sizes, all 20 players and keyboard operation. In an offline Chrome run, switching ends opened Relay at z = −56. Closing the map after a two-ally order preserved yaw and pitch exactly. Firing, reloading and throwing produced no JavaScript or WebGL errors. [Before](docs/rematch/before.jpg) · [Compact report](docs/rematch/small.jpg) · [Scripted 6v6 result](docs/rematch/result.jpg) · [Northern defense](docs/rematch/map.jpg)
+
+### Design review
+
+West doors, recognizable weapons and a choice of opening end make it easier to try different approaches with the same kit. The next question is how often the opposing squad can meet you at a site. In 24 scripted Relay matches, both teams entered only 35 of 61 complete rotations after the opening Bridge. At Windmill, many runners died on the far bank. Test another route and a second chance to send a scout before changing scores or weapon damage. Look for ways to reward helping a teammate without adding more controls.
+
+## 116 · Keep steep aim after closing the map
+
+In [#123](https://github.com/jvanschaack/dustline/pull/123), the free cursor uses the same reversible vertical curve when looking sharply up or down. Repositioning with X, the map, the scoreboard or a window exit could previously discard the stroke origin above 69°. The first move after a change of zoom or keyboard aim now starts from the new angle. Within one pixel of the hard limit, an outward push lets the next inward motion take effect immediately. A full pullback after that push can reach level without swinging to the opposite limit. Captured mouse input keeps its existing gain.
+
+In an offline scripted Chrome run at 1280 × 720 and sensitivity 3, the same cursor return went from +73.94° to −77.19° before and returned to +73.94° after. At default sensitivity in a 1080-pixel-high window, a 109° error also fell to zero. Passed 27 Node checks, 10 Chromium suites and an offline Chrome mouse suite on the portable copy. Added both signs, exact edges, the final pixel, 48 return strokes, keyboard aim and the Lodestar. An independent sweep covered 900 simulated input sequences. Physical mouse feel still needs a player retest. [Before](docs/steep/before.jpg) · [After](docs/steep/after.jpg) · [Same inputs, corrected view on the right](docs/steep/compare.webm)
+
+## 117 · Hear nearby reloads
+
+In [#124](https://github.com/jvanschaack/dustline/pull/124), soldiers use the same mechanical sounds as the player for magazine changes, individual shells, pumps and bolts. Distance, walls and the listener’s direction shape each sound. Six remote voices favor louder sources and leave room for the player. Switching guns or dying cancels that soldier’s cues. Replay suppresses live reloads.
+
+The [old tones](docs/field-cues/before.mp3) and [new sounds](docs/field-cues/after.mp3) were rendered three metres left and right at the south spawn. The clip isolates pump and bolt cycles from gunfire. In a separate 48 kHz offline render, the click of a magazine seating at four metres peaked at 0.065 versus 0.277 for the player. A wall reduced it by 14.9 dB. Nineteen simultaneous remote starts peaked near 0.35 and left the local cue playing. Passed 27 Node checks and 14 Chromium suites.
+
+## 118 · Credit a useful callout
+
+On `codex/spot-assist`, a nearby teammate who turns toward an out-of-view report and directly eliminates the reported enemy within three seconds earns the caller 25 points and one assist. Spotting and damaging the same enemy count once. No tracking, extra kills or streaks. Review found an ally already facing the enemy could trigger an assist with a delayed vision check. Requiring a turn from outside the usual field of view fixed that case.
+
+A staged bridge fight with live bot aim produced the same lethal shot 1.1 seconds after the call, with the caller’s score changing from zero to 25. Passed 27 Node checks and 15 Chromium suites, including both immediate and delayed vision checks, indirect attacks, expiration, non-listeners, Hardcore, damage overlap and all three modes. [Before](docs/spot/before.jpg) · [Spot assist](docs/spot/after.jpg)
