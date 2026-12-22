@@ -76,8 +76,51 @@ async function run(){
     await page.evaluate(()=>injure(0));
     await page.keyboard.press('ArrowRight');
     assert.deepEqual(await view(),[2,null,null]);
+    await page.setViewportSize({width:800,height:450});
+    await page.waitForFunction(()=>hud.width===800,null,{polling:20});
+    await page.evaluate(()=>{
+      const check=(ok,why)=>{if(!ok)throw Error(why)};
+      function setup(){
+        Object.assign(opt,{mode:1,hc:true,allies:3,enemies:1});
+        start();now=10;ends=170;paused=false;phase='live';keys.KeyF=false;
+        const [,flint,echo,kit,enemy]=units;
+        me.p.set(0,0,9);me.yaw=0;me.pitch=.06;
+        flint.p.set(-.76,0,7.34);echo.p.set(1.23,0,7.05);kit.p.set(-1.68,0,6.88);
+        enemy.p.set(-45,0,-55);damage(flint,null,200,'Fall');now=16;
+        return [flint,echo,kit]
+      }
+      let [flint,echo,kit]=setup();
+      interact(kit,flint);keys.KeyF=true;interact(me);
+      check(!me.action&&!actionHint,'offered a duplicate revive');
+      damage(echo,null,200,'Fall');keys.KeyF=false;interact(me);
+      check(actionHint.includes('ECHO'),'missing unattended target');
+      keys.KeyF=true;interact(me);now+=1.5;interact(me);view();
+      check(me.action?.target===echo&&rescuer(flint)===kit,'double booking');
+      check(labels.includes('Reviving Echo')&&labels.includes('2.5s')&&
+        labels.some(s=>String(s).includes('Kit reviving Flint  2.5s')),'missing live progress');
+      const clearHold=()=>markerBoxes.length===3&&markerBoxes.every(b=>Math.abs(b.x-400)>b.half+136||
+        b.y<225+42||b.y-32>225+86);
+      check(clearHold(),'marker obscured the hold');
+      // The EMP pushes the second rescue caption sideways over our progress bar.
+      me.yaw=-1.4;me.pitch=.7;view();
+      check(clearHold()&&labels.some(s=>String(s).includes('Kit reviving Flint  2.5s')),
+        'displaced rescue caption obscured the hold or disappeared');
+      kit.target=units.at(-1);interact(kit,flint);now+=2.5;interact(me);
+      check(!echo.dead&&flint.down&&me.revives===1&&me.score===100&&!actionHint&&
+        messages[0].s.includes('Echo'),'interruption redirected hold or lost credit');
+      interact(me);check(me.action?.target===flint,'did not pick up abandoned rescue');
+      // The defending player must be able to drop a rescue and defuse immediately.
+      Object.assign(emp,{planted:true,team:1,p:me.p.clone(),end:now+10});
+      interact(me);check(me.action?.name==='Defuse'&&!rescuer(flint),'rescue blocked defuse');
+      [flint]=setup();
+      me.p.set(-18.5,0,13);flint.p.set(-18.5,0,14);keys.KeyF=true;interact(me);view();
+      check(!me.action&&!actionHint&&labels.some(s=>String(s).includes('BLOCKED')),'wall prompt');
+      me.p.x=flint.p.x=-21;smoke=[{p:V(-21,1,13.5),r:1}];interact(me);
+      check(me.action?.target===flint,'smoke prevented physical reach');
+      keys.KeyF=false;interact(me);check(!me.action&&!rescuer(flint),'stale rescue after release');
+    });
     assert.deepEqual(errors,[]);
-    console.log('Spectator switching, rescuer priority, interruptions, bleed deadline, revival and solo fallback passed');
+    console.log('Spectating, concurrent rescues, progress, defuse priority, cover, bleed deadline and solo fallback passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
