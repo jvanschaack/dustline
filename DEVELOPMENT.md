@@ -476,6 +476,12 @@ In 64 silent movements behind smoke, tracking fell from 64/64 to zero. In these 
 
 ## 61 · Mill Creek field map
 
-On `codex/field-map`, hold M in live matches or Cyber setup to check routes, sites, score and rotation timing. The clock and movement continue. Clicking closes the map without firing and mouse movements on the map cannot turn the camera. Hardcore hides player contacts. Corrected the phantom east bridge on all maps. The drill keeps its existing M binding.
+In [#68](https://github.com/jvanschaack/dustline/pull/68), hold M in live matches or Cyber setup to check routes, sites, score and rotation timing. The clock and movement continue. Clicking closes the map without firing and mouse movements on the map cannot turn the camera. Hardcore hides player contacts. Corrected the phantom east bridge on all maps. The drill keeps its existing M binding.
 
 26 Node tests and 15 browser suites passed across integration and reruns. A browser reload timeout cleared on rerun. Fixed an 854×480 guide overflow and added a check for objective rings hidden behind the player marker at 320×300. The maps use controlled match states. [Approach](docs/field-map/approach.jpg) · [Relay](docs/field-map/bridge.jpg) · [Hardcore](docs/field-map/cyber.jpg) · [Small display](docs/field-map/small.jpg).
+
+## 62 · Foothills beyond Mill Creek
+
+On `codex/skyline`, two procedural ridges and pine stands share a single unshadowed mesh. The new clouds leave a gap over the setting sun. All terrain lies beyond the playable square. Compared [roof before](docs/skyline/before-south.png) and [after](docs/skyline/after-south.png), [dusk before](docs/skyline/before-sunset.png) and [after](docs/skyline/after-sunset.png).
+
+26 Node tests and eleven browser suites passed. Checked 128 directions for open seams and compared day, dusk, shadows and scope. Across twelve directions with seven bots at 640×360, mean outdoor draws changed from 81.6 to 80.7 and triangles from 50,237 to 49,409. Scoped triangles rose from 21,768 to 22,120 because both ridges share one draw. Software Chrome median frame samples changed from 51.25 to 49.85 ms outdoors and 29.2 to 28.4 ms scoped. Timing differences are too small to claim a speedup.
