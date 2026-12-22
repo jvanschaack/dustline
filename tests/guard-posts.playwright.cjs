@@ -69,7 +69,13 @@ async function run(){
       red.p.set(0,0,38);red.stuck=.35;
       check(orders(red)===original,'crowded the next post during the opening spread');
       now+=3.1;
+      red.p.set(2,0,31.45);
+      check(orders(red)===original,'held the truck entrance during the first wave');
+      red.p.set(0,0,38);
       check(!original.equals(red.p)&&orders(red).equals(red.p),'blocked guard kept pushing');
+      now+=3;
+      red.p.set(2,0,31.45);
+      check(orders(red).equals(red.p),'late guard still pushing at the truck');
       hold(blue,emp.p,C.defuse);
       check(emp.carrier===blue&&!emp.planted,'failed to retake device');
       hold(blue,sites[1],C.plant);

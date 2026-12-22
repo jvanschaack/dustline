@@ -795,6 +795,105 @@ function prairieTuft(){
  for(let m of [M.weed,M.straw]){m.side=T.DoubleSide;m.vertexColors=true;m.onBeforeCompile=grassShader}
  return g
 }
+// The same atlas supplies the canopy lettering and the four mechanical meters.
+function fuelStation(){
+ const art=document.createElement('canvas'),g=art.getContext('2d');
+ art.width=1024;art.height=768;
+ const bar=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const text=(s,x,y,size,c,font='Impact, sans-serif')=>{
+ g.textAlign='center';g.font='bold '+size+'px '+font;g.fillStyle=c;g.fillText(s,x,y)
+ };
+ const ivory='#ffefc6',navy='#143441',amber='#ffb844',oxide='#bd402b';
+ bar(0,0,1024,512,navy);
+ // Winged prairie sun and speed stripes.
+ for(let i=0;i<3;i++)for(let side of [0,1]){
+ let w=136-i*36;bar(side?843:181-w,49+32*i,w,18,i?oxide:amber)
+ }
+ g.beginPath();g.arc(267,92,68,0,pi*2);g.fillStyle=amber;g.fill();
+ for(let j=0;j<4;j++)bar(192,88+j*19,150,6+j*2,navy);
+ g.save();g.translate(580,0);g.transform(1,0,-.14,1,14,0);
+ text('MILL CREEK',0,126,101,ivory);g.restore();
+ bar(0,190,1024,322,ivory);
+ bar(21,205,982,280,navy);
+ for(let j=0;j<2;j++){
+ let y=222+120*j;
+ text(j?'GALLONS':'SALE   $',244,y+69,52,ivory,'Arial Narrow');
+ bar(422,y,544,98,'#d7ddbd');
+ text(j?'006.42':'024.33',689,y+80,91,'#1b3130','Consolas')
+ }
+ for(let i=0;i<4;i++){
+ bar(256*i,512,256,256,navy);
+ text('0'+(i+1),256*i+128,684,146,ivory);
+ bar(256*i+51,704,154,11,amber)
+ }
+ let map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ M.sign=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22});
+ // Bake all twenty faces into one draw.
+ const positions=[],uv=[];
+ function sign(x,y,z,angle,w,h,top,height,left=0,width=1024){
+ for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+ let d=(u-.5)*w;
+ positions.push(x+d*Math.cos(angle),y+(v-.5)*h,z-d*Math.sin(angle));
+ uv.push((left+u*width)/art.width,1-(top+(1-v)*height)/art.height)
+ }
+ }
+ let number=0;
+ const cream=0xffe8ba,red=0xb83521,blue=0x123342,black=0x23292b;
+ // Hold the gameplay footprint constant. The cream pump body remains penetrable.
+ M.pump=fieldGear.clone();
+ const pump=rigidPart(b=>{
+ b(black,0,.08,0,1.12,.16,.78);
+ b(red,0,.56,0,1.07,.83,.73);
+ b(cream,0,1.46,0,1.10,1.04,.75);
+ b(blue,0,1.02,0,1.12,.09,.77);
+ b(red,0,1.965,0,1.12,.095,.77);
+ for(let s of [-1,1]){
+ b(blue,0,1.48,.38*s,.93,.6,.042);
+ b(black,.33,1.13,.38*s,.19,.068,.038);
+ for(let j=0;j<3;j++)b([0x4b9167,0xffbb38,red][j],-.34+j*.14,1.13,.38*s,.1,.067,.04);
+ for(let j=0;j<3;j++)b(blue,0,.27+j*.05,.369*s,.69,.018,.012);
+ b(cream,0,.81,.369*s,1.07,.055,.015)
+ }
+ // A looped black hose, handle and trigger guard on the aisle side.
+ b(black,.57,1.24,0,.065,.36,.16);
+ b(0xebaa30,.606,1.24,.034,.084,.26,.073,cube,.24);
+ const path=[[1.61,-.18],[1.66,-.28],[1.59,-.36],[.43,-.36],[.25,-.28],[.19,-.1],[.25,.09],[.43,.18],[1.06,.1]];
+ for(let j=1;j<path.length;j++){
+ let [y,z]=path[j-1],[u,v]=path[j];
+ b(black,.613,(y+u)/2,(z+v)/2,.055,Math.hypot(u-y,v-z)+.025,.055,cube,Math.atan2(v-z,u-y))
+ }
+ }).children[0].geometry;
+ box('stucco',44,4.73,18,17,.44,13);
+ part('rust',44,4.86,18,17.15,.24,13.15);
+ part('trim',44,4.55,18,17.1,.12,13.1);
+ for(let s of [-1,1]){
+ sign(44,4.77,18+s*6.59,s<0?pi:0,4.9,.82,3,178);
+ sign(44+s*8.59,4.77,18,s*pi/2,4.9,.82,3,178);
+ part('dark',44,4.43,18+4*s,16.56,.13,.22);
+ part('dark',44+s*5,4.41,18,.22,.18,12.7);
+ for(let dx of [-3.7,3.7]){
+ part('dark',44+dx,4.455,18+s*2.7,1.73,.14,.44);
+ part('lamp',44+dx,4.37,18+s*2.7,1.56,.05,.33)
+ }
+ }
+ for(let x of [39,49])for(let z of [14,22]){
+ box('rust',x,2.2,z,.48,4.6,.48);
+ collider('tin',x,1,z+1,1.1,2,.75,true);
+ part('pump',x,0,z+1,1,1,1,0,x===39?0:pi,0,pump);
+ for(let s of [-1,1]){
+ sign(x,1.48,z+1+s*.404,s<0?pi:0,.89,.552,191,315);
+ sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,516,248,number*256+4,248)
+ }
+ number++;
+ part('trim',x,3.42,z,.51,.22,.51);
+ part('dark',x,.36,z,.52,.72,.52)
+ }
+ const labels=new T.BufferGeometry();
+ labels.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ labels.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ labels.computeVertexNormals();
+ part('sign',0,0,0,1,1,1,0,0,0,labels)
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -805,9 +904,7 @@ function makeMap(){
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
  for(let x of bridges){box('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
  layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
- // Service station
- box('stucco',44,4.73,18,17,.44,13);part('rust',44,4.62,18,17.1,.38,13.1);
- for(let x of [39,49])for(let z of [14,22]){box('rust',x,2.2,z,.48,4.6,.48);box('white',x,1,z+1,1.1,2,.75,true);part('dark',x,1.43,z+1,.94,.54,.84);part('rust',x,.44,z+1,1.17,.9,.84)}
+ fuelStation();
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}
  for(let [x,z] of [[-52,17],[-34,14],[-9,36],[31,39],[54,29],[8,23],[48,49],[-29,42],[52,12],[-43,25],[-55,43],[24,45],[-36,38]])tree(x*s,z*s,.87+rng()*.62,rng()<.36);
@@ -2397,14 +2494,25 @@ function moveRelay(){
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
  r.next=V(nx,0,nz);r.scouts=[];
- // Spread arrivals across clear ground inside the perimeter.
+ // Reserve a separate spot for each of the 19 possible bots, skipping blocked or repeated cells.
  r.spots=[];
- for(let i=0;i<20;i++){
+ for(let i=0;i<60&&r.spots.length<19;i++){
  let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
- if(grid[node(u,v)]&&ground(u,v)===0&&!r.spots.some(p=>p.x===u&&p.z===v))r.spots.push(V(u,0,v))
+ let p=V(u,0,v);
+ if(grid[node(u,v)]&&ground(u,v)===0&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
  }
  for(let a of units){a.path=[];a.nextPath=0}
  if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
+}
+// Near the point, plan around teammates who have settled on the approach.
+// Only mask their cells on a local copy of the ground grid.
+function relayRoute(a,g){
+ if(a.p.y>0||a.p.distanceTo(relay.p)>12)return route(a.p,g);
+ let free;
+ for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&inZone(u)){
+ free??=grid.slice();free[node(u.p.x,u.p.z)]=0
+ }
+ return free?floorRoute(a.p,g,free):route(a.p,g)
 }
 function relayLogic(){
  let r=relay,end=Math.min(now,ends);
@@ -2657,10 +2765,11 @@ const guardOffsets=[[4,9],[0,3],[-6,0],[6,0],[-4,6],[4,6],[-2,7],[2,7],[-4,9],[0
 function guardPost(a){
  let posts=emp.posts??=guardOffsets.map(([x,z])=>emp.p.clone().add(V(x,0,z*side(a.team))));
  let i=a.id%posts.length;
- // Give the squad room to fan out first. Accept a tighter fallback once
- // the entrance has cleared so a stranded guard can still cover the device.
- let spacing=emp.end-now>C.fuse-3?2:.75;
- if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<11&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
+ // Fan out and keep the approach truck clear in the first wave.
+ // Late arrivals can cover from the truck if a standing teammate fits.
+ let elapsed=now-(emp.end-C.fuse),late=elapsed>=6;
+ let spacing=elapsed<3?2:late?.61:.75;
+ if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<(late?12:10.5)&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }
@@ -2836,18 +2945,22 @@ function bot(a){
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
- if(posted||holding||guard||covering||protecting||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
+ let toZone=relay?.spots.includes(g);
+ a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
+ if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
- if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
+ if(pathBudget&&now>a.nextPath){a.path=toZone?relayRoute(a,g):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
  let dest=a.path.at(-1)||g;v=dest.clone().sub(a.p);v.y=0;
  if(v.length()>.2){v.normalize();speed=botSpeed(a);
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
- v.addScaledVector(dir(a.yaw+pi/2),headingToPost?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
- if(headingToPost)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
+ let crowded=headingToPost||toZone;
+ v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
+ if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
  }
@@ -3664,8 +3777,23 @@ function grenadeWarning(g,{u,v,angleTo}){
  circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
  line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
 }
+// The opaque scope surround hides most of a wide framebuffer. Clip only the
+// color pass, with a two-pixel HUD margin for antialiasing and render scaling.
+const scopeRadius=h=>h*.438;
+function scopeVisible(){
+ return !paused&&!me.dead&&scoped(me)&&ads>.88&&!(emp&&(phase==='warm'||phase==='result'))
+}
+function drawThroughScope(){
+ let r=scopeRadius(hud.height)+2;
+ let x=Math.max(0,Math.floor(world.width*(.5-r/hud.width)));
+ let y=Math.max(0,Math.floor(world.height*(.5-r/hud.height)));
+ renderer.setScissor(x,y,world.width-2*x,world.height-2*y);
+ renderer.setScissorTest(true);
+ try{renderer.render(scene,camera)}
+ finally{renderer.setScissorTest(false)}
+}
 function drawScope(x,y,h){
- const r=h*.438,step=r/17;
+ const r=scopeRadius(h),step=r/17;
  ctx.save();ctx.translate(x,y);
  ctx.beginPath();ctx.rect(-x,-y,x*2,h);ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#090b0c';ctx.fill('evenodd');
  circle(0,0,r,ink,6);circle(0,0,r+5,'#3a4144',1);
@@ -3788,7 +3916,7 @@ function cyberBreak(w,h){
 }
 function hudDraw(){
  markerBoxes.length=nameBoxes.length=0;
- let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
+ let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scopeVisible();
  let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
@@ -4079,7 +4207,8 @@ function loop(ms){
  for(let o of hidden)o.visible=false;
  renderer.render(scene,camera);
  for(let o of hidden)o.visible=true
- }else renderer.render(scene,camera);
+ }else if(scopeVisible()&&!(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate))drawThroughScope();
+ else renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}
  hudDraw()

@@ -11,6 +11,7 @@ async function run(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{
       let n=42;
+      window.reseed=()=>{n=42};
       Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
       window.requestAnimationFrame=()=>0;
     });
@@ -68,8 +69,43 @@ async function run(){
       opt.mode=1;start();if(relay||!emp||phase!=='warm')return false;
       opt.mode=0;start();return !relay&&!emp&&phase==='live';
     }));
+    // Let one squad at a time advance without combat hiding congestion at the point.
+    await page.evaluate(()=>{
+      for(const team of [0,1]){
+        Object.assign(opt,{mode:2,hc:false,diff:1,allies:9,enemies:10});
+        window.reseed();start();paused=false;dt=1/60;
+        const active=units.filter(a=>a!==me&&a.team===team);
+        for(const a of units){
+          a.nextThink=300;
+          if(!active.includes(a))a.p.set(50+a.id/4,0,50);
+        }
+        for(let i=0;i<5;i++){
+          const assigned=units.slice(1).map(a=>orders(a));
+          if(new Set(assigned.map(p=>node(p.x,p.z))).size!==19)throw Error(relay.name+' repeated post');
+          for(let frame=0;frame<2400;frame++){
+            now+=dt;pathBudget=1;
+            for(const a of active){
+              bot(a);
+              if(frame>=1500&&(!inZone(a)||!a.grounded||a.speed>.1||a.stuck))
+                throw Error(relay.name+' failed to settle '+a.name);
+            }
+          }
+          moveRelay();
+        }
+      }
+      // A stationary teammate blocks one bridge cell only for this route.
+      for(const a of units)a.p.set(50+a.id/4,0,50);
+      const [,a,b]=units;
+      a.p.set(0,0,4);b.p.set(0,0,1);b.speed=0;
+      const path=relayRoute(a,V(0,0,-1));
+      if(!path.length||path.some(p=>p.equals(b.p))||!grid[node(0,1)])throw Error('occupied bridge path');
+      a.stuck=.4;a.move.set(0,0,0);bot(a);
+      if(!a.heldSpot)throw Error('failed to hold scoring ground');
+      relay.scouts.push(a);bot(a);
+      if(a.heldSpot||orders(a)!==relay.next)throw Error('stale hold blocked scout order');
+    });
     assert.deepEqual(errors,[]);
-    console.log('Relay save, contest, 5 sites, 10 rotations, split tick, match, respawns and bot arrival passed');
+    console.log('Relay save, contest, 5 sites, 10 rotations, split tick, match, respawns, full squads and occupied routes passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
