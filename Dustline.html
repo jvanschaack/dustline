@@ -90,6 +90,43 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .boardActions button{height:37px;font-size:14px}
 }
 @media(max-width:620px){.rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}}
+.bench{display:grid;grid-template-columns:1.23fr 1fr;width:min(100%,1450px);margin:auto 0;gap:clamp(12px,2vw,38px)}
+.bench .wide{width:auto;min-width:0;margin:0}
+.weaponSheet{display:flex;flex-direction:column;min-width:0;background:#101c23f7;border-top:3px solid var(--gold);padding:clamp(15px,1.6vw,28px)}
+.weaponSheet h2{font-size:clamp(29px,4.8vh,54px);margin:4px 0 0}
+.weaponSheet small{color:var(--gold);letter-spacing:2px}
+.product{position:relative;flex:1;min-height:128px;margin-block:12px}
+.product canvas{inset:0}
+.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:0}
+.numbers div{border-top:1px solid #aec4cc4a;padding-top:9px}
+.numbers dt{font:bold 12px "Arial Narrow",Arial;text-transform:uppercase;letter-spacing:1px;color:#b4c9d3}
+.numbers dd{margin:3px 0 0;font:bold clamp(17px,1.5vw,26px) Consolas,monospace}
+.weaponSheet p{margin:16px 0 0;color:white;font-size:clamp(13px,1.04vw,17px)}
+.weaponSheet strong{color:var(--gold)}
+@media(max-width:1200px){
+ .bench .wide{padding-inline:14px}.bench .grid{column-gap:10px}.bench select{font-size:13px;padding-inline:4px}
+ .bench .wide small{letter-spacing:.5px;font-size:11px}
+ .bench .wide .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .numbers dt{font-size:11px;letter-spacing:.4px}.numbers dd{font-size:15px}
+}
+@media(max-height:670px) and (min-width:1201px){
+ .bench .wide .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:510px){
+ .bench .wide{padding-block:8px}.bench .wide h2{margin:0 0 6px}
+ .bench .kicker{display:none}.bench select{padding-block:3px}
+ .weaponSheet{padding:12px}.numbers{row-gap:8px}
+ .weaponSheet p{margin-top:10px}
+}
+@media(max-width:759px){
+ .bench{display:flex;flex-direction:column-reverse;gap:0}
+ .bench .wide{max-width:none}.bench .wide .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .product,.weaponSheet h2,.weaponSheet small{display:none}
+ .weaponSheet{padding:9px 14px;border-left:3px solid var(--gold);border-top:none}
+ .numbers{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .numbers div{border:none;padding:0}.numbers dt{font-size:10px}
+ .numbers dd{font-size:14px}.weaponSheet p{margin-top:5px;font-size:12px}
+}
 </style></head>
 <body><canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
@@ -551,6 +588,8 @@ function animateUnit(a,p=a){
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
+function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
+function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
 const side=t=>(t? -1:1)*(opt.mode&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
 function spawn(a){
  a.kit=kit(a);a.post=null;a.withdraw=null;let s=side(a.team),best=-1e6;
@@ -645,9 +684,9 @@ function look(a){return dir(a.yaw+(a===me?drift+Math.sin(now*2)*sway:0),a.pitch+
 const shotEpsilon=1e-8;
 function weaponReadyAt(a){return Math.max(a.ready,a.nextShot[a.weapon]||0)}
 function reload(a){
- let i=a.weapon,w=W[i];if((a===me&&throwing)||a.dead||a.reload||!a.reserve[i]||a.ammo[i]>=mag(a,i)||weaponReadyAt(a)>now+.32)return;
+ let i=a.weapon;if((a===me&&throwing)||a.dead||a.reload||!a.reserve[i]||a.ammo[i]>=mag(a,i)||weaponReadyAt(a)>now+.32)return;
  if(a===me)a.aiming=false;
- a.reloadTime=w.reload*(a.ammo[i]&&i!==4?.78:1)*(a.kit.q===0?.72:1);a.reload=now+a.reloadTime;sound(445,.1,.24,a.p,.6)
+ a.reloadTime=reloadSeconds(i,a.kit,a.ammo[i]);a.reload=now+a.reloadTime;sound(445,.1,.24,a.p,.6)
 }
 function refill(a){
  let i=a.weapon,n=Math.min(i===4?1:mag(a,i)-a.ammo[i],a.reserve[i]);a.ammo[i]+=n;a.reserve[i]-=n;a.reload=0;sound(710,.095,.24,a.p,.5);if(i===4)reload(a)
@@ -705,7 +744,7 @@ function fire(a){
  }else if(!hitInfo.obj&&victim){
  if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
  else if(opt.hc||victim.team!==a.team){
- let range=w.range*(quiet?.74:1),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
+ let range=fullRange(i,a.kit),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
  if(i===3&&zone==='torso'&&p.y>victim.p.y+victim.h*.61)mult=1.35;
  damage(victim,a,w.dmg*drop*mult*hitInfo.loss,w.name,zone==='head');impact(p,'blood')
  }
@@ -764,24 +803,47 @@ const flashMaterial=(()=>{
 })();
 function makeGun(){
  if(gun)hands.remove(gun);
- gun=group(hands);let i=me.weapon,k=i===5?-1:me.kit.a,pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i],stock=shot?'grip':i===3?'sleeve':'poly';
+ ({gun,magazine,bolt,arms,blade,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
+}
+function buildWeapon(parent,i,k,display=false){
+ let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i],stock=shot?'grip':i===3?'sleeve':'poly';
  const b=(m,...v)=>mesh(gun,m,...v);
  b(stock,0,-.045,.075,.135,.155,.37);b('gun',0,0,-.13,.124,.146,pistol?.32:.46);b('poly',0,-.13,-.074,.088,.23,.12,-.19);
  b('poly',0,.064,-.16,.132,.025,pistol?.29:.455);
  if(!pistol){b(stock,0,-.012,-.41,.114,.119,len*.47);for(let j=0;j<12;j++)b('gun',0,.083,-.03-j*.031,.123,.014,.016);
  for(let j=0;j<7;j++)b('dark',0,0,-.35-j*len*.044,.12,.092,.014)}
- b('gun',0,.009,-len*.76,.054,.054,len*.52);b('poly',0,.009,-len,k===2?.082:.072,k===2?.082:.072,k===2?.26:.087,pi/2,0,0,tube);
+ b('gun',0,.009,-len*.76,.054,len*.52,.054,tube,pi/2);
+ let diameter=k===2?.082:.072;
+ b('poly',0,.009,-len-(k===2?.105:0),diameter,k===2?.26:.087,diameter,tube,pi/2);
+ if(!pistol){
+ b('rubber',0,-.057,.257,.143,.194,.036,.06);
+ b('gun',0,.03,.15,.112,.044,.18);
+ b('dark',0,-.097,-.145,.031,.09,.029,.28);
+ b('gun',0,-.146,-.144,.038,.017,.12);
+ for(let j of [-1,1]){
+ b('slate',j*.068,-.055,.148,.01,.058,.115,-.22);
+ b('ochre',j*.068,-.055,.184,.012,.062,.018,-.22);
+ b('dark',j*.064,-.181,-.056,.008,.039,.07,-.19)
+ }
+ }
  b('steel',-.064,0,-.18,.007,.04,.13);b('ochre',-.068,.017,-.11,.006,.012,.054);
  for(let j of [-1,1])b('dark',.066*j,-.023,-.084,.007,.018,.018,0,0,0,ball);
- magazine=group(gun);magazine.position.z=pistol?-.06:-.24;mesh(magazine,shot?'rust':'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12);
- bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
+ let magazine=group(gun);magazine.position.z=pistol?-.06:-.24;mesh(magazine,shot?'rust':'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12);
+ let bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
  if(k===4)b('poly',0,-.14,-.42,.065,.19,.08);
- if(i===3||k===1){b('poly',0,.145,-.19,.142,.142,.37,pi/2,0,0,tube);b('gun',0,.145,-.013,.164,.164,.08,pi/2,0,0,tube);b('slate',0,.145,.029,.133,.133,.01,pi/2,0,0,tube);b('dark',0,.222,-.14,.055,.065,.055)}
+ if(i===3||k===1){
+ b('poly',0,.16,-.19,.115,.37,.115,tube,pi/2);
+ for(let z of [-.36,-.013])b('gun',0,.16,z,.152,.08,.152,tube,pi/2);
+ b('slate',0,.16,.029,.133,.01,.133,tube,pi/2);
+ b('dark',0,.23,-.14,.055,.065,.055);b('poly',0,.1,-.18,.08,.08,.16)
+ }
  else if(k===0){for(let j of [-1,1])b('poly',j*.061,.141,-.184,.012,.12,.05);b('poly',0,.204,-.184,.133,.018,.05);b('glass',0,.145,-.184,.113,.097,.012);b('dot',0,.145,-.168,.006,.006,.007)}
- else{b('gun',0,.104,-len+.064,.015,.071,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
- arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
- b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);blade=b('steel',-.24,.05,-.45,.04,.07,.52);
- muzzle=new T.Sprite(flashMaterial);muzzle.position.set(0,.01,-len-.12);gun.add(muzzle)
+ else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
+ if(display)return gun;
+ let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
+ b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);let blade=b('steel',-.24,.05,-.45,.04,.07,.52);
+ let muzzle=new T.Sprite(flashMaterial);muzzle.position.set(0,.01,-len-.12);gun.add(muzzle);
+ return {gun,magazine,bolt,arms,blade,muzzle}
 }
 function scoped(a){return a.weapon===3||a.weapon!==5&&a.kit.a===1}
 function viewModel(){
@@ -1354,9 +1416,45 @@ function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
 function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
 function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
+function weaponSheet(k){
+ let i=k.w,w=W[i],range=+fullRange(i,k).toFixed(1),capacity=mag({kit:k},i);
+ let stats=[['Base dmg',w.dmg+(i===4?' × 8':'')],['Fire rate',w.rpm+' rpm'],['Magazine',capacity+' rds'],
+ ['Falloff',range+' m'],['Aim time',Math.round(w.ads*1000)+' ms'],[i===4?'Per shell':'Full reload',+reloadSeconds(i,k,false).toFixed(2)+' s']];
+ let effect=['Red dot for close targets','Hold Shift to steady your aim','Quieter shots, shorter range','Adds '+(capacity-w.cap)+' rounds','34% less vertical kick'][k.a];
+ if(i===3&&k.a===0)effect='Built-in 4× scope overrides the reflex sight';
+ return '<aside class="weaponSheet" aria-label="Primary weapon details"><small>'+w.type+'</small><h2>'+w.name+
+ '</h2><div class="product"><canvas id="preview" aria-hidden="true"></canvas></div><dl class="numbers">'+
+ stats.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+
+ '</dl><p><strong>'+att[k.a]+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
+}
+// Render the same weapon geometry into a still on menu refresh, using the existing WebGL context.
+let showcase;
+function drawPreview(canvas){
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
+ if(!showcase){
+ let stage=new T.Scene(),key=new T.DirectionalLight(0xffedcc,3.5),rim=new T.DirectionalLight(0xb1dfff,4);
+ stage.background=new T.Color(0x31414b);
+ key.position.set(-2,3,4);rim.position.set(2,2,-2);
+ stage.add(key,rim,new T.HemisphereLight(0xe7f3ff,0xb8c7d2,1.45));
+ showcase={stage,cam:new T.OrthographicCamera(-1,1,1,-1,.01,6)}
+ }
+ let {stage,cam,model}=showcase,k=opt.kits[opt.slot];
+ if(model)stage.remove(model);
+ model=showcase.model=buildWeapon(stage,k.w,k.a,true);
+ model.rotation.set(.22,pi/2+.35,0);
+ let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(V());
+ model.position.sub(bounds.getCenter(V()));
+ let aspect=canvas.clientWidth/canvas.clientHeight;
+ let w=canvas.width=Math.min(world.width,Math.round(world.height*aspect),canvas.clientWidth*2);
+ let h=canvas.height=Math.round(w/aspect),r=.56*Math.max(size.y,size.x/aspect);
+ cam.left=-r*aspect;cam.right=r*aspect;cam.top=r;cam.bottom=-r;cam.position.z=3;cam.updateProjectionMatrix();
+ renderer.setViewport(0,0,w,h);renderer.clear();renderer.render(stage,cam);
+ canvas.getContext('2d').drawImage(world,0,world.height-h,w,h,0,0,w,h);
+ renderer.setViewport(0,0,world.width,world.height)
+}
 function loadout(){
  let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'</small>'+primary('Equip class','menu(0)')+'</section>'
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
@@ -1807,6 +1905,7 @@ function loop(ms){
  }else if(!playing){
  camera.position.set(-5.6,3.15,6.2);camera.lookAt(5.5,4,-20);camera.fov=clamp(88/camera.aspect,47,72);camera.updateProjectionMatrix()
  }
+ if(paused&&page===1&&!$('menu').hidden)drawPreview($('preview'));
  drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}

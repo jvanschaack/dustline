@@ -15,16 +15,21 @@ async function run() {
     await page.goto(pathToFileURL(join(__dirname, '..', 'Dustline.html')).href);
     const samples = await page.evaluate(() => {
       const original = renderer.render.bind(renderer);
-      let calls = 0;
-      renderer.render = (...args) => { calls++; original(...args); };
+      let calls = 0, previews = 0;
+      renderer.render = (...args) => {
+        if(args[0]===scene)calls++;
+        else if(args[0]===showcase?.stage)previews++;
+        else throw Error('Unexpected menu render');
+        original(...args);
+      };
       for (let i=1;i<=300;i++) loop(i*1000/60);
-      if (calls) throw Error('Static lobby redrew');
+      if (calls||previews) throw Error('Static lobby redrew');
       for (const change of [() => step('weather',1), resize, () => menu(1)]) {
         change();
         loop(last+17);
         loop(last+17);
-        if (calls!==1) throw Error('Expected a single lobby refresh');
-        calls=0;
+        if (calls!==1||previews!==Number(page===1)) throw Error('Unexpected lobby or armory refresh count');
+        calls=previews=0;
       }
       renderer.render = original;
       const grass = scene.children.filter(o => o.material===M.weed||o.material===M.straw);

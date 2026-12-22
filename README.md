@@ -15,6 +15,8 @@ Choose **Deploy** and then **Start Match**. For mouse capture, open the file dir
 
 Hardcore is on by default in Cyber Attack and can be toggled for either mode. Custom classes and settings are saved in the browser.
 
+In **Create-a-Class**, choose a custom slot to edit a loadout. The weapon stats reflect your attachment and perks. Falloff is the distance where damage starts to decrease. Reload time assumes an empty magazine, except for the Bracken, which loads one shell at a time. Changes during a match take effect on the next spawn.
+
 Choose **Steel drill** from the lobby to practice with your active class at a fixed firing line. The first shot starts a 30-second timer. Hit the gold plate for 100 points or its red center for 150. Each hit lights another target. A shotgun blast scores once. You have unlimited reserves and still need to reload. **Try again** starts a fresh run and your best score stays in this browser.
 
 If **Save repaired** appears, Dustline kept the valid settings and reset damaged fields. The browser keeps the latest damaged save under `dustline2.recovery`. **Session only** means storage is unavailable and changes may be lost when you close or reload the page.
