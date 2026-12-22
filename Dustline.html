@@ -3409,7 +3409,13 @@ function enterMatch(practice=false){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
-function resetKeys(){for(let k in keys)keys[k]=false;if(drill)drill.retryAt=0;if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()}
+function resetKeys(){
+ for(let k in keys)keys[k]=false;
+ if(drill)drill.retryAt=0;
+ if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;
+ // Ignore the tail of a trackpad gesture that began before a reset.
+ wheelUsed=true;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()
+}
 document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();

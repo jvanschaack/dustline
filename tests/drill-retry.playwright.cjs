@@ -53,7 +53,18 @@ async function run(){
       const before=await page.evaluate(()=>[!!me.reload,window.requests,drill.shots]);
       assert.ok(before[0]&&before[2]===1);
       // Queue a mouse press on the reset tick. The fresh run must still wait for its first shot.
-      await page.mouse.down();await step(1);await step(80);
+      await page.mouse.down();
+      await page.evaluate(()=>{
+        const wheel=(timeStamp,deltaY)=>{
+          const e=new WheelEvent('wheel',{deltaY});
+          Object.defineProperty(e,'timeStamp',{value:timeStamp});
+          dispatchEvent(e)
+        };
+        const t=Number.isFinite(wheelAt)?wheelAt+200:500;
+        wheel(t,8);advance(1);wheel(t+15,5);
+        if(me.weapon!==me.kit.w)throw Error('Old wheel gesture switched the new loadout');
+      });
+      await step(80);
       assert.deepEqual(await page.evaluate(()=>[
         playing,paused,finished,drill.moving,drill.shots,drill.hits,drill.centers,me.score,me.reload,
         me.ammo[me.weapon],drill.plates.length,drill.active,window.requests,

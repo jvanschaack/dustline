@@ -107,7 +107,9 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
-Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time. **Try again** repeats the same drill. The middle results button switches drills. The browser keeps separate personal bests.
+Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
+
+To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 
 ## Mouse and performance
 
