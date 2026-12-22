@@ -1147,10 +1147,16 @@ Passed 27 Node checks and 24 Chromium suites. Tested both pickup orders with an 
 
 ## 156 · A landmark across the creek
 
-On `codex/mill-front`, the two approaches to each mill have a weathered wheat sign, corner drainpipes and brackets. Brick courses align across door and window sections. All art is procedural. The original openings, collision and firing lanes are intact.
+In [#164](https://github.com/jvanschaack/dustline/pull/164), the two approaches to each mill have a weathered wheat sign, corner drainpipes and brackets. Brick courses align across door and window sections. All art is procedural. The original openings, collision and firing lanes are intact.
 
 Passed 27 Node checks and 19 Chromium suites. A split wall and a solid wall matched at both tested orientations within four red channel levels. In four frozen 1152 × 648 Chrome views the full scene gained one draw call and 332–428 triangles. The lane went from 80 draws and 37,861 triangles to 81 and 38,289. [Before](docs/mill-front/before.jpg) · [After](docs/mill-front/after.jpg) · [Paired pan](docs/mill-front/compare.webm) · [Dusk](docs/mill-front/dusk.jpg) · [Yard](docs/mill-front/yard.jpg)
 
 ### Design review after 156
 
 The same shapes now connect a class preview, a visible throw and a grenade in flight. The pouch makes a player weigh a few loaded shots against a refill. Another pickup key would crowd that choice. Keep progression focused on personal records. Weather and recognizable buildings give players a reason to choose their approach, but a low pine can hide an opponent who can still see through it. Fix visibility and cramped HUD warnings before adding visual detail. Try a shorter optional Relay circuit using the creek and interiors. Measure actual bot travel and retain the full crossing for players who like long rotations. Human feedback on pacing and mouse feel remains open.
+
+## 157 · Keep the sight clear in small windows
+
+On `codex/small-field`, the live HUD moves the score beside the radar below 600 pixels wide. In very short windows the weapon, grenades and health share a row. When space runs out, a grenade warning takes priority over a streak label, compass or elimination.
+
+Independent review found a reload hiding the Relay marker above a pouch, rear grenades covering the reload and Hardcore notices across the score. Moved those elements apart and added overlapping-event cases. Verified all four modes at eight sizes including 320 × 300 and 390 × 844. Passed 27 Node checks and 28 Chromium suites. [Before](docs/small-field/before.jpg) · [After](docs/small-field/after.jpg) · [Stacked timers](docs/small-field/stack.jpg) · [Rear grenade](docs/small-field/rear.jpg) · [Hardcore](docs/small-field/hardcore.jpg) · [Tall](docs/small-field/tall.jpg)
