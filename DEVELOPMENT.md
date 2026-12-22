@@ -236,6 +236,12 @@ The old default loadout ran dry in 28 seconds of sustained scripted fire and a c
 
 ## 31 · Readable compact HUD
 
-On `codex/compact-hud`, stacked magazine and reserve counts leave room for a full Rampart. Radio calls sit under the minimap, recent kills fit above streaks and a grenade warning can briefly replace a conflicting route preview. The drill now shows target distance in the opening hint on short displays. README covers the new ammo markers and camera setting.
+In [PR #36](https://github.com/jvanschaack/dustline/pull/36), stacked magazine and reserve counts leave room for a full Rampart. Radio calls sit under the minimap, recent kills fit above streaks and a grenade warning can briefly replace a conflicting route preview. The drill now shows target distance in the opening hint on short displays. README covers the new ammo markers and camera setting.
 
 [640×360 before](docs/hud/hudold640x360.jpg) · [After](docs/hud/hudnew640x360.jpg) · [Grenade](docs/hud/huddanger640x360.jpg) · [Cyber](docs/hud/hudcyber.jpg) · [Drill](docs/hud/huddrill.jpg). These are staged Chromium scenes. The regression records text bounds across 56 combinations of live resize, heading and preview state, plus a head-on grenade at each size. Independent review identified overlapping compass headings, side markers and a grenade icon. All 25 Node checks and 22 Chromium suites passed after corrections.
+
+### HUD follow-up
+
+On `codex/score-labels`, a full-suite rerun caught a name tag underneath headshot feedback at 960×540. The test now places the ally on that sightline and requires both labels to remain visible. Score notices move to clear names. All 25 Node checks and 22 browser suites passed. [Before](docs/hud/scoreold.jpg) · [After](docs/hud/scorenew.jpg).
+
+Local follow-ups pending integration include the moving plate drill on `codex/swing-steel` and the empty-bot behavior on `codex/last-round`.

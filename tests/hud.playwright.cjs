@@ -14,7 +14,7 @@ async function run(){
       Object.assign(opt,{slot:2,mode:2,hc:false,allies:1,enemies:1});
       start();paused=false;now=34;me.p.set(0,0,16);me.yaw=0;me.pitch=-.065;
       me.bonus=3;me.streak=4;me.awards=[0,3];
-      units[1].name='Hawkeye';units[2].name='Rooster';
+      units[1].name='Hawkeye';units[1].p.set(3.7,0,43);units[2].name='Rooster';
       for(let j=0;j<6;j++)feed.push({a:units[2],b:units[1],weapon:'Lodestar',head:true,time:now});
       rally={goals:new Map([[units[1],V(2,0,25)]]),end:now+8,p:V(2,0,25)};
       announce('Enemy recon UAV');announce('Friendly supply drop');
@@ -44,6 +44,8 @@ async function run(){
               boxes.push({text,l:left,r:left+width,y,half});
             };
             hudDraw();
+            if(yaw===Math.PI-.3&&!boxes.some(b=>b.text==='Hawkeye'&&b.y>innerHeight*.33))
+              bad.push(['teammate label','missing']);
             for(const item of ['RAMPART',100,'/ 300','FRIENDLY SUPPLY DROP','[6]  GUNSHIP','Rooster','TAKE  16m'])
               if(!boxes.some(b=>b.text===item))bad.push([item,'missing']);
           }
