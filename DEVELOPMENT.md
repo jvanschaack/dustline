@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Keep small-window warnings clear and resolve trees that hide opponents from one side of a fight. Test a shorter Relay route through the buildings.
+1. Keep aiming marks legible at low render scales. Help players hear approaching aircraft and review how each squad fought over the ring.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1163,8 +1163,18 @@ Independent review found a reload hiding the Relay marker above a pouch, rear gr
 
 ## 158 · Clear the lanes under the trees
 
-On `codex/low-branches`, an enemy behind the depot pine was completely hidden from the player even though both soldiers had a clear shot. Raised and reshaped all 26 playable crowns and moved decorative rocks and trees behind the perimeter wall. Ground footprints, five foliage batches, 130 crown pieces and supply exclusion radii stay the same.
+In [#166](https://github.com/jvanschaack/dustline/pull/166), an enemy behind the depot pine was completely hidden from the player even though both soldiers had a clear shot. Raised and reshaped all 26 playable crowns and moved decorative rocks and trees behind the perimeter wall. Ground footprints, five foliage batches, 130 crown pieces and supply exclusion radii stay the same.
 
 Tested transformed triangles against sightlines the simulation considered clear. Foliage crossed 441 of 1,011 standing lines and 727 of 1,005 with one endpoint raised 1.2 m before the change. Both dropped to zero. From upper-floor edges to outdoor targets, 800 of 5,399 were obstructed. Eight still crossed a short tree after the first pass. Giving short trunks more height and matching the wood collider to the full visible trunk removed the last overlaps in that sample. Four lines now hit actual wood. None of the 5,395 clear lines crossed foliage. This is sampled coverage.
 
 Passed 27 Node checks and 22 Chromium suites. [Pine before](docs/low-branches/before.jpg) · [After](docs/low-branches/after.jpg) · [Staged sidestep during the first pass](docs/low-branches/compare.webm) · [Wall before](docs/low-branches/rock.jpg) · [After](docs/low-branches/edge.jpg) · [Loft before](docs/low-branches/barn.jpg) · [After](docs/low-branches/loft.jpg)
+
+## 159 · Hold the ground floors
+
+On `codex/creek-relay`, choose Creek on the Relay screen for Bridge → Mill Floor → Dry Wash → Farm Floor. This session choice survives a rematch or side swap. Classic remains the default on a fresh load. The two routes share record, scoring and team settings. The briefing numbers the new sites. Bots, previews and rings follow the creek down 2.4 m. Upstairs players can overlook a fight without scoring from a different floor.
+
+Surveyed routes before choosing the four-site loop. The longest center-to-center path measured 40.9 m against 86.8 m from Windmill to Silos. All 152 isolated bot approaches worked, with one northeast spawn taking 19.1 seconds to reach the farmhouse. Both full squads settled independently and all 19 bot posts are distinct at each site.
+
+Pilot comparison on the prototype, before the canopy update, used Regular in daylight, 45 Hz, both starts. In 24 paired 2v2s, empty time per complete rotation after the opener averaged 6.90 s on Classic and 5.69 s on Creek. Pilot wins fell from 10 to 5. In ten paired 6v6s a team missed the zone in 5/24 and 12/23 such rotations respectively. Shorter paths can still favor the home side indoors. Rejected a spawn preference in a separate 48-pair run. It reduced distance but widened the north advantage at the mill. Three control scores varied when replay order changed. These are directional results. [#30](https://github.com/jvanschaack/dustline/issues/30) still needs human play.
+
+Passed 27 Node checks and 29 Chromium suites. [Selector](docs/creek-relay/choice.jpg) · [Briefing](docs/creek-relay/brief.jpg) · [Scripted crossing](docs/creek-relay/rotation.webm) · [Upper floor](docs/creek-relay/above.jpg) · [Farm](docs/creek-relay/farm.jpg)
