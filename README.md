@@ -100,6 +100,10 @@ You keep the higher score for each match mode and each drill. Profiles stay on y
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
 
+![View along the dry creek toward the striped concrete supports of the center bridge](docs/passage/bank.jpg)
+
+**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route.
+
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
 **Send allies ahead.** During live play, keep **M** held and point to ground within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
