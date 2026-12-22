@@ -1215,6 +1215,12 @@ Passed 27 Node checks and the full set of 116 Chromium suites. [Warning](docs/tu
 
 ## 164 · Find the next zone on a small map
 
-On `codex/relay-map`, the M map moves landmark names clear of active and upcoming rings. Squad dots used to cover the letters of FARM and MILL on Creek. A dashed key now matches the next zone on large maps. Without space for the side panel, the map puts the next name beside the active timer during rotation warnings.
+In [#172](https://github.com/jvanschaack/dustline/pull/172), the M map moves landmark names clear of active and upcoming rings. Squad dots used to cover the letters of FARM and MILL on Creek. A dashed key now matches the next zone on large maps. Without space for the side panel, the map puts the next name beside the active timer during rotation warnings.
 
 Checked the painted name boxes against both objectives in 126 route, warning and size combinations. A separate geometry sweep found no overlap between landmark labels with rotation warnings from 220 to 790 map pixels. Passed 27 Node checks and 24 Chromium suites. [Before](docs/relay-map/before.jpg) · [After](docs/relay-map/after.jpg) · [Small before](docs/relay-map/old.jpg) · [Small after](docs/relay-map/small.jpg)
+
+## 165 · Find the farmhouse from the creek
+
+On `codex/farm-front`, horizontal whitewashed boards wrap the farmhouse walls and gables. Dark green shutters distinguish it from the depot even at dusk. The barn already has crossed doors and a distinct roof. Kept its silhouette. The shutters use one original procedural 128 × 192 texture with louvers, panels and weathered edges.
+
+Ten matched Chrome views at 1088 × 612 added at most one draw, 76 triangles and one texture. Reused existing planes. The world seed and checksums for 889 solids and 184 glass panes matched. Tested all 38 shutter leaves for orientation, spacing and clear glass, and checked rendered boards across split wall sections. Passed 27 Node checks and 22 Chromium suites. [Before](docs/farm-front/before.jpg) · [After](docs/farm-front/after.jpg) · [Dusk](docs/farm-front/dusk.jpg) · [Detail](docs/farm-front/near.jpg)
