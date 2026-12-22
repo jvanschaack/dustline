@@ -165,6 +165,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
 .splits td{font-size:16px}
 .splits td:first-child{font-weight:bold}
+.courseTimes .strafeHit{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
 .splits td:last-child{width:40%}
 .splits .meter{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 .splits .meter i{flex:1;height:6px;background:linear-gradient(to right,var(--gold) var(--accuracy),#ffffff24 var(--accuracy))}
@@ -2923,6 +2924,11 @@ function control(){
  let speed=a.slide>now?5+(a.slide-now)*8:sprint?(a.tac>now?C.tac:C.sprint)*(a.kit.p===0?1.1:1):C.speed*[1,.56,.26][a.stance]*(1-ads*.48)*(a.weapon===2?.87:1);
  if(mobile){
  movement(a,v,speed);
+ if(drill?.run&&drill.pace){
+ // Require a short, deliberate strafe. A prone sidestep counts too.
+ let side=+!!keys.KeyD-!!keys.KeyA;
+ drill.stepTime=side*a.travel.dot(right)>.25?drill.stepTime+dt:0
+ }
  if(a.mantle||a.h<1.43){
  let head=eye(a);
  for(let pane of panes)if(!pane.broken&&pane.box.distanceToPoint(head)<C.radius)breakPane(pane,dir(a.yaw))
@@ -5029,7 +5035,7 @@ function setupDrill(){
  }
  // The reusable Relay mesh can be hidden when a player leaves a replay.
  courseRing.visible=true;drill.ring=courseRing;dynamic.add(courseRing);
- drill.outside=0;
+ drill.outside=0;drill.strafes=0;drill.stepTime=0;
  for(let [i,[x,z,left,right]] of courseStops.entries()){
  let center=V(x,0,z);
  for(let [px,pz] of [left,right])placePlate(px,pz,center,drill.splits[i])
@@ -5112,7 +5118,12 @@ function scoreTrigger(points,unlit=false){
  drill.hits++;me.score+=points;hit=now+.14;
  if(points===150){drill.centers++;split.centers++}
  sound(points===150?1580:1090,.28,.36);
- popup(points===150?'+150  CENTER':'+100');
+ let notice=points===150?'+150  CENTER':'+100';
+ // On a Creek retry, count sideways motion at the second hit in each ring.
+ if(drill.run&&drill.pace&&split.hits===2&&drill.stepTime>=.08){
+ split.strafe=true;drill.strafes++;notice+='   /   STRAFE '+drill.strafes+'/4'
+ }
+ popup(notice);
  let n=drill.plates.length;
  if(drill.run){
  if(split.hits===2){
@@ -5179,6 +5190,11 @@ function drillHud(x,y){
  if(!drill.shots&&ads<.5){
  let row=y>=280?y*1.52:105;
  paint(x-161,row-21,322,54,ink);
+ if(run&&drill.pace){
+ label('OPTIONAL   /   STRAFE ON PLATE TWO',x,row-4,15,gold);
+ label('Move with A or D as you hit each second plate',x,row+17,14,white);
+ return
+ }
  label(run?'CREEK RUN    /    HIT GOLD': 'HIT GOLD'+(y<220?'  '+Math.round(dist(p,me.p))+'m':'')+'    /    [M]  '+(drill.moving?'FIXED PLATES':'SWING PLATES'),x,row-4,15,gold);
  label(run?'Two per ring   /   First shot starts the clock':'First shot starts the clock   /   +50 for center',x,row+17,14,white)
  }
@@ -5266,7 +5282,7 @@ function aimReview(){
 function drillReport(){
  let plot=drill.group.length>0;
  let timing=drill.run?'<th>Time</th>'+(drill.pace?'<th>Vs last</th>':''):'';
- let rows=drill.splits.map(({range,shots,hits,centers,clear,delta})=>{
+ let rows=drill.splits.map(({range,shots,hits,centers,clear,delta,strafe})=>{
  if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="'+(drill.pace?6:drill.run?5:4)+'">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
  let times='';
@@ -5277,11 +5293,12 @@ function drillReport(){
  times+='<td style="color:'+(delta<0?blue:delta>0?gold:white)+'">'+gap+'</td>'
  }
  }
- return '<tr><td>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ let mark=strafe?' class="strafeHit" aria-label="'+range+', strafe hit"':'';
+ return '<tr><td'+mark+'>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
  return (plot?'<div class="rangeReview">':'')+'<table class="splits'+(drill.run?' courseTimes':'')+'" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th>'+timing+'<th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
- rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
+ rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>'+(drill.run&&drill.pace?'Strafe hits '+drill.strafes+'/4':'Next run')+'</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
  stopCombatAudio();
@@ -8335,13 +8352,15 @@ function shortField(){return hud.width<600&&hud.height<365&&!drill&&!me.dead}
 function shortAmmoWidth(w){return clamp(w-172,195,250)}
 function ammoPanel(a,w,h,small){
  let i=a.weapon,low=a.ammo[i]<5,pad=small?13:30;
- if(shortField()){
- let right=w-8,width=shortAmmoWidth(w),left=right-width,y=h-(captured()?21:51);
+ if(shortField()||drill&&w<560){
+ let right=w-8,width=drill?80:shortAmmoWidth(w),left=right-width,y=h-(captured()?21:51);
  paint(left,y-15,width,30,ink);paint(left,y-15,3,30,gold);
+ if(!drill){
  label(W[i].name.toUpperCase(),left+9,y,14,white,'left','Arial Narrow',width-140);
  label('G '+a.lethal+'  Q '+a.tactical,right-80,y,12,gold,'right');
+ }
  label(a.ammo[i],right-47,y,19,low?gold:white,'right','Impact');
- label('/ '+a.reserve[i],right-6,y,13,white,'right','Consolas',38);
+ label('/ '+(drill?'∞':a.reserve[i]),right-6,y,13,white,'right','Consolas',38);
  return
  }
  let width=small?178:225,height=small?57:74;
@@ -8612,6 +8631,11 @@ function hudDraw(){
  }
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
+ if(drill?.run&&(w<590||h<430)){
+ // Leave the timer and split above the sight clear on short windows.
+ if(!j)label(p.s,x,y+36,14,gold);
+ return
+ }
  if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
  else if(!nearby&&!tightOffer&&!(offer&&(a.reload||a.reloadQueued))&&j<2)label(p.s,x,y+43-j*19,14,gold)
  });
