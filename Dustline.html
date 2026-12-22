@@ -863,16 +863,20 @@ function slab(o,d,x0,y0,z0,x1,y1,z1){
 }
 let serial=0;
 function trace(o,d,range,pen=0){
- let t=range,obj=null,loss=1,thin=[],tag=++serial;
+ let t=range,obj=null,loss=1,thin=[],tag=++serial,entry=null;
  for(let n=0;n<=t+1;n+=.78){
  let x=o.x+d.x*n,z=o.z+d.z*n,y=o.y+d.y*n;
  if(y<bank(z)&&n<=t){t=n;obj={m:Math.abs(z)<10?'dirt':'grass'};break}
  for(let b of near(x,z)){if(b.tag===tag)continue;b.tag=tag;
  let s=slab(o,d,b.x0,b.y0,b.z0,b.x1,b.y1,b.z1);
- if(s<t){if(pen&&b.thin)thin.push(s);else{t=s;obj=b}}}
+ if(s<t){if(pen&&b.thin){
+ thin.push(s);
+ // Remember the first surface for feedback without stopping a penetrating shot.
+ if(!entry||s<entry.t)entry={t:s,m:b.m}
+ }else{t=s;obj=b}}}
  }
  for(let n of thin.sort((a,b)=>a-b))if(n<t){loss*=pen;if(loss<.3){t=n;obj={m:'wood'};break}}
- return {t,obj,loss,point:o.clone().addScaledVector(d,t)}
+ return {t,obj,loss,point:o.clone().addScaledVector(d,t),entry:entry&&entry.t<=t?entry:null}
 }
 let smoke=[];
 function visible(a,b){
@@ -1298,7 +1302,7 @@ function fire(a){
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
- let points=0;
+ let points=0,contact=null,confirmed=false;
  for(let j=0;j<(i===4?8:1);j++){
  let r=Math.sqrt(rand())*(player?coneSize(a):C.error[opt.diff]*(.68+a.speed*.125)*(1+dist(a.p,a.target.p)*.013)*(i===3?.59:1)+(i===4?.064:0)),t=TAU*rand();
  let ray=d.clone().addScaledVector(dir(a.yaw+pi/2),Math.cos(t)*r);ray.y+=Math.sin(t)*r;ray.normalize();
@@ -1313,12 +1317,27 @@ function fire(a){
  }
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
+ if(hitInfo.obj?.m==='grass'||hitInfo.obj?.m==='dirt'){
+ // Refine the final terrain step for effects only. Raising a buried hit
+ // vertically places the mark past the reticle on shallow shots.
+ let lo=Math.max(0,hitInfo.t-.78),hi=hitInfo.t;
+ for(let n=0;n<8;n++){
+ let t=(lo+hi)*.5;
+ if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
+ }
+ p.addScaledVector(ray,lo-hitInfo.t)
+ }
+ if(!contact&&(hitInfo.entry||hitInfo.obj)){
+ let e=hitInfo.entry;
+ contact=e?{m:e.m,p:o.clone().addScaledVector(ray,e.t)}:{m:hitInfo.obj.m,p}
+ }
  if(!player&&(!j||victim===me&&!hitInfo.obj))a.shotLine={from:start,to:p,weapon:i,quiet};
  if(!player&&a.team!==me.team&&victim!==me&&i!==4)flyby(o,ray,hitInfo.t);
  breakAlong(o,ray,hitInfo.t);
  if(!hitInfo.obj&&plate){
  impact(p,'tin');points=Math.max(points,plate.points)
  }else if(!hitInfo.obj&&victim){
+ confirmed=true;
  if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
  else if(opt.hc||victim.team!==a.team){
  let range=fullRange(i,a.kit),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
@@ -1329,6 +1348,7 @@ function fire(a){
  if(!j||i!==4)tracer(start,p)
  }
  if(drill)scoreTrigger(points);
+ if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
 }
@@ -1556,9 +1576,10 @@ function viewModel(){
 }
 // Web Audio and transient effects
 let audio,master,noise;
-const reports=new Map();
+const reports=new Map(),impactClips=new Map(),impactSources=new Set(),impactNext=[0,0];
 function audioOn(){
  if(!audio){
+ stopImpacts();impactClips.clear();
  audio=new AudioContext();master=audio.createGain();
  // Keep the normal mix linear. Round off peaks when a squad fires together.
  let trim=audio.createGain(),limit=audio.createWaveShaper(),curve=new Float32Array(4097);
@@ -1694,6 +1715,60 @@ function flyby(o,ray,length){
  pan.pan.value=offset.dot(dir(me.yaw+pi/2))*.91;
  n.connect(tone).connect(gain).connect(pan).connect(master);n.start(at);n.stop(at+.11)
 }
+function impactMaterial(m){
+ if(['gun','tin','truck','steel','rust','slate'].includes(m))return 'metal';
+ if(['wood','red','crate','white'].includes(m))return 'wood';
+ if(['brick','cement','stucco'].includes(m))return 'stone';
+ return 'soil'
+}
+// Four short mono samples share the deterministic noise used by weapon reports.
+function impactClip(kind){
+ if(impactClips.has(kind))return impactClips.get(kind);
+ let rate=audio.sampleRate,metal=kind==='metal';
+ let clip=audio.createBuffer(1,Math.ceil(rate*(metal?.18:.11)),rate);
+ let data=clip.getChannelData(0),white=noise.getChannelData(0),low=0,mid=0;
+ let body=1-Math.exp(-TAU*470/rate),edge=1-Math.exp(-TAU*3900/rate);
+ for(let j=0;j<data.length;j++){
+ let t=j/rate,w=t*TAU,n=white[j];
+ low+=(n-low)*body;mid+=(n-mid)*edge;
+ let snap=(mid-low)*Math.exp(-t*240),v;
+ if(metal){
+ let ring=.24*Math.sin(w*2130)+.14*Math.sin(w*3470)+.08*Math.sin(w*5170);
+ v=1.35*snap+ring*Math.exp(-t*31)
+ }else if(kind==='wood'){
+ v=1.2*snap+(.45*Math.sin(w*385)+.26*Math.sin(w*740)+low)*Math.exp(-t*95);
+ v+=(mid-low)*.56*Math.exp(-Math.abs(t-.017)*380)
+ }else if(kind==='stone'){
+ let chips=Math.exp(-Math.abs(t-.013)*360)+.48*Math.exp(-Math.abs(t-.038)*260);
+ v=1.6*snap+(n-mid)*(.44*Math.exp(-t*90)+.38*chips)+mid*.55*Math.exp(-t*57)
+ }else v=(low*2.5+mid*.21)*Math.exp(-t*59)+.36*snap;
+ data[j]=Math.tanh(v)*Math.min(1,j/8,(data.length-j)/120)
+ }
+ impactClips.set(kind,clip);return clip
+}
+function stopImpacts(){
+ for(let s of impactSources)s.stop();
+ impactSources.clear();impactNext.fill(0)
+}
+function impactSound(p,m,shooter){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||killcamActive())return;
+ // Use the audio clock so catch-up ticks never pile up delayed impacts.
+ let listener=watch||me,local=shooter===listener,lane=local?0:1,t=audio.currentTime;
+ if(t<impactNext[lane]||impactSources.size>=7||!local&&now<me.nextPass)return;
+ let ear=eye(listener),to=p.clone().sub(ear),range=to.length();
+ if(range>=40)return;
+ let blocked=!local&&range>.5&&trace(ear,to.normalize(),range-.15).obj;
+ if(blocked&&range>10)return;
+ impactNext[lane]=t+(local?.048:.09);
+ let s=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner();
+ s.buffer=impactClip(impactMaterial(m));
+ s.playbackRate.value=1+.065*Math.sin(now*81+p.x+p.z);
+ gain.gain.value=(blocked?.065:local?.36:.24)*Math.min(1,(40-range)/14)/(1+range*.095);
+ pan.pan.value=Math.sin(angle(listener.p,p)-listener.yaw)*.85*Math.min(1,dist(listener.p,p));
+ s.connect(gain).connect(pan).connect(master);
+ impactSources.add(s);s.onended=()=>impactSources.delete(s);
+ s.start(t+.016+range/343)
+}
 function announce(s){messages.unshift({s,t:now});messages.length=Math.min(messages.length,3);sound(510,.32,.23);sound(765,.21,.17)}
 function popup(s){pops.unshift({s,t:now});pops.length=Math.min(pops.length,4)}
 // Glass reacts to actual impacts only. Sight, trajectory previews and navigation stay read-only.
@@ -1742,8 +1817,14 @@ function fx(type,p,v,life,size){
 }
 function tracer(a,b){let o=fx('trace',a.clone().lerp(b,.5),V(),.041,.012);o.scale.z=a.distanceTo(b);o.lookAt(b)}
 function impact(p,m,d){
- let type=m==='blood'?'blood':['gun','tin','truck','steel','rust'].includes(m)?'spark':['wood','red','crate','white'].includes(m)?'wood':'dust';
- for(let j=0;j<5;j++)fx(type,p,V(rand()-.5,rand(),rand()-.5).multiplyScalar(3),.12+rand()*.24,type==='spark'?.032:.068);
+ let kind=impactMaterial(m),type=m==='blood'?'blood':kind==='metal'?'spark':kind==='wood'?'wood':'dust';
+ for(let j=0;j<5;j++){
+ let v=V(rand()-.5,rand(),rand()-.5).multiplyScalar(3);
+ if(d)v.addScaledVector(d,-1.2);
+ let chip=fx(type,p,v,.12+rand()*.24,type==='spark'?.032:.068);
+ if(kind==='stone')chip.scale.y*=.42;
+ if(type==='wood')chip.scale.set(.034,.11,.03)
+ }
  if(d)fx('hole',p.clone().addScaledVector(d,-.014),V(),28,.072)
 }
 function explosion(p,r=5){
@@ -2070,6 +2151,7 @@ function drillHud(x,y){
  }
 }
 function finishDrill(){
+ stopImpacts();
  finished=paused=menuDirty=true;phase='over';document.exitPointerLock?.();
  let key=drill.moving?'swingBest':'drillBest',record=me.score>opt[key];
  if(record){opt[key]=me.score;save()}
@@ -3134,6 +3216,7 @@ function settings(){
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0){
+ stopImpacts();
  menuDirty=true;
  // A hidden tab may not receive another animation frame after losing focus.
  if(dustBed)dustAudio(null,false);
@@ -3849,6 +3932,7 @@ function recordFrame(){
  }))}
 }
 function beginReplay(killer,weapon,head){
+ stopImpacts();
  watch=killer||me;replay={who:killer,weapon,head,duration:0};
  // An indirect kill has no recorded first-person trajectory. Show the cause while spectating.
  if(!killer||killer===me||killer.dead||killer.shot!==now||!killer.shotLine||W[killer.shotLine.weapon].name!==weapon)return;
@@ -3893,6 +3977,7 @@ function tick(){
  if(drill.shots&&now>=ends){finishDrill();return}
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
+ if(paused&&impactSources.size)stopImpacts();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
