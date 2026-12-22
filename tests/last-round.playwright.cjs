@@ -42,6 +42,17 @@ async function run(){
       let [a,b]=reset();
       step(a,300);
       check(!a.ammo[5]&&!a.reserve[5]&&!a.reload,'free pistol ammo');
+      // A distant hostile cannot pin a dry bot indefinitely on its own crate.
+      for(const close of [false,true]){
+        [a,b]=reset();a.awards=[1];activate(a,1);
+        for(let i=0;i<500&&!packages.length;i++){now+=dt;air()}
+        b.p.set(0,0,7);step(a,45);
+        check(a.target===b&&a.action?.name==='Capture','stalled over supplies');
+        if(close)b.p.set(0,0,19.5);
+        step(a,close?30:145);
+        if(close)check(b.dead&&!packages[0].taken,'ignored knife threat');
+        else check(packages[0].taken&&!outOfAmmo(a),'never resupplied under fire');
+      }
       [a,b]=reset();a.ammo[5]=1;b.p.set(0,0,17);
       step(a,12);
       check(a.ammo[5]===1&&!a.recoveryGoal&&!a.knife,'last live round ignored');

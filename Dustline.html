@@ -1576,10 +1576,17 @@ function interaction(a,assigned){
  }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
 }
+function outOfAmmo(a){
+ return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
+}
 function interact(a,assigned){
  let task=interaction(a,assigned);if(a===me)actionHint=task?'[F]  '+task[0].toUpperCase():'';
- if(!task||(a===me?!keys.KeyF:a.target&&(task[0]==='Revive'||task[0]==='Capture'))){a.action=null;return false}
+ if(!task||a===me&&!keys.KeyF){a.action=null;return false}
  let [name,target,time]=task;
+ // A distant target cannot be engaged without ammunition. Finish resupplying.
+ if(a!==me&&a.target&&(name==='Revive'||name==='Capture'&&(!outOfAmmo(a)||a.p.distanceTo(a.target.p)<3.5))){
+ a.action=null;return false
+ }
  if(!a.action||a.action.name!==name||a.action.target!==target)a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
  let f=a.action;
  if(dist(a.p,f.from)>1.5){a.action=null;return false}
@@ -1954,7 +1961,7 @@ function bot(a){
  }
  if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
  if(!b&&a.weapon===5&&a.reserve[a.kit.w])equipWeapon(a,a.kit.w);
- let dry=!a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w];
+ let dry=outOfAmmo(a);
  if(dry&&(a.post||a.withdraw)){a.post=a.withdraw=null;a.path=[];a.nextPath=0}
  let v=V(),speed=0,posted=holdPost(a),retreat=a.hide>now||a.withdraw;
  let goal=dry?recoveryGoal(a,b):null;
