@@ -4737,6 +4737,14 @@ function previewThrow(){
  if(hit)break
  }
 }
+// Both squads can turn away before the flash pops. Facing the burst
+// keeps its full effect. Even behind you, it leaves a brief afterimage.
+function flashDuration(a,p){
+ let q=eye(a),toward=p.clone().sub(q),d=toward.length();
+ if(d>=17||!visible(p,q))return 0;
+ let facing=d<.1?1:look(a).dot(toward.multiplyScalar(1/d));
+ return 3.7*(1-d/19)*(.22+.78*T.MathUtils.smoothstep(facing,-.6,.5))
+}
 function equipment(){
  for(let g of grenades){
  moveGrenade(g);
@@ -4745,10 +4753,10 @@ function equipment(){
  else if(g.i===2){
  for(let a of units){
  if(a.dead||a!==g.a&&(a.safe>now||a.team===g.a.team&&!opt.hc))continue;
- let q=eye(a),d=q.distanceTo(g.p);
- if(d<17&&visible(g.p,q)){
- a.blind=Math.max(a.blind,now+3.7*(1-d/19));
- if(a===me)sound(2820,2.7,.32)
+ let exposure=flashDuration(a,g.p);
+ if(exposure){
+ a.blind=Math.max(a.blind,now+exposure);
+ if(a===me)sound(2820,Math.min(2.7,exposure),.32)
  }
  }
  sound(690,.29,.66,g.p,1)
@@ -7688,7 +7696,7 @@ const markerSpace={left:0,right:0,bottom:Infinity};
 // Side panels on narrow displays yield to objective and danger markers.
 function fieldOccupied(left,right,y){
  let d=markerSpace.danger;
- return d&&d.u>left-31&&d.u<right+31&&Math.abs(y-d.v)<42||
+ return d&&d.u>left-(d.half||31)&&d.u<right+(d.half||31)&&Math.abs(y-d.v)<42||
  markerBoxes.some(b=>b.x+b.half>left&&b.x-b.half<right&&Math.abs(y-b.y+20)<23)
 }
 function marker(p,text,c,objective=false,progress=null,range=null){
@@ -7718,7 +7726,7 @@ function marker(p,text,c,objective=false,progress=null,range=null){
  if(!strip&&x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
  if(!strip&&x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
  let hazard=markerSpace.danger;
- if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
+ if(hazard&&Math.abs(x-hazard.u)<w/2+(hazard.half||28)&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
  u=clamp(x,half+5,innerWidth-half-5);
  if(!fits(u)){
@@ -7808,6 +7816,28 @@ function warningPosition(g,x,y,returning){
  if(v>y+10&&Math.abs(u-x)<113&&(returning||throwing?.frag))v=Math.max(v,y+(returning?87:105));
  if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
  return {u,v,angleTo}
+}
+// Show only a visible, live flashbang. No direction through cover or the scope mask.
+function flashInView(x,y,scope){
+ for(let g of grenades){
+ if(g.i!==2||!g.o.visible||g.end<=now||g.end-now>.85||g.a!==me&&(g.a.team===me.team||me.safe>g.end))continue;
+ let p=g.p.clone().project(camera);
+ if(p.z<0||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1||
+ scope&&Math.hypot(p.x*x,p.y*y)>scopeRadius(y*2))continue;
+ if(flashDuration(me,g.p))return true
+ }
+ return false
+}
+function flashWarning({u,v}){
+ // A moving flash can still sail past the player. Avoid steering them into it.
+ paint(u-44,v-13,88,26,'#10181ef2');
+ const c='#83d6ff';
+ for(let j=0;j<8;j++){
+ let a=j*pi/4,s=Math.sin(a),t=Math.cos(a);
+ line(u-29+s*5,v+t*5,u-29+s*9,v+t*9,c,2)
+ }
+ circle(u-29,v,3,white);
+ label('FLASH',u+10,v,14,c)
 }
 function grenadeWarning(g,{u,v,angleTo}){
  let left=g.end-now,c=left<=1?red:gold;
@@ -8146,10 +8176,11 @@ function hudDraw(){
  // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
  let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
  let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
- let rise=strip&&(danger||relay?.warned||relay?.winIn)?14:0;
+ let flash=!hc&&!threat&&!stuck&&!a.dead&&phase==='live'&&!tab&&!targetingActive()&&a.blind<=now&&flashInView(x,y,scoping);
+ let rise=strip&&(danger||flash||relay?.warned||relay?.winIn)?14:0;
  if(rise)recent=[];
  let offer=!nearby&&offeredPrimary(),tightOffer=offer&&w<640&&h<560;
- markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
+ markerSpace.danger=danger?warningPosition(threat,x,y,nearby):flash?{u:x,v:y-clamp(y-116,34,86),half:44}:null;
  ctx.clearRect(0,0,w,h);
  if(phase==='warm'||emp&&phase==='result'&&!killcamActive()){
  if(tab)scoreboard();else matchBreak(w,h);
@@ -8382,7 +8413,7 @@ function hudDraw(){
  if(threat){
  if(!threat.warned){sound(1240,.18,.44,threat.p,.17);threat.warned=true}
  if(markerSpace.danger)grenadeWarning(threat,markerSpace.danger)
- }
+ }else if(flash)flashWarning(markerSpace.danger)
  if(!me.dead&&me.blind>now)paint(0,0,w,h,'rgba('+(opt.darkFlash?'10,14,18':'255,255,255')+','+Math.min(1,me.blind-now)+')');
  if(tab)scoreboard()
 }
