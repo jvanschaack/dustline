@@ -419,6 +419,25 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 @media(min-width:540px) and (max-height:390px){
  .rangeReview{grid-template-columns:minmax(0,1fr) auto}
 }
+/* Fit the nine settings rows inside the lobby without shrinking other menus. */
+main>.wide .row{min-height:clamp(26px,5.3vh,66px)}
+@media(max-height:479px){
+ main>.wide .row{min-height:clamp(20px,calc((100vh - 161px)/9),30px)}
+}
+@media(max-height:349px){
+ main>.wide{padding-block:2px}
+ main>.wide .row{min-height:20px;font-size:12px}
+ main>.wide .primary{margin-top:2px;height:28px}
+}
+@media(max-height:319px){
+ main>.wide{padding-block:1px}
+ main>.wide .row{min-height:19px;font-size:11px;letter-spacing:0}
+ main>.wide .row>svg{display:none}
+ main>.wide .toggle i{height:16px}
+ main>.wide .primary{height:24px}
+ main>.wide .profileLink{padding-block:1px}
+ main>.wide .toggle{min-height:16px;padding-block:0}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -493,7 +512,7 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
+let opt={sens:1,fov:82,volume:45,captions:0,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const relayLimit=90,salvageLimit=25,salvageSwitch=14;
 let salvageRemaining=0;
@@ -520,7 +539,7 @@ function restoreOptions(data,target=opt){
  for(let key of bestKeys)
  field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='salvageBest'||v<=salvageLimit)&&(key!=='relayBest'||v<=relayLimit)&&(key!=='runBest'||v<=1500&&v%10===0));
  target.hc=target.mode===1;
- for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
+ for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion','captions'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
  if(data.kits.length>target.kits.length)repaired=true;
@@ -2477,7 +2496,7 @@ function spawn(a,loadout){
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  a.gait=a.dx=a.dz=0;
  a.contact=a.reported=a.responded=null;
- if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
+ if(a===me){me.movementCue=me.shotCue=null;a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
  let p=a.p,x=p.x+v.x,z=p.z+v.z,y=floorAt(x,z,p.y);
@@ -3475,7 +3494,8 @@ function stopWeaponCues(a){
  for(let [s,cue] of fieldCues)if(!a||cue.actor===a){s.stop();fieldCues.delete(s)}
 }
 function weaponCue(kind,a=me){
- if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||!a||a.dead||killcamActive())return;
+ let audible=audio&&audio.state!=='closed'&&opt.volume;
+ if(!audible&&!opt.captions||!playing||paused||!a||a.dead||killcamActive())return;
  let local=a===me,level=.7,pan=0,hz=9500;
  if(!local){
  let listener=watch||me;
@@ -3488,16 +3508,18 @@ function weaponCue(kind,a=me){
  if(!level)return;
  let bearing=angle(listener.p,a.p)-listener.yaw;
  pan=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,a.p));
- hz=blocked?480:7400+4600*Math.min(0,Math.cos(bearing))
+ hz=blocked?480:7400+4600*Math.min(0,Math.cos(bearing));
  }
  // Keep nearby cues in a separate budget from the player's.
- if(fieldCues.size>=6){
+ if(audible&&fieldCues.size>=6){
  let drop,lowest=level;
  for(let [s,cue] of fieldCues)if(cue.level<lowest){drop=s;lowest=cue.level}
  if(!drop)return;
  drop.stop();fieldCues.delete(drop)
  }
- }else if(cueSources.size>=4)return;
+ if(opt.captions&&a!==listener&&['shell','release','slide','seat'].includes(kind))captionSound('Reload',pan,level/.1);
+ if(!audible)return
+ }else if(!audible||cueSources.size>=4)return;
  let s=audio.createBufferSource();
  s.buffer=weaponClip(kind);
  s.playbackRate.value=[1,1.1,.83,.97,.92,1.18][a.weapon]+.016*Math.sin(now*47+a.id);
@@ -3547,22 +3569,30 @@ function weaponReport(i,quiet){
  reports.set(key,buf);return buf
 }
 function gunshot(i,p,quiet,recorded=false,height=0){
- if(!audio||paused||!opt.volume||!recorded&&killcamActive())return;
+ let audible=audio&&audio.state!=='closed'&&opt.volume;
+ if(!audible&&!opt.captions||paused||!recorded&&killcamActive())return;
  let listener=watch||me,local=recorded||p===listener.p;
+ let level=1,side,hz;
+ if(!local){
+ let origin=eye(listener),d=p.clone().sub(origin);
+ d.y+=height;
+ let range=d.length(),bearing=angle(listener.p,p)-listener.yaw;
+ let blocked=range>.5&&trace(origin,d.normalize(),range-.12).obj;
+ hz=blocked?800:Math.max(1750,15000/(1+range*.043))*(1+.34*Math.min(0,Math.cos(bearing)));
+ side=Math.sin(bearing)*.86*Math.min(1,dist(listener.p,p)/2);
+ level=(blocked?.52:1)/(1+range*.12);
+ if(opt.captions)captionSound('Gunfire',side,level*(quiet?.33:1)/.18)
+ }
+ if(!audible)return;
  let source=audio.createBufferSource(),gain=audio.createGain();
  source.buffer=weaponReport(i,quiet);
  source.playbackRate.value=1+Math.sin(now*103+p.z)*.027;
  if(local)source.connect(gain);
  else{
- let origin=eye(listener),d=p.clone().sub(origin);
- d.y+=height;
- let range=d.length(),bearing=angle(listener.p,p)-listener.yaw;
- let blocked=range>.5&&trace(origin,d.normalize(),range-.12).obj;
  let tone=audio.createBiquadFilter(),pan=audio.createStereoPanner();
  tone.type='lowpass';tone.Q.value=-3;
- tone.frequency.value=blocked?800:Math.max(1750,15000/(1+range*.043))*(1+.34*Math.min(0,Math.cos(bearing)));
- pan.pan.value=Math.sin(bearing)*.86*Math.min(1,dist(listener.p,p)/2);
- gain.gain.value=(blocked?.52:1)/(1+range*.12);
+ tone.frequency.value=hz;pan.pan.value=side;
+ gain.gain.value=level;
  source.connect(tone).connect(pan).connect(gain)
  }
  gain.connect(master);source.start()
@@ -3635,7 +3665,8 @@ function stepClip(kind){
  stepClips.set(kind,clip);return clip
 }
 function footstep(a,kind,contact,p=a.p){
- if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||killcamActive())return;
+ let audible=audio&&audio.state!=='closed'&&opt.volume;
+ if(!audible&&!opt.captions||!playing||paused||killcamActive())return;
  let listener=watch||me,local=a===listener,range=listener.p.distanceTo(p);
  if(range>=20)return;
  let level=(contact==='land'?.235:contact==='lift'?.15:a.speed>6?.19:.105)*(a.kit.r?.95:.38);
@@ -3650,12 +3681,14 @@ function footstep(a,kind,contact,p=a.p){
  }
  // When a squad starts together, keep nearby steps and the listener's own feet.
  let priority=local?1:level;
- if(stepVoices.size>=8){
+ if(audible&&stepVoices.size>=8){
  let drop,lowest=priority;
  for(let [voice,rank] of stepVoices)if(rank<lowest){drop=voice;lowest=rank}
  if(!drop)return;
  drop.stop();stepVoices.delete(drop)
  }
+ if(!local&&opt.captions)captionSound('Steps',Math.sin(bearing)*.84*Math.min(1,dist(listener.p,p)),level/.035);
+ if(!audible)return;
  let s=audio.createBufferSource(),gain=audio.createGain();
  s.buffer=stepClip(kind);
  s.playbackRate.value=(contact==='land'?.78:contact==='lift'?1.08:1)+.05*Math.sin(now*31+p.z);
@@ -3673,7 +3706,46 @@ function footstep(a,kind,contact,p=a.p){
  gain.connect(master);stepVoices.set(s,priority);s.onended=()=>stepVoices.delete(s);
  s.start(t,contact==='lift'?.032:0)
 }
+// Report the sound at the moment it reaches the player. Keep only the
+// coarse stereo side and loudness, never the source, team or position.
+function captionSound(text,pan,level){
+ if(!opt.captions||!playing||paused||me.dead||drill||phase!=='live'||watch!==me||tab||fieldMapOpen()||targetingActive())return;
+ if(level<1)return;
+ let gun=text==='Gunfire',old=gun?me.shotCue:me.movementCue;
+ let age=old?now-old.at:1;
+ let side=pan<-.32?-1:pan>.32?1:0;
+ if(age<.35&&old.level>level*(1+age))return;
+ if(age<.24&&(old.side!==side||old.text!==text)&&level<old.level*1.8)return;
+ let cue={text,side,at:now,level};
+ if(gun)me.shotCue=cue;else me.movementCue=cue
+}
+function captionHud(x,h,pad,mapSize){
+ let cues=[me.movementCue,me.shotCue].filter(c=>c&&now-c.at<.95).sort((a,b)=>a.side-b.side);
+ if(!cues.length)return false;
+ // Use the space below the compass. Short layouts can borrow its row.
+ // A rotation countdown or objective marker takes priority there.
+ let row=relay?109:89,rotation=relay?.winIn||relay?.warned;
+ let width=clamp(x-pad-mapSize,72,96),span=width*cues.length;
+ let start=x-span/2,y=h>=540?row+24:row;
+ let blocked=()=>markerBoxes.some(b=>Math.abs(b.y-14-y)<32&&Math.abs(b.x-x)<span/2+b.half+5);
+ if(blocked())y=row;
+ if(blocked()||rotation&&y===row||start<pad+mapSize){
+ if(rally||actionHint||h<310)return false;
+ start=pad;y=h-95;
+ if(markerBoxes.some(b=>Math.abs(b.y-14-y)<32&&b.x-b.half<pad+span))return false
+ }
+ for(let cue of cues){
+ let s=cue.side,t=start+width/2;
+ ctx.globalAlpha=clamp((cue.at+.95-now)*6,0,1);
+ paint(start+1,y-10,width-2,21,ink);
+ label(cue.text,t-s*6,y,14,white,'center','Arial Narrow',width-24);
+ if(s)label(s<0?'‹':'›',t+s*(width/2-11),y-1,22,gold);
+ ctx.globalAlpha=1;start+=width
+ }
+ return y===row
+}
 function stopCombatAudio(){
+ if(me)me.movementCue=me.shotCue=null;
  for(let f of rotorVoices.keys())stopRotor(f);
  stopWeaponCues();
  for(let s of stepVoices.keys())s.stop();
@@ -6114,30 +6186,32 @@ function loadout(){
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
+icons.captions='M3 4h18v16H3zM6 10h3m3 0h6M6 14h7m3 0h2';
 icons.still='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M1 12h9m4 0h9';
 // Portable profiles contain only playable choices. Presets expose streaks alone.
 const profileSettings=['sens','fov','volume','scale','shadows','darkFlash','toggleAim','reduceMotion','slot','weather','diff','mode','hc','allies','enemies'];
+const settingKeys=version=>version<5?profileSettings:[...profileSettings,'captions'];
 const kitKeys=Object.keys(defaults(0));
 const sliderStep=(n,step)=>+(Math.round(n/step)*step).toFixed(2);
 function recordKeys(version){return version===1?oldBestKeys:version<4?runBestKeys:bestKeys}
 function profileData(){
  const fields=(src,keys)=>Object.fromEntries(keys.map(k=>[k,src[k]]));
- const settings=fields(opt,profileSettings);
+ // Use the oldest format that can represent this profile without losing data.
+ const version=opt.captions?5:opt.mode===3||opt.salvageBest?4:opt.weather===4?3:opt.runBest?2:1;
+ const settings=fields(opt,settingKeys(version));
  // Older saves accept intermediate values. Match the slider's visible step.
  for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
- // Use the oldest format that can represent this profile without losing data.
- const version=opt.mode===3||opt.salvageBest?4:opt.weather===4?3:opt.runBest?2:1;
  return {format:'dustline',version,settings,records:fields(opt,recordKeys(version)),
  presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
 }
 function readProfile(data){
  const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
- if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3,4].includes(data.version))return;
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3,4,5].includes(data.version))return;
  const {settings,records,presetStreaks,kits}=data;
- if(!exact(settings,profileSettings)||!exact(records,recordKeys(data.version))||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
+ if(!exact(settings,settingKeys(data.version))||!exact(records,recordKeys(data.version))||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
  !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
  // Use the save reader's range checks on a separate copy. Reject any repair.
- const next={runBest:0,salvageBest:0,kits:classes.map((_,i)=>defaults(i))};
+ const next={runBest:0,salvageBest:0,captions:0,kits:classes.map((_,i)=>defaults(i))};
  if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
  if(data.version<3&&next.weather===4||data.version<4&&next.mode===3)return;
  if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
@@ -6165,6 +6239,7 @@ function profileView(next,message){
  const left=$('profileLeft'),right=$('profileRight');
  $('profileTitle').textContent=next?'Import profile?':'Move your profile';
  $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ opt.captions?'This file needs a copy with Combat captions. For an older copy, turn captions off and check here again.':
  opt.salvageBest?'Your radio record needs a copy of Dustline with Salvage.':
  opt.mode===3?'This file needs Salvage. Choose another mode before exporting for an older copy.':
  opt.weather===4?'This file needs a copy with Rain. For an older copy, select a different condition before exporting.':
@@ -6206,7 +6281,7 @@ profileInput.onchange=async()=>{
 function settings(){
  let s='<section class="wide"><div class="kicker">System</div><div class="line"><h2>Settings</h2>'+(playing?'':'<button class="profileLink" aria-haspopup="dialog" onclick="openProfile()">Offline profile</button>')+'</div>';
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
- return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
+ return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
 function menu(p=0,edit){
  stopCombatAudio();
@@ -7108,7 +7183,7 @@ function marker(p,text,c,objective=false,progress=null,range=null){
 // are separate objectives and can still guide the player around a wall.
 function squadNames(scoping){
  let o=eye(me),cx=hud.width/2,cy=hud.height/2,r=scoping?scopeRadius(hud.height)-4:Infinity;
- let top=relay?128:opt.hc?84:106;
+ let top=(relay?128:opt.hc?84:106)+(opt.captions?24:0);
  const fits=(x,y,half)=>x>=half&&x<=hud.width-half&&y>=12&&y<=hud.height-(captured()?12:43)&&
  (Math.abs(x-cx)>220||y>top)&&Math.hypot(Math.abs(x-cx)+half,Math.abs(y-cy)+10)<=r;
  let allies=units.filter(b=>b!==me&&!b.team&&!b.dead&&dist(me.p,b.p)<46);
@@ -7575,7 +7650,9 @@ function hudDraw(){
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
- if(!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
+ let hideCompass=opt.captions&&!a.dead&&!tab&&!targetingActive()&&!drill&&phase==='live'&&
+ !(markerSpace.danger?.v<175)&&captionHud(x,h,pad,hc?0:m);
+ if(!hideCompass&&!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
