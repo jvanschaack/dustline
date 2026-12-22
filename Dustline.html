@@ -1234,6 +1234,19 @@ function inReach(a,p){
  return !trace(o,d.normalize(),l).obj
 }
 // Team orders, interactions and rounds
+function canRescue(a,b){
+ if(!b.down||a.team!==b.team)return false;
+ // An existing hold can finish in the last four seconds. A new one cannot.
+ let start=a.action?.name==='Revive'&&a.action.target===b?a.action.start:now;
+ return start+C.revive<=b.dead+C.bleed+1e-6
+}
+function rescuer(b){
+ let first=null;
+ if(b.down&&phase==='live')for(let a of units){
+ if(!a.dead&&a.action?.name==='Revive'&&a.action.target===b&&(!first||a.action.start<first.action.start))first=a
+ }
+ return first
+}
 function interaction(a){
  if(a.dead)return null;
  let nearPoint=(p,r=2.65)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
@@ -1241,7 +1254,13 @@ function interaction(a){
  if(emp.planted&&emp.team!==a.team&&nearPoint(emp.p))return ['Defuse',emp,C.defuse*expert];
  if(a===emp.carrier&&nearPoint(sites[1-a.team]))return ['Plant',emp,C.plant*expert];
  if(!emp.planted&&!emp.carrier&&nearPoint(emp.p,2))return ['Take EMP',emp,.18];
- let b=units.find(b=>b.down&&b.team===a.team&&nearPoint(b.p));if(b)return ['Revive',b,C.revive]
+ // Finish the current hold even if a lower roster slot goes down beside us.
+ let b=a.action?.name==='Revive'?a.action.target:null;
+ if(!b||!canRescue(a,b)||!nearPoint(b.p)){
+ b=null;
+ for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
+ }
+ if(b)return ['Revive',b,C.revive]
  }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
 }
@@ -1253,7 +1272,7 @@ function interact(a){
  let f=a.action;
  if(dist(a.p,f.from)>1.5){a.action=null;return false}
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
- if(now-f.start>=time){
+ if(now-f.start+1e-6>=time){
  if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
  else if(name==='Capture'){target.taken=true;dynamic.remove(target.o);let j=Math.floor(rand()*4);a.awards.push(j);if(a===me){if(!a.kit.s.includes(j))a.bonus=j;announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')}}
  else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
@@ -1412,7 +1431,7 @@ function orders(a){
  if(a.withdraw)return a.withdraw.point;
  if(a.cover&&a.hide>now)return a.cover;
  if(emp){
- let friend=units.filter(b=>b.down&&b.team===a.team&&now-b.dead<C.bleed-2).sort((b,c)=>dist(p,b.p)-dist(p,c.p))[0];
+ let friend=units.filter(b=>canRescue(a,b)).sort((b,c)=>dist(p,b.p)-dist(p,c.p))[0];
  if(friend&&!a.target&&a!==emp.carrier&&(!emp.planted||emp.team===a.team)&&dist(p,friend.p)<(a.kit.r?35:23))return friend.p;
  if(emp.planted){if(emp.team!==a.team)return emp.p;return emp.p.clone().add(V(a.id%2?6:-6,0,s*(a.id%4)*3))}
  if(emp.carrier===a)return sites[1-a.team];
@@ -1609,7 +1628,7 @@ function help(deploying){
  guideOpener=document.activeElement;
  $('menu').inert=true;
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5','Use streaks'],['Tab / Esc','Scoreboard / menu']];
- list.push(['T','Rally allies here / cancel'],['6','Use bonus streak']);
+ list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -1752,6 +1771,11 @@ onkeydown=e=>{
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
  if(k==='Tab'&&!drill)tab=true;if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
+ if(me.dead&&(k==='ArrowLeft'||k==='ArrowRight')){
+ keys[k]=false;
+ if(!killcamActive()&&phase==='live'&&!tab)followAlly(k==='ArrowRight'?1:-1);
+ return
+ }
  if(me.dead||phase!=='live'||targetingActive())return;
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k))return;
  if(k==='Space')jump();
@@ -1831,6 +1855,7 @@ function empMarker(){
  let color=emp.planted?(emp.team?red:blue):enemy?red:carrier&&carrier!==me?blue:gold;
  marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
 }
+const markerBoxes=[];
 function marker(p,text,c,objective=false){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
@@ -1842,8 +1867,22 @@ function marker(p,text,c,objective=false){
  if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
- paint(x-w/2,y-32,w,23,ink);paint(x-w/2,y-32,3,23,c);
- label(caption,x,y-20,14,c);
+ // Keep the diamond at the projected position when two captions share a sightline.
+ let half=w/2,u=clamp(x,half+5,innerWidth-half-5);
+ let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ if(!fits(u)){
+ let best=half+65;
+ for(let b of markerBoxes)for(let sign of [1,-1]){
+ let t=b.x+sign*(b.half+half+5);
+ if(Math.abs(t-x)<best&&fits(t)){best=Math.abs(t-x);u=t}
+ }
+ }
+ if(fits(u)){
+ markerBoxes.push({x:u,y,half});
+ paint(u-half,y-32,w,23,ink);paint(u-half,y-32,3,23,c);
+ label(caption,u,y-20,14,c)
+ }
+ if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
  label(side?(side>0?'▶':'◀'):'◆',x,y+2,15,c)
  }
  else if(v.z>0&&v.z<1)label(text,x,y,14,c)
@@ -1891,7 +1930,16 @@ function drawScope(x,y,h){
  }
  ctx.restore()
 }
+function rescueHud(x,y,helper){
+ let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
+ paint(x-136,y-22,272,44,ink);
+ paint(x-121,y-4,17,5,blue);paint(x-115,y-10,5,17,blue);
+ label(helper.name+' is reviving you',x-93,y-2,15,white,'left');
+ label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
+ paint(x-136,y+18,272*elapsed/f.time,4,blue)
+}
 function hudDraw(){
+ markerBoxes.length=0;
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,i=a.weapon,gun=W[i],hc=opt.hc&&!drill,m=clamp(h*.21,122,196),scoping=scoped(me)&&ads>.88&&!me.dead;
  ctx.clearRect(0,0,w,h);
  if(scoping)drawScope(x,y,h);
@@ -1909,10 +1957,13 @@ function hudDraw(){
  circle(x,y,1.5,white)
  }
  if(!hc&&Math.max(hit,killed)>now)for(let j of [-1,1])for(let k of [-1,1])line(x+j*5,y+k*5,x+j*13,y+k*13,killed>now?red:white,2.3);
- for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b))))marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),(b.down?'+ REVIVE  ':'')+b.name,blue,b.down);
  if(emp&&phase==='live'){
  empMarker();
  if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
+ }
+ for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
+ let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
+ marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
  }
  for(let b of packages)if(!b.taken)marker(b.p,'SUPPLIES',gold,true);
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
@@ -1941,7 +1992,8 @@ function hudDraw(){
  paint(w-256,h-101,225,76,ink);paint(w-256,h-101,4,76,gold);label(gun.name.toUpperCase(),w-235,h-79,19,white,'left');label(a.ammo[i],w-95,h-68,42,a.ammo[i]<5?gold:white,'right','Impact');label('/ '+(drill?'∞':a.reserve[i]),w-45,h-61,17,white,'right');label(drill?'[R]  RELOAD':'G  × '+a.lethal+'      Q  × '+a.tactical,w-235,h-47,14,gold,'left')
  }
  }else{
- let t=now-a.dead,playingBack=killcamActive();
+ let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
+ if(helper)rescueHud(x,h-128,helper);
  let status=opt.mode?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
@@ -1956,7 +2008,8 @@ function hudDraw(){
  let cause=replay?.who&&replay.who!==me?replay.who.name+'   /   '+replay.weapon:replay?.weapon||'Downed';
  label(a.down?'DOWNED BY':'ELIMINATION',25,h-65,14,red,'left');
  label(cause,25,h-32,25,white,'left','Impact');
- label(watch!==me?'SPECTATING   /   '+watch.name:'',w-25,h-65,15,white,'right');
+ let cycle=phase==='live'&&units.filter(b=>b.team===a.team&&!b.dead).length>1;
+ if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,h-65,15,white,'right');
  label(status,w-25,h-32,16,gold,'right')
  }
  }
@@ -1970,7 +2023,14 @@ function hudDraw(){
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(!hc&&!a.dead)for(let j=-4;j<=4;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*178;
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,88,heading%3?11:14,heading%3?'#ddd':white)}
- feed.filter(f=>now-f.time<5).forEach((f,j)=>{let Y=42+j*26;paint(w-297,Y-12,269,24,'#10191e99');label(f.a?.name||'WORLD',w-285,Y,14,teamColor(f.a),'left');label(' ▰━ '+f.weapon+(f.head?' ⊕':''),w-166,Y,13,white);label(f.b.name,w-38,Y,14,teamColor(f.b),'right')});
+ let compact=w<830,feedWidth=compact?196:269,edge=w-(compact?10:28),size=compact?12:14;
+ feed.filter(f=>now-f.time<5).forEach((f,j)=>{
+ let Y=(w<636?101:42)+j*26;
+ paint(edge-feedWidth,Y-12,feedWidth,24,'#10191e99');
+ label(f.a?.name||'WORLD',edge-feedWidth+(compact?5:12),Y,size,teamColor(f.a),'left');
+ label((compact?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white);
+ label(f.b.name,edge-(compact?5:10),Y,size,teamColor(f.b),'right')
+ });
  label(fps+' FPS',w-29,15,12,white,'right','Consolas');
  messages.forEach((p,j)=>{if(now-p.t<2.9)label(p.s.toUpperCase(),x,135+j*23,18,gold)});
  if(phase!=='live'){paint(x-225,y-43,450,86,ink);label(phase==='warm'?'ROUND '+round+' STARTS IN '+Math.ceil(ends-now):winner.toUpperCase(),x,y-8,29,white,'center','Impact');label(phase==='warm'?'SECURE THE EMP  /  FIRST TO SIX':'NEXT ROUND  '+timeStr(ends-now),x,y+22,14,gold)}
@@ -2050,7 +2110,7 @@ function tick(){
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){
- if(a.dead){if(opt.mode){if(now-a.dead>C.bleed)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
+ if(a.dead){if(opt.mode){if(now-a.dead>C.bleed+1e-6)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reload&&now>=a.reload)refill(a);
  if(a.cycle&&now>=a.cycle){a.cycle=0;sound(402,.14,.23,a.p,.66)}
@@ -2065,12 +2125,20 @@ function tick(){
  }
  effects()
 }
+function followAlly(step=0){
+ let allies=units.filter(a=>a.team===me.team&&!a.dead);
+ if(!allies.length||!replay)return me;
+ let current=replay.focus;
+ if(!current||current.dead)current=rescuer(me)||allies[0];
+ replay.focus=step?allies[(allies.indexOf(current)+step+allies.length)%allies.length]:current;
+ return replay.focus
+}
 function pov(){
  let snap=null;
  watch=me;
  if(me.dead){
  if(killcamActive()){watch=replay.who;snap=sampleReplay()}
- else watch=units.find(a=>!a.dead&&!a.team)||me
+ else watch=followAlly()
  }
  for(let a of units)animateUnit(a,snap?snap.s[a.id]:a,snap?snap.time:now);
  let a=snap?snap.s[watch.id]:watch,live=!me.dead;

@@ -42,6 +42,9 @@ If **Save repaired** appears, Dustline kept the valid settings and reset damaged
 | Arrow keys | Aim when mouse capture is unavailable |
 | Tab / Esc | Scoreboard / pause |
 | Space during a killcam | Skip to spectating without changing respawn or bleed-out time |
+| Left / right arrow while spectating | Follow the previous or next living teammate |
+
+In Cyber Attack, a revive takes four seconds. The marker above a downed ally counts down to bleed-out. Start while at least four seconds remain. When you're downed, the blue bar names your rescuer and shows how long until you're back in play. An interruption clears the bar.
 
 **Sprinting** ends when you fire. A quick tap fires once as soon as the weapon comes back up. During a slide, press **Z** to finish prone or press it again to cancel.
 
