@@ -4,7 +4,7 @@
 
 [**Get the game**](#quick-start) · [Modes](#match-modes) · [Controls](#controls) · [Field map](#reading-the-field-map) · [Classes](#build-a-class) · [Practice](#steel-drill) · [Mouse help](#mouse-and-performance) · [Development log](DEVELOPMENT.md)
 
-![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/mill-creek-guide/dusk.jpg)
+![Two blue teammates approach an enemy-held bridge between the flour mill and the red barn at sunset](docs/lamp-shadows/bridge.jpg)
 
 *Relay at dusk, staged in-game with the HUD hidden. Red means the enemy is scoring. Get inside the ring to stop their clock.*
 
@@ -27,7 +27,7 @@ On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/mill-creek-guide/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for [truck headlights](docs/lamp-shadows/dusk.jpg), the lit [depot entrance](docs/dusk/depot.jpg) and the [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
 
@@ -225,7 +225,7 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 
 [Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
 
-**Switch to the Skiff** with **2**. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
+**Switch to the Skiff** with **2**. Click once per shot. The pistol [keeps one click](docs/skiff-timing/compare.webm) made in the last 25 milliseconds of its firing cycle. Holding the trigger fires once. Line up the [gold front sight](docs/pistol-slide/sights.jpg) with your target. When the magazine runs dry, the [slide stays back](docs/pistol-slide/empty.jpg) until you seat a new magazine. [Watch the last two shots and the reload](docs/pistol-slide/compare.webm) at half speed, with the new pistol on the right.
 
 | Rampart | Lodestar | Skiff |
 | --- | --- | --- |
