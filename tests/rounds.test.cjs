@@ -106,3 +106,25 @@ test('deathmatch ignores wipes and still uses the kill limit', () => {
   g.roundLogic();
   assert.ok(g.finished);
 });
+
+test('Technician can disarm with two seconds left but cannot tie the fuse', () => {
+  for (const left of [2, 1.92]) {
+    const g = game();
+    arm(g, 1);
+    g.me.kit.r = 1;
+    g.now = g.emp.end - left;
+    g.interact(g.me);
+    if (left === 2) {
+      assert.equal(g.me.action.time, 1.92);
+      g.now += 1.92;
+      g.interact(g.me);
+      assert.equal(g.me.defuses, 1);
+      assert.equal(g.emp.carrier, g.me);
+    } else {
+      assert.ok(!g.me.action);
+      g.now = g.emp.end;
+      g.roundLogic();
+      assert.equal(g.score[1], 1);
+    }
+  }
+});
