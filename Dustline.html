@@ -157,7 +157,7 @@ function worldFallback(){
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),pi=Math.PI,TAU=2*pi,clamp=(a,l,h)=>Math.max(l,Math.min(h,a)),mix=(a,b,t)=>a+(b-a)*t,rand=Math.random,pick=a=>a[Math.floor(rand()*a.length)],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),angle=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),dir=(a,p=0)=>V(Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p));
 let seed=47191;function rng(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 // Match configuration, armory and persistent classes
-const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6,slide:.72,gravity:21,jump:6.65,step:.34,mantle:1.53,fall:4,regen:4,hp:100,hc:30,respawn:4,limit:75,time:600,wins:6,round:180,warm:15,result:5,plant:2,defuse:3,revive:4,bleed:30,fuse:35,capture:3,out:5,melee:2.15,uav:30,heli:20,smoke:13,frag:3.3,sticky:2.2,flash:1.65,throw:21,botSight:54,reaction:[.45,.31,.2],error:[.047,.029,.016],weapons:[
+const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6,slide:.72,gravity:21,jump:6.65,step:.34,mantle:1.53,fall:4,regen:4,hp:100,hc:30,respawn:4,limit:75,time:600,wins:6,round:180,warm:15,ready:5,result:5,plant:2,defuse:3,revive:4,bleed:30,fuse:35,capture:3,out:5,melee:2.15,uav:30,heli:20,smoke:13,frag:3.3,sticky:2.2,flash:1.65,throw:21,botSight:54,reaction:[.45,.31,.2],error:[.047,.029,.016],weapons:[
  // name, type, rpm, ammo, damage, falloff, minimum, spread, recoil, reload, ads, penetration
  ['Rift 30','Assault rifle',750,30,26,32,.73,.038,.018,2,.21,.73],
  ['Flicker','SMG',900,32,24,20,.46,.045,.015,1.7,.14,.51],
@@ -881,18 +881,24 @@ function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
 function reloadSeconds(i,k,partial){return W[i].reload*(partial&&i!==4?.78:1)*(k.q===0?.72:1)}
 const side=t=>(t? -1:1)*(opt.mode===1&&Math.floor((round-1)/2)%2?-1:1),eye=a=>a.p.clone().add(V(0,a.h*.9,0)),foes=a=>units.filter(b=>!b.dead&&b.team!==a.team);
+function issueKit(a){
+ a.kit=kit(a);
+ let w=a.weapon=a.kit.w;
+ a.ammo={[w]:mag(a,w),5:12};
+ a.reserve={[w]:reserveCap(a,w),5:reserveCap(a,5)};
+ a.lethal=1+(a.kit.p===2);a.tactical=1
+}
 function spawn(a){
- a.kit=kit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
+ issueKit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
  for(let i=-4;i<=4;i++)for(let j of [52,56]){
  let p=V(12*i-2.8*s,0,s*j),value=rand()*8-(a===me&&round===1&&a.deaths===0?Math.abs(i)*10:0);
  for(let b of units)if(a!==b&&!b.dead){let l=dist(p,b.p);if(l<3)value-=200;if(a.team!==b.team&&l<62)value-=(65-l)*(visible(p.clone().add(V(0,1.6,0)),eye(b))?4:.55)}
  if(value>best){best=value;a.p=p}
  }
- let w=a.kit.w;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
- Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:reserveCap(a,w),5:reserveCap(a,5)},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
+ Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -1994,12 +2000,13 @@ function relayLogic(){
  }
  }
 }
+const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
  restorePanes();
  pouches.length=0;
  tap=false;mouse.fill(false);
  rally=null;nextCall=0;nextPost=[0,0];
- round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?C.warm:C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
+ round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?(round===1?C.warm:C.ready):C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
  for(let a of units)a.dead=now;
  if(drill){
@@ -2016,6 +2023,7 @@ function newRound(){
  }
  let o=empCase.clone(),beacon=mesh(o,'lamp',-.267,.711,0,.066,.066,.066,ball);
  emp={carrier:null,p:V(),planted:false,o,beacon,ping:-1,light:new T.PointLight(0xff2200,0,8)};
+ emp.opening=roundStats.map(k=>me[k]);
  dynamic.add(o,emp.light);updateCase()
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
@@ -2034,6 +2042,7 @@ function finish(){
 }
 function result(t,reason){
  if(phase!=='live')return;targeting=-1;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
+ if(emp){emp.outcome=t;emp.reason=reason}
 }
 function standing(team){return units.some(a=>a.team===team&&!a.dead)}
 function roundLogic(){
@@ -2712,7 +2721,7 @@ function drawPreview(canvas){
 }
 function loadout(){
  let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
@@ -2777,6 +2786,7 @@ world.addEventListener('click',()=>{
 function enterMatch(practice=false){
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
  if(!playing)start(practice);
+ else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
  if(!drill)first=false;
  paused=false;startFPS=performance.now();countFrames=0;
  world.tabIndex=-1;world.focus({preventScroll:true});
@@ -2912,6 +2922,10 @@ onkeydown=e=>{
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
  if(k==='Tab'&&!drill){tab=true;resetCursor()}
  if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
+ if(emp&&phase==='warm'&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(k==='BracketLeft'||k==='BracketRight')){
+ opt.slot=(opt.slot+classes.length+(k==='BracketLeft'?-1:1))%classes.length;
+ issueKit(me);makeGun();save();return
+ }
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
  if(me.dead&&(k==='ArrowLeft'||k==='ArrowRight')){
  keys[k]=false;
@@ -3214,6 +3228,46 @@ function ammoPanel(a,w,h,small){
  label(a.ammo[i],edge,top+height*.36,small?29:38,low?gold:white,'right','Impact');
  label('/ '+(drill?'∞':a.reserve[i]),edge,top+height*.78,small?13:16,white,'right','Consolas')
 }
+function cyberBreak(w,h){
+ let warm=phase==='warm',lead=Math.max(...score),final=lead>=C.wins,swap=round%2===0;
+ let duration=warm?(round===1?C.warm:C.ready):C.result,left=clamp(ends-now,0,duration);
+ let accent=warm||emp.outcome<0?gold:emp.outcome===0?blue:red;
+ let half=Math.min(256,w/2-10),x=w/2,y=Math.round(h/2),small=w<500;
+ let title=warm?'STARTS IN '+Math.ceil(left):emp.outcome<0?'DRAW':(final?'MATCH':'ROUND')+(emp.outcome===0?' WON':' LOST');
+ let reason=warm?(round>1&&!swap?'SIDES SWITCHED':'SECURE THE EMP'):emp.reason.toUpperCase();
+ let next=final?'MATCH REPORT':swap?'SWITCHING SIDES':'ROUND '+(round+1)+' SETUP';
+ let call=final?'FINAL':lead===C.wins-1?'MATCH POINT':'FIRST TO '+C.wins;
+ paint(x-half,y-109,half*2,218,'#0b141be8');
+ paint(x-half,y-109,half*2,3,accent);
+ label('CYBER ATTACK   /   ROUND '+round,x-half+16,y-86,13,white,'left');
+ label(call,x+half-16,y-86,13,gold,'right');
+ for(let j of [0,1]){
+ let u=x+(j?1:-1)*(half-(small?35:58)),c=j?red:blue;
+ label(score[j],u,y-38,45,c,'center','Impact');
+ for(let i=0;i<C.wins;i++)paint(u-23+i*8,y-9,6,4,i<score[j]?c:'#455660')
+ }
+ label(title,x,y-47,small?28:38,white,'center','Impact',half*2-(small?126:188));
+ label(reason,x,y-12,14,accent,'center','Arial Narrow',half*2-(small?126:188));
+ paint(x-half+16,y+11,half*2-32,1,'#6b8189');
+ if(warm){
+ label(classes[opt.slot].toUpperCase()+'    /    '+W[me.weapon].name.toUpperCase(),x,y+36,21,white);
+ for(let i=0;i<2;i++){
+ let u=x-124+i*26;
+ paint(u-10,y+62,21,23,gold);
+ label(i?']':'[',u,y+73,17,'#10191e','center','Consolas')
+ }
+ label('CHANGE CLASS      •      ESC   MENU',x-77,y+74,14,gold,'left')
+ }else{
+ let cell=(half*2-18)/roundStats.length;
+ roundStats.forEach((k,i)=>{
+ let u=x-half+9+(i+.5)*cell;
+ label(me[k]-emp.opening[i],u,y+33,21,white,'center','Impact');
+ label(k==='score'?'YOUR SCORE':k.toUpperCase(),u,y+54,small?11:12,'#b9c9d0','center','Arial Narrow',cell-4)
+ });
+ label(next+'    /    '+timeStr(left),x,y+85,14,gold)
+ }
+ paint(x-half,y+106,half*2*clamp(left/duration,0,1),3,gold)
+}
 function hudDraw(){
  markerBoxes.length=nameBoxes.length=0;
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
@@ -3228,6 +3282,10 @@ function hudDraw(){
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  markerSpace.danger=threat&&!hc&&!targetingActive()&&!tab?warningPosition(threat,x,y):null;
  ctx.clearRect(0,0,w,h);
+ if(emp&&(phase==='warm'||phase==='result'&&!killcamActive())){
+ if(tab)scoreboard();else cyberBreak(w,h);
+ return
+ }
  if(scoping)drawScope(x,y,h);
  if(!me.dead){
  if(screeningCloud.material.side===T.FrontSide&&smoke.some(f=>camera.position.distanceTo(f.p)<f.r))paint(0,0,w,h,'#697070');
@@ -3306,7 +3364,7 @@ function hudDraw(){
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  if(helper)rescueHud(x,h-128,helper);
- let status=opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
+ let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
  marker(u,'YOU',blue);
@@ -3314,7 +3372,7 @@ function hudDraw(){
  label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,h-65,14,red,'left');
  label(replay.who.name+'   /   '+replay.weapon,25,h-32,25,white,'left','Impact');
  label('[SPACE]  SKIP',w-25,h-65,15,white,'right');
- label(status,w-25,h-32,16,gold,'right')
+ label(status,w-25,h-32,16,gold,'right','Arial Narrow',x-28)
  }else{
  paint(0,h-91,w,91,ink);
  let cause=replay?.who&&replay.who!==me?replay.who.name+'   /   '+replay.weapon:replay?.weapon||'Downed';
@@ -3349,7 +3407,6 @@ function hudDraw(){
  notices.forEach((p,j)=>{
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
- if(phase!=='live'){paint(x-225,y-43,450,86,ink);label(phase==='warm'?'ROUND '+round+' STARTS IN '+Math.ceil(ends-now):winner.toUpperCase(),x,y-8,29,white,'center','Impact');label(phase==='warm'?'SECURE THE EMP  /  FIRST TO SIX':'NEXT ROUND  '+timeStr(ends-now),x,y+22,14,gold)}
  if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
