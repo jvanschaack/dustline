@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Show how each squad fought over the ring. Keep map labels clear of indoor objectives. Give players a chance to react to flashbangs.
+1. Keep map labels clear of indoor objectives and make the farmhouse easy to identify. Test a close teammate rescue and moving fire on Creek run retries.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1199,8 +1199,16 @@ Creek gives the mill and farmhouse a reason to fight indoors and makes the appro
 
 ## 162 · Review a Relay match by rotation
 
-On `codex/zone-report`, Zone report switches the final roster to hold times for Blue, Red and you. It shows who scored first and how long it took both teams to occupy the ring together. A dash can mean the sides scored in separate visits. Repeated sites get separate rows. A shortened last rotation shows its duration. Rematch clears the report and no history is saved.
+In [#170](https://github.com/jvanschaack/dustline/pull/170), Zone report switches the final roster to hold times for Blue, Red and you. It shows who scored first and how long it took both teams to occupy the ring together. A dash can mean the sides scored in separate visits. Repeated sites get separate rows. A shortened last rotation shows its duration. Rematch clears the report and no history is saved.
 
 Two scripted 6v6 matches at 45 Hz with the player idle ended 21–90 on Classic and 0–90 on Creek. Per-zone time, team and player totals agreed with each match clock and the existing counters. Neither match had simultaneous occupation, even in Mill Yard where each team scored over 16 seconds. For [#30](https://github.com/jvanschaack/dustline/issues/30), check both teams' time as well as the first contest before drawing conclusions about access. These samples cannot establish balance.
 
 Passed 27 Node checks and 26 Chromium suites including keyboard, narrow windows, timeout, split ticks and repeated rotations. [Roster](docs/zone-report/before.jpg) · [Report](docs/zone-report/after.jpg) · [Compact](docs/zone-report/short.jpg) · [Creek](docs/zone-report/creek.jpg)
+
+## 163 · Turn away from the burst
+
+On `codex/turn-flash`, flash exposure depends on where each soldier looks at detonation. A direct view at 7 m lasted 2.34 s in a staged test, a sideways view 1.55 s and a turn away 0.51 s. A weaker second burst cannot shorten an existing one. A blue FLASH cue appears on a visible threat in the last 0.85 s outside Hardcore. Lethal warnings take priority. A projectile crossing a scope can be visible for only a few frames.
+
+Five bridge lobs from 10–24 m crossed the sight and burst behind a stationary player. Turning immediately would have increased exposure from 0.72–0.76 s to 3.25–3.46 s. Dropped directional advice. Rejected a shorter lob after 92 paired scripted throws with flash availability forced. It raised self-flashes from 14 to 31 and Hardcore friendly incidents from 4 to 14.
+
+Passed 27 Node checks and the full set of 116 Chromium suites. [Warning](docs/turn-flash/warning.jpg) · [Compact](docs/turn-flash/compact.jpg) · [Scripted dark flash comparison](docs/turn-flash/compare.webm) · [Recovery](docs/turn-flash/recovery.jpg)
