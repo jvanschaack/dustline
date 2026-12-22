@@ -1097,6 +1097,12 @@ Ten staged flanking and smoke throws against six Relay defenders caused 21 death
 
 ## 149 · Hear a window break
 
-On `codex/window-turn`, idle window guards and rallied teammates can look at a breaking pane within 13 m along a clear path. After their normal reaction delay they glance for up to 1.1 seconds. They keep their post and need sight to engage. The optional Glass caption uses the same proximity and cover checks even with the sound muted.
+In [#157](https://github.com/jvanschaack/dustline/pull/157), idle window guards and rallied teammates can look at a breaking pane within 13 m along a clear path. After their normal reaction delay they glance for up to 1.1 seconds. They keep their post and need sight to engage. The optional Glass caption uses the same proximity and cover checks even with the sound muted.
 
 In 20 staged upstairs Mill encounters, a posted guard initially facing away spotted an exposed player within 1.8 seconds in 0 before and 20 after. Suppressed shots into the wall stayed at 0. Review found that a separate shot could make a posted guard turn without any glass. Limited the change to the pane response and retested unseen gunfire, floors, short orders and a player leaving cover. Passed 27 Node checks and all 103 browser suites. [Before](docs/window-turn/before.jpg) · [After](docs/window-turn/after.jpg) · [Glass](docs/window-turn/glass.jpg) · [Scripted comparison](docs/window-turn/compare.webm)
+
+## 150 · Compare attachments from any angle
+
+On `codex/inspect`, drag the Create-a-Class preview, or focus it and turn in 15° increments with the arrows. Double-click or Home restores the original angle. Switching attachments keeps the angle, leaving the armory resets it. Added preview-only muzzle caps and recessed lenses on the Lodestar. The existing WebGL renderer reuses the model for rotations and stays idle between inputs.
+
+Review reproduced a zero-width drag when shrinking the window below 760 pixels with the mouse held. A layout change now ends that drag. The first integrated run sampled pixels before the native resize handler updated WebGL. Waiting for the resize restored exact image equality in five consecutive runs. Tested shrink and restore, input outside the panel, both pitch limits on all five primaries, attachment changes, saved state, idle rendering, viewport restoration and a paused match. Passed 27 Node checks and 16 Chromium suites. [Old still](docs/try-kit/edit.jpg) · [Turned](docs/inspect/turned.jpg) · [Eyepiece](docs/inspect/rear.jpg) · [Chrome drag](docs/inspect/rotate.webm)

@@ -35,11 +35,16 @@ async function run(){
     await page.mouse.dblclick(cx,cy);
     assert.deepEqual(await draw(),rest);
     // Pointer capture can outlive the panel on compact screens.
+    const resizeTo=async(width,height)=>{
+      await page.setViewportSize({width,height});
+      // Layout can finish before the native resize handler updates WebGL.
+      await page.waitForFunction(()=>hud.width===innerWidth&&hud.height===innerHeight,null,{polling:16});
+    };
     await page.mouse.down();
-    await page.setViewportSize({width:640,height:360});
+    await resizeTo(640,360);
     assert.equal(await preview.isVisible(),false);
     await page.mouse.move(240,140);await page.mouse.up();
-    await page.setViewportSize({width:1280,height:720});
+    await resizeTo(1280,720);
     assert.deepEqual(await draw(),rest);
     assert.ok(await page.evaluate(()=>Number.isFinite(showcase.cam.right)));
     await preview.focus();
