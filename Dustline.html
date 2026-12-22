@@ -1599,16 +1599,33 @@ function fire(a){
  if(i===3||i===4)a.cycle=now+.36;
 }
 function melee(a=me){
- if(weaponReadyAt(a)>now||a.dead)return;a.safe=0;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
- let o=eye(a),d=look(a);
+ if(weaponReadyAt(a)>now||a.dead||a.mantle||a===me&&throwing)return;
+ a.safe=0;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
+ let o=eye(a),d=look(a),limit=trace(o,d,C.melee).t,hit=null,assist=null;
  for(let b of units){
- if(b===a||b.dead||(!opt.hc&&a.team===b.team)||a!==me&&b!==a.target)continue;
+ if(b===a||b.dead)continue;
  let p=eye(b),v=p.clone().sub(o),length=v.length();
- if(length<C.melee&&v.normalize().dot(d)>.56&&visible(o,p)){
- breakAlong(o,v,length);a.move.addScaledVector(v,9);damage(b,a,180,'Knife');return
+ if(length>=C.melee)continue;
+ // Prefer the nearest body under the reticle, even when looking at legs
+ // from prone. Check the center at contact height in case an arm clips cover.
+ let contact=soldierHit(o,d,b);
+ if(contact){
+ if(contact.t>=limit)continue;
+ let q=o.clone().addScaledVector(d,contact.t);p.y=q.y;
+ if(!visible(o,q)||!visible(o,p))continue;
+ hit=b;limit=contact.t;continue
  }
+ // Keep close-range assistance for glancing swings, but never reach around
+ // a nearer wall or pick by roster order.
+ if(hit||!opt.hc&&a.team===b.team||a!==me&&b!==a.target)continue;
+ let aim=v.normalize().dot(d);
+ if(aim<=.56||length*aim>=limit||!visible(o,p))continue;
+ if(!assist||aim>assist.aim||aim===assist.aim&&length<assist.length)assist={b,v,length,aim}
  }
- breakAlong(o,d,trace(o,d,C.melee).t)
+ if(!hit&&assist){hit=assist.b;d=assist.v;limit=assist.length}
+ breakAlong(o,d,limit);
+ if(!hit||!opt.hc&&hit.team===a.team)return
+ a.move.addScaledVector(d,9);damage(hit,a,180,'Knife')
 }
 function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
@@ -1640,7 +1657,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;targeting=-1;throwing=null;beginReplay(a,weapon,head)}
 }
 // First person weapon assemblies (shared geometries and materials)
-let gun,magazine,bolt,muzzle,arms,blade;
+let gun,magazine,bolt,muzzle,arms;
 // One shared flash texture for all weapons. Short spokes break up the glowing core.
 const flashMaterial=(()=>{
  let c=document.createElement('canvas');c.width=c.height=128;
@@ -1657,7 +1674,7 @@ const flashMaterial=(()=>{
 })();
 function makeGun(){
  if(gun)hands.remove(gun);
- ({gun,magazine,bolt,arms,blade,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
+ ({gun,magazine,bolt,arms,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
 }
 // Bake the glove and magazine details once. Swapping weapons only clones the joints.
 const glove=rigidPart(add=>{
@@ -1744,9 +1761,9 @@ function buildWeapon(parent,i,k,display=false){
  if(display)return gun;
  let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
  arms.children[1].add(glove.clone());
- b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);let blade=b('steel',-.24,.05,-.45,.04,.07,.52);
+ b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);
  let muzzle=new T.Sprite(flashMaterial);muzzle.position.set(0,.01,-len-.12);gun.add(muzzle);
- return {gun,magazine,bolt,arms,blade,muzzle}
+ return {gun,magazine,bolt,arms,muzzle}
 }
 function scoped(a){return a.weapon===3||a.weapon!==5&&a.kit.a===1}
 const sleeveRest=new T.Quaternion().setFromEuler(new T.Euler(-.55,-.51,0));
@@ -1785,12 +1802,60 @@ function changeMagazine(i,t,loaded){
  hand.position.set(-.071,-.112,-.38).lerp(grip,reach);
  supportArm(sleeve,hand,reach)
 }
+// The knife and glove share one rigid mesh. The sleeve follows the wrist.
+const blade=group(hands),knifeSleeve=mesh(blade,'sleeve',0,0,0,.17,1,.17,bevel);
+const knifeHand=rigidPart(add=>{
+ // Each cross section tapers from the spine to the polished cutting edge.
+ let steel=new T.BufferGeometry(),points=[],faces=[],edge=[];
+ for(let [z,top,ridge,bottom,w] of [[-.115,.041,-.018,-.046,.012],[-.345,.041,-.018,-.046,.012],[-.412,.013,-.013,-.032,.009],[-.5,.014,.014,.014,0]]){
+ let i=points.length;
+ points.push(V(-w,top,z),V(-w,ridge,z),V(0,bottom,z),V(w,ridge,z),V(w,top,z));
+ if(!i)continue;
+ for(let j=0;j<5;j++){
+ let a=i+j,b=i+(j+1)%5;
+ (j===1||j===2?edge:faces).push(a-5,a,b-5,b-5,a,b)
+ }
+ }
+ steel.setFromPoints(points);
+ add(0xa2b5c2,0,0,0,1,1,1,steel.setIndex(faces));
+ add(0xf6fbfa,0,0,0,1,1,1,steel.setIndex(edge));
+ add(0x3e5563,0,.015,-.246,.026,.012,.183);
+ add(0x17222a,0,0,0,.071,.245,.075,bevel,pi/2);
+ add(0x455761,0,.003,-.113,.062,.194,.029,cube,-.12);
+ add(0x161e23,0,.003,-.096,.055,.164,.013,cube,-.12);
+ add(0xd3984a,0,0,-.082,.08,.012,.079,bevel,pi/2);
+ add(0x3e4b53,0,0,.115,.078,.036,.081,bevel,pi/2);
+ // Knuckles, curled fingers, thumb and wrist strap.
+ let pad=new T.SphereGeometry(.5,8,6);
+ add(0x1b252d,.029,-.004,.017,.127,.169,.176,pad);
+ for(let j=0;j<4;j++){
+ let z=-.052+j*.042;
+ add(0x283237,-.015,-.034,z,.119,.087,.048,pad,0,0,-.39);
+ add(0x434c4c,-.048,.003,z,.058,.089,.042,pad,0,0,.18)
+ }
+ add(0x252e31,-.006,.058,-.007,.087,.072,.16,pad,.16,.67);
+ add(0x3a4244,-.052,.045,-.049,.057,.058,.082,pad,-.2,.43);
+ add(0x131b22,.033,-.063,.107,.156,.078,.136,bevel,.86,-.22);
+ add(0x49535a,-.048,-.051,.095,.027,.054,.059,cube,-.23)
+});
+blade.add(knifeHand);blade.visible=false;
+function knifeStrike(t){
+ const ease=T.MathUtils.smoothstep;
+ let pull=ease(t,.069,.239)*(opt.reduceMotion?.38:1),drop=ease(t,.216,.399);
+ let sweep=opt.reduceMotion?0:Math.sin(pi*ease(t,0,.246));
+ knifeHand.position.set(.26-.105*sweep+.032*pull,-.18+.044*sweep-.026*pull-.64*drop,-.542-.105*sweep+.077*pull);
+ knifeHand.rotation.set(.331+.047*pull-.32*drop,.55+.47*pull+.19*sweep,-.34+.48*sweep,'YXZ');
+ let wrist=V(.033,-.063,.107).applyQuaternion(knifeHand.quaternion).add(knifeHand.position),elbow=V(.52,-.48,-.15);
+ knifeSleeve.position.lerpVectors(elbow,wrist,.5);
+ knifeSleeve.scale.y=wrist.distanceTo(elbow);
+ knifeSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize())
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
  handSky.position.copy(hemi.position).transformDirection(camera.matrixWorldInverse);
  let a=me,run=T.MathUtils.smoothstep(a.lower,0,1),i=a.weapon,age=a.firedWeapon===i?now-a.shot:Infinity;
- let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,knife=Math.max(0,(a.knife||0)-now)*2.5;
+ let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,strike=a.knife?now-a.knife+.4:1;
  let load=a.reload?clamp(1-(a.reload-now)/a.reloadTime,0,1):0,shell=i===4&&a.reload;
  if(shell){
  let lastShell=a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1;
@@ -1800,8 +1865,8 @@ function viewModel(){
  let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+(throwing?.25:0)+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
  // Recoil already rotates the camera and shot ray. Keep the sight on that ray at full aim.
  let sightHeight=(i!==5&&a.kit.a===0||scoped(a))?.145:.141;
- gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*(1-ads)-knife*.2,mix(-.218,-sightHeight,ads)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08-knife*.3);
- gun.rotation.set((.048+back*.079)*(1-ads)-run*.42+reload*.41-knife*.4,(1-ads)*(.122+lag)+run*.36,-reload*.64-.11*run);
+ gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*(1-ads),mix(-.218,-sightHeight,ads)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
+ gun.rotation.set((.048+back*.079)*(1-ads)-run*.42+reload*.41,(1-ads)*(.122+lag)+run*.36,-reload*.64-.11*run);
  if(i===4){
  let push=T.MathUtils.smoothstep(load,.28,.8),reach=Math.sin(pi*load);
  gun.rotation.z-=reload*.68;gun.rotation.x-=reload*.23;gun.position.y+=reload*.081;
@@ -1812,7 +1877,14 @@ function viewModel(){
  magazine.position.set(-.09*(1-push),mix(-.18,-.061,push),mix(-.209,-.31,push));
  magazine.rotation.x=-.38*(1-push)
  }else changeMagazine(i,load,!!a.ammo[i]);
- bolt.position.z=(i===4?-.5:-.12)+cycle*.14;blade.visible=knife>0;aim*=Math.exp(-dt*14);
+ bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
+ blade.visible=strike<.4;
+ if(blade.visible)knifeStrike(strike);
+ if(strike<.48){
+ let lower=1-T.MathUtils.smoothstep(strike,.237,.48);
+ gun.position.y-=.39*lower;gun.rotation.x-=.38*lower
+ }
+ aim*=Math.exp(-dt*14);
  let flash=1-age/.055;
  muzzle.visible=flash>0&&(i===5||a.kit.a!==2);
  if(muzzle.visible){
@@ -2147,7 +2219,7 @@ function collectAmmo(){
 }
 let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
- if(throwing||me.dead||targetingActive()||me.mantle)return;
+ if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
  me.aiming=false;cancelReload(me);throwing={key,i,end:i===0?now+C.frag:Infinity}
 }
