@@ -69,6 +69,9 @@ async function run(){
           opt.mode=mode;
           const baseline=layout(0),withRecord=layout(value);
           const stat=$('lobbyBest').querySelector('span');
+          const panel=$('main');
+          if(innerWidth===320&&innerHeight===300&&panel.scrollHeight>panel.clientHeight)
+            throw Error('Mode title or Deploy cropped on short screen, mode '+mode);
           if(baseline!==withRecord||!stat.offsetWidth||stat.scrollWidth>stat.clientWidth)
             throw Error('Record layout at '+innerWidth+'x'+innerHeight+' mode '+mode)
         }

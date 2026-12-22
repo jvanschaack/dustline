@@ -331,6 +331,13 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide{padding-block:5px}
  main>.wide h2{display:none}
 }
+@media(max-height:339px) and (max-width:580px){
+ main section:not(.wide){padding-block:2px}
+ main>section:not(.wide) .line:has(.arrows){margin-top:2px}
+ main section:not(.wide) .row{min-height:22px}
+ main section:not(.wide) p{font-size:12px;line-height:1.1}
+ main section:not(.wide) .primary{height:29px;margin-top:3px}
+}
 .profileLink,#profileClose{color:#e6edf0;font:700 12px "Arial Narrow",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border:1px solid #ffffff54}
 .profileLink:hover,#profileClose:hover{color:var(--gold);border-color:currentColor}
 #profile{width:min(92vw,520px);color:inherit;border:0;border-top:3px solid var(--gold);background:#101b22;padding:clamp(14px,4vh,28px)}
