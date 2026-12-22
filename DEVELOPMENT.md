@@ -824,10 +824,18 @@ In 100 staged reload trials per bridge, sight breaks rose from 0 to 96 on each. 
 
 ## 110 · Read a reload from across the lane
 
-On `codex/field-reload`, a reloading soldier lifts the barrel, pulls the magazine and seats it again. The support arm follows the magazine through crouches and turns. Bracken users feed individual shells. A sniper can no longer show a scope glint while reloading. Replays use recorded reload times and keep the weapon raised between consecutive shells, including deadlines between history samples. The underlying combat timing is unchanged.
+In [#117](https://github.com/jvanschaack/dustline/pull/117), a reloading soldier lifts the barrel, pulls the magazine and seats it again. The support arm follows the magazine through crouches and turns. Bracken users feed individual shells. A sniper can no longer show a scope glint while reloading. Replays use recorded reload times and keep the weapon raised between consecutive shells, including deadlines between history samples. The underlying combat timing is unchanged.
 
 Passed 27 Node checks and 16 Chromium suites. Checked 10,800 poses on both teams, including grip contact, all weapon slots, weapon changes, knife recovery and one shared magazine batch for 19 bots. [Before](docs/field-reload/before.jpg) · [Mid-reload](docs/field-reload/after.jpg) · [Seating](docs/field-reload/seat.jpg) · [Paired scripted clip](docs/field-reload/compare.webm)
 
 ### Design review
 
 The new briefing and visible combat cues reward observation without adding keys. Recent tests still show two gaps. The west crossing sees little natural traffic below its deck, and every third-person gun uses the same rifle shape. Keep the existing west route. Across ten simulations, none of 44 planned west deck crossings had a tunnel route within seven extra metres. Give players a way to distinguish the sniper, shotgun and sidearm at a glance. In 36 scripted matches at standard health, none of 165 redeployments observed for three seconds took damage in that window. Keep current protection pending human feedback.
+
+## 111 · Recognize an opponent's weapon
+
+On `codex/silhouettes`, the six weapons have distinct outlines on both teams. Look for the Flicker's extended magazine, Rampart belt box, long Lodestar barrel, wooden Bracken pump or a short Skiff. Reloads and replays follow the equipped weapon. The flash, smoke and tracer begin at the firing pose, with a wall check. Hit detection still starts at the eye.
+
+In a frozen 960 × 540 view of all 19 other soldiers cycling through six weapon types, the ready view rose from 113 to 123 draws and added 2,780 triangles. Chrome medians across 28 warmed redraws per case on an RX 7900 XTX changed from 1.95 to 2.20 ms ready and 1.90 to 2.00 ms with six reloading. Shared-machine timing varied. These exclude simulation. Repeated swaps reused the same batches. Passed 27 Node checks and 16 Chromium suites, including 288 muzzle alignments, a near-wall test and 10,800 reload poses.
+
+[Former Skiff](docs/silhouettes/before.jpg) · [Sidearm](docs/silhouettes/skiff.jpg) · [Sniper shot](docs/silhouettes/fire.jpg) · [Scripted comparison](docs/silhouettes/compare.webm)
