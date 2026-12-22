@@ -273,7 +273,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ### Squad tactics and resupply
 
-[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
+[Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. It also [replays smoke as it clears](docs/replay-smoke/compare.webm). On the right, the **YOU** marker returns when the shooter has a clear line through the smoke. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
