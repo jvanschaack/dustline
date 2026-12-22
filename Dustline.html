@@ -2648,6 +2648,68 @@ function dustAudio(gust,sheltered){
  bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
  bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
 }
+// Eight turns of the four-blade rotor at the model's 23 rad/s. Run the
+// filters through the end first so even the low wash loops without a click.
+let rotorLoop;
+const rotorVoices=new Map();
+function rotorClip(){
+ if(rotorLoop)return rotorLoop;
+ const rate=16000,n=Math.round(rate*8*TAU/23),white=noise.getChannelData(0);
+ rotorLoop=audio.createBuffer(1,n,rate);
+ let data=rotorLoop.getChannelData(0),low=0,mid=0,high=0;
+ for(let i=-256;i<n;i++){
+ let x=white[(i<0?i+n:i)%white.length];
+ low+=(x-low)*.041;mid+=(x-mid)*.16;high+=(x-high)*.56;
+ if(i<0)continue;
+ let turn=i/n*8,phase=turn*TAU,blade=turn*4%1;
+ let strike=(1-Math.exp(-blade*32))*Math.exp(-blade*5)*(1+.24*Math.cos(phase)+.51*Math.cos(2*phase));
+ let thump=Math.sin(blade*TAU*(5.4-1.4*blade));
+ let chop=(thump*.63+(mid-low)*1.46+(high-mid)*.32)*strike;
+ let whine=Math.sin(phase*109.5+1.8*Math.sin(phase*.375))*.035;
+ data[i]=low*.83+mid*.19+whine+chop
+ }
+ return rotorLoop
+}
+function stopRotor(f){
+ let {source,gain}=rotorVoices.get(f),t=gain.context.currentTime;
+ rotorVoices.delete(f);
+ gain.gain.setTargetAtTime(0,t,.006);
+ source.stop(t+.04);source.onended=()=>gain.disconnect()
+}
+function rotorAudio(){
+ if(!aircraft.length&&!rotorVoices.size)return;
+ let listener=watch||me,first,second,closest=Infinity,next=Infinity;
+ if(audio&&audio.state!=='closed'&&playing&&!paused&&phase==='live'&&opt.volume&&!killcamActive()){
+ // A small margin keeps nearly equidistant patrols from swapping voices.
+ for(let f of aircraft)if(f.kind===3&&f.hp>0&&f.o.visible){
+ let d=f.p.distanceTo(listener.p)-(rotorVoices.has(f)?2:0);
+ if(d<closest){next=closest;second=first;closest=d;first=f}
+ else if(d<next){next=d;second=f}
+ }
+ }
+ for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopRotor(f);
+ if(first)trackRotor(first,listener,second?.72:1);
+ if(second)trackRotor(second,listener,.72)
+}
+function trackRotor(f,listener,level){
+ let voice=rotorVoices.get(f),t=audio.currentTime;
+ if(!voice){
+ let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
+ source.buffer=rotorClip();source.loop=true;tone.Q.value=-3;gain.gain.value=0;
+ source.connect(tone).connect(pan).connect(gain).connect(master);
+ source.start(t,(now-f.start+rotorVoices.size*.37)%rotorLoop.duration);
+ voice={source,tone,pan,gain,next:0};rotorVoices.set(f,voice)
+ }
+ if(t<voice.next&&listener===voice.listener)return;
+ let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length(),bearing=angle(listener.p,f.p)-listener.yaw;
+ let blocked=trace(ear,ray.normalize(),range).obj;
+ let closing=listener===voice.listener&&now>voice.at?(voice.range-range)/(now-voice.at):0;
+ voice.next=t+.04;voice.listener=listener;voice.at=now;voice.range=range;
+ voice.source.playbackRate.setTargetAtTime(1+clamp(closing/343,-.05,.05),t,.18);
+ voice.pan.pan.setTargetAtTime(.9*Math.sin(bearing)*dist(listener.p,f.p)/range,t,.03);
+ voice.tone.frequency.setTargetAtTime(blocked?235:3200+1150*Math.cos(bearing),t,.09);
+ voice.gain.gain.setTargetAtTime(level*(blocked?.085:.2)/(1+range*.057),t,.075)
+}
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
  let t=audio.currentTime,volume=audio.createGain(),pan=audio.createStereoPanner(),l=pos&&me?pos.distanceTo((watch||me).p):0;
@@ -2861,6 +2923,7 @@ function footstep(a,kind,contact,p=a.p){
  s.start(t,contact==='lift'?.032:0)
 }
 function stopCombatAudio(){
+ for(let f of rotorVoices.keys())stopRotor(f);
  stopWeaponCues();
  for(let s of stepVoices.keys())s.stop();
  stepVoices.clear();
@@ -6138,6 +6201,7 @@ function loop(ms){
  relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
  }
  fieldWind();
+ rotorAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
  if(!paused&&drawOpenMap()){
