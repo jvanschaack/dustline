@@ -2638,15 +2638,30 @@ function melee(a=me){
 }
 // Credit belongs to a. Only a direct hit reports an attacker's position.
 // The physical source can be a separate blast or the aircraft itself.
+// Keep a short history of other directions, never a live reference to
+// a shooter. Multiple pellets or repeated shots from one lane share an arc.
+const earlierHits=[],crossfireTime=1.5;
+function incoming(source){
+ let bearing=source&&dist(me.p,source)>.1?angle(me.p,source):null;
+ if(bearing==null||now-me.lastHit>=crossfireTime)earlierHits.length=0;
+ else{
+ if(hurtAngle!=null)earlierHits.unshift({angle:hurtAngle,time:me.lastHit});
+ for(let i=earlierHits.length-1;i>=0;i--){
+ let h=earlierHits[i];
+ if(now-h.time>=crossfireTime||Math.abs(wrap(h.angle-bearing))<.68)earlierHits.splice(i,1)
+ }
+ if(earlierHits.length>2)earlierHits.length=2
+ }
+ hurtAngle=bearing
+}
 function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=report){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
+ if(b===me)incoming(source);
  b.hp-=n;b.lastHit=now;
  if(a&&b!==a)b.taggers[a.id]=now;
  if(report&&a.team!==b.team){b.memory=report.clone();b.memoryAt=now;b.forget=now+3}
  if(b===me){
  keys.KeyM=false;
- // Snapshot the bearing at impact. A fall or a hit directly overhead has no azimuth.
- hurtAngle=source&&dist(b.p,source)>.1?angle(b.p,source):null;
  shake=.034;sound(96,.24,.48,b.p,.32)
  }
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
@@ -7051,6 +7066,25 @@ function hullReadout(x,y){
  label('HULL  '+Math.ceil(100*fraction)+'%',left+50,top+12,14,white);
  paint(left,top+24,100*fraction,3,gold)
 }
+function hitBearing(x,y,bearing,alpha,latest,room){
+ if(alpha<=0)return;
+ ctx.save();ctx.translate(x,y);ctx.rotate(bearing-me.yaw);ctx.globalAlpha=alpha;
+ let half=latest ? .34 : .245,r=clamp(y-(relay?132:110),26,92);
+ // Keep the pointer on the reticle side of reloads, revives and frag prompts.
+ if(room&&Math.cos(bearing-me.yaw)<half)r=Math.min(r,room-9);
+ let tip=r<40?7:11;
+ // A centered objective caption can hide an incoming shot on a short screen.
+ if(alpha>.2)markerBoxes.push({x:x+Math.sin(bearing-me.yaw)*r,y:y-Math.cos(bearing-me.yaw)*r+20,half:r*half+6});
+ ctx.beginPath();ctx.arc(0,0,r,-pi/2-half,-pi/2+half);
+ ctx.strokeStyle='#33120f';ctx.lineWidth=latest?10:7;ctx.stroke();
+ ctx.strokeStyle=red;ctx.lineWidth=latest?7:4;ctx.stroke();
+ if(latest){
+ ctx.beginPath();ctx.moveTo(-8,-r-2);ctx.lineTo(0,-r-tip);ctx.lineTo(8,-r-2);
+ ctx.lineWidth=1.5;ctx.strokeStyle='#33120f';ctx.stroke();
+ ctx.fillStyle=red;ctx.fill()
+ }
+ ctx.restore()
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -7079,7 +7113,12 @@ function hudDraw(){
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
- if(pain&&hurtAngle!=null){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
+ if(pain&&hurtAngle!=null){
+ let room=nearby?33:a.action?.name==='Revive'?42:
+ actionHint||a.action||throwing?.i===0||a.reload||a.reloadQueued||!a.ammo[a.weapon]?48:0;
+ for(let h of earlierHits)hitBearing(x,y,h.angle,.9*(1-(now-h.time)/crossfireTime),false,room);
+ hitBearing(x,y,hurtAngle,Math.min(1,pain*4),true,room)
+ }
  }
  if(!hc&&!scoping&&(ads<.86||scoped(a))&&!a.reload&&!throwing){
  let r=clamp(coneSize(a)*h/(2*Math.tan(camera.fov*pi/360)),6,94);

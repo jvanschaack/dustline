@@ -962,6 +962,12 @@ Salvage makes open ground worth crossing after a kill. A static starting end gav
 
 ## 130 · Pass a blocked teammate
 
-On `codex/bot-vehicle`, bots steer around the teammate blocking their path. When the starting cell is blocked, a nearby clear approach keeps the route on the correct side of the barn wall. Salvage simulations exposed three stalls lasting 9–26 seconds. Replaying them with the fix freed both pairs at the truck and recovered the barn radio within a second.
+In [#137](https://github.com/jvanschaack/dustline/pull/137), bots steer around the teammate blocking their path. When the starting cell is blocked, a nearby clear approach keeps the route on the correct side of the barn wall. Salvage simulations exposed three stalls lasting 9–26 seconds. Replaying them with the fix freed both pairs at the truck and recovered the barn radio within a second.
 
 Passed 27 Node checks, 18 Chromium suites and 676/676 controlled encounters, up from 379. No jumps or overlapping pairs in that sample. Five measured batches of 500 ordinary routes showed no slowdown under variable load. In 128 Salvage games the south starters won 26/64 at 6v6 and 27/64 at 10v10. Keep checking both starts. [Reconstructed routes before](docs/passing/before.jpg) · [After](docs/passing/after.jpg)
+
+## 131 · Read crossfire
+
+On `codex/crossfire`, a pointed arc marks the most recent hit. Two thinner arcs keep other bearings for up to 1.5 seconds. They rotate with the view and stay tied to the original hit directions. Multiple pellets from one direction share the indicator. Hits without a horizontal bearing clear it. Review caught overlaps with grenade prompts and the Relay countdown. The compact layout now leaves space beside the pointer for an objective.
+
+Passed 27 Node checks and 14 Chromium suites. Tested turning, damage immunity, respawns, expiration, repeated hits across the angle boundary and pixels at 640×320. [Before](docs/crossfire/before.jpg) · [After](docs/crossfire/after.jpg) · [Turning](docs/crossfire/turn.jpg) · [Relay](docs/crossfire/small.jpg) · [Frag](docs/crossfire/frag.jpg) · [Comparison](docs/crossfire/compare.webm)
