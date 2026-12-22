@@ -55,8 +55,12 @@ async function run() {
     // The compact armory folds its preview away without replacing the focused control.
     await page.getByRole('button',{name:'Create-a-Class'}).click();
     await page.getByLabel('Active class').selectOption('5');
-    await page.getByRole('combobox',{name:'Primary'}).selectOption('3');
+    const primary=page.getByRole('combobox',{name:'Primary'});
+    await primary.selectOption('0');
     await page.getByLabel('Attachment').selectOption('0');
+    await primary.selectOption('3');
+    assert.equal(await page.getByLabel('Attachment').inputValue(),'1');
+    assert.equal(await page.locator('.weaponSheet strong').textContent(),'Built-in 4×');
     await page.getByRole('button',{name:'Equip class'}).focus();
     for (const [width,height] of [[854,360],[480,320],[640,360]]) {
       await page.setViewportSize({width,height});
