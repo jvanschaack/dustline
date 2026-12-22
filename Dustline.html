@@ -1406,6 +1406,19 @@ const sceneryProjection=T.ShaderChunk.project_vertex.replace('gl_Position =',`
  if(abs(mvPosition.z)<.001)mvPosition.z=.001;
 #endif
 gl_Position =`);
+// One soft billboard batch for engine smoke and brighter, narrow cinders.
+// Register before the shared weather hook so haze also hides distant trails.
+M.exhaust=new T.MeshBasicMaterial({transparent:true,depthWrite:false});
+const exhaust=new T.InstancedMesh(decking,M.exhaust,200);
+exhaust.visible=false;
+exhaust.frustumCulled=false;exhaust.instanceMatrix.setUsage(T.DynamicDrawUsage);
+M.exhaust.onBeforeCompile=shader=>{
+ const varying='varying vec2 plume;\n';
+ shader.vertexShader=varying+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n plume=uv*2.-1.;');
+ shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float spark=step(.65,diffuseColor.r);
+ diffuseColor.a=mix(.33,1.,spark)*(1.-smoothstep(.04,.96,dot(plume,plume)));`)
+};
 // At wide FOV, view-space Z fog exposes distant players near the edges.
 // Use radial distance for storm materials and retain the grass animation hook.
 for(let mat of Object.values(M)){
@@ -2086,7 +2099,17 @@ function fire(a){
  }else if(!hitInfo.obj&&victim){
  confirmed=true;
  if(player&&(victim.kind===3||victim.team!==a.team&&victim.safe<=now))hitEnemy=true;
- if(victim.kind===3){victim.hp-=w.dmg*hitInfo.loss;impact(p,'tin');if(player)hit=now+.13}
+ if(victim.kind===3){
+ victim.hp=Math.max(0,victim.hp-w.dmg*hitInfo.loss);impact(p,'tin');
+ // Further pellets skip a destroyed aircraft. This is personal score only.
+ if(!victim.hp)a.score+=100;
+ if(player){
+ hit=now+.13;
+ // A second patrol crossing the sights supersedes the first, even on a kill.
+ if(!opt.hc)for(let f of aircraft)if(f.kind===3)f.hullHit=f===victim?now:-Infinity;
+ if(!victim.hp)popup('+100  GUNSHIP DOWN');
+ }
+ }
  else if(opt.hc||victim.team!==a.team){
  let range=fullRange(i,a.kit),drop=mix(1,w.min,clamp((len-range)/(i===4?8:range*.85),0,1)),mult=zone==='head'?1.62:zone==='limb'?.8:1;
  if(i===3&&zone==='torso'&&p.y>victim.p.y+victim.h*.61)mult=1.35;
@@ -2600,7 +2623,7 @@ function audioOn(){
  let d=noise.getChannelData(0),seed=917;
  for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;d[i]=seed/2147483648-1}
  }
- audio.resume()?.catch(()=>{});master.gain.value=opt.volume/100
+ master.gain.value=opt.volume/100;audio.resume()?.catch(()=>{})
 }
 // The wind uses its own noise so weather never changes ballistics or bot decisions.
 let dustBed=null,dustNoise=null;
@@ -2647,6 +2670,68 @@ function dustAudio(gust,sheltered){
  bed.bus.gain.setTargetAtTime((.034+.046*gust)*(sheltered?.32:1),t,.16);
  bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
  bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
+}
+// Eight turns of the four-blade rotor at the model's 23 rad/s. Run the
+// filters through the end first so even the low wash loops without a click.
+let rotorLoop;
+const rotorVoices=new Map();
+function rotorClip(){
+ if(rotorLoop)return rotorLoop;
+ const rate=16000,n=Math.round(rate*8*TAU/23),white=noise.getChannelData(0);
+ rotorLoop=audio.createBuffer(1,n,rate);
+ let data=rotorLoop.getChannelData(0),low=0,mid=0,high=0;
+ for(let i=-256;i<n;i++){
+ let x=white[(i<0?i+n:i)%white.length];
+ low+=(x-low)*.041;mid+=(x-mid)*.16;high+=(x-high)*.56;
+ if(i<0)continue;
+ let turn=i/n*8,phase=turn*TAU,blade=turn*4%1;
+ let strike=(1-Math.exp(-blade*32))*Math.exp(-blade*5)*(1+.24*Math.cos(phase)+.51*Math.cos(2*phase));
+ let thump=Math.sin(blade*TAU*(5.4-1.4*blade));
+ let chop=(thump*.63+(mid-low)*1.46+(high-mid)*.32)*strike;
+ let whine=Math.sin(phase*109.5+1.8*Math.sin(phase*.375))*.035;
+ data[i]=low*.83+mid*.19+whine+chop
+ }
+ return rotorLoop
+}
+function stopRotor(f){
+ let {source,gain}=rotorVoices.get(f),t=gain.context.currentTime;
+ rotorVoices.delete(f);
+ gain.gain.setTargetAtTime(0,t,.006);
+ source.stop(t+.04);source.onended=()=>gain.disconnect()
+}
+function rotorAudio(){
+ if(!aircraft.length&&!rotorVoices.size)return;
+ let listener=watch||me,first,second,closest=Infinity,next=Infinity;
+ if(audio&&audio.state!=='closed'&&playing&&!paused&&phase==='live'&&opt.volume&&!killcamActive()){
+ // A small margin keeps nearly equidistant patrols from swapping voices.
+ for(let f of aircraft)if(f.kind===3&&f.hp>0&&f.o.visible){
+ let d=f.p.distanceTo(listener.p)-(rotorVoices.has(f)?2:0);
+ if(d<closest){next=closest;second=first;closest=d;first=f}
+ else if(d<next){next=d;second=f}
+ }
+ }
+ for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopRotor(f);
+ if(first)trackRotor(first,listener,second?.72:1);
+ if(second)trackRotor(second,listener,.72)
+}
+function trackRotor(f,listener,level){
+ let voice=rotorVoices.get(f),t=audio.currentTime;
+ if(!voice){
+ let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
+ source.buffer=rotorClip();source.loop=true;tone.Q.value=-3;gain.gain.value=0;
+ source.connect(tone).connect(pan).connect(gain).connect(master);
+ source.start(t,(now-f.start+rotorVoices.size*.37)%rotorLoop.duration);
+ voice={source,tone,pan,gain,next:0};rotorVoices.set(f,voice)
+ }
+ if(t<voice.next&&listener===voice.listener)return;
+ let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length(),bearing=angle(listener.p,f.p)-listener.yaw;
+ let blocked=trace(ear,ray.normalize(),range).obj;
+ let closing=listener===voice.listener&&now>voice.at?(voice.range-range)/(now-voice.at):0;
+ voice.next=t+.04;voice.listener=listener;voice.at=now;voice.range=range;
+ voice.source.playbackRate.setTargetAtTime(1+clamp(closing/343,-.05,.05),t,.18);
+ voice.pan.pan.setTargetAtTime(.9*Math.sin(bearing)*dist(listener.p,f.p)/range,t,.03);
+ voice.tone.frequency.setTargetAtTime(blocked?235:3200+1150*Math.cos(bearing),t,.09);
+ voice.gain.gain.setTargetAtTime(level*(blocked?.085:.2)/(1+range*.057),t,.075)
 }
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
@@ -2861,6 +2946,7 @@ function footstep(a,kind,contact,p=a.p){
  s.start(t,contact==='lift'?.032:0)
 }
 function stopCombatAudio(){
+ for(let f of rotorVoices.keys())stopRotor(f);
  stopWeaponCues();
  for(let s of stepVoices.keys())s.stop();
  stepVoices.clear();
@@ -3022,6 +3108,7 @@ function burstPose(f,t){
 // Share a draw call for all visible effects of each type
 function flushEffects(){
  let playback=killcamActive();
+ if(aircraft.length||exhaust.visible)drawExhaust(playback);
  replayTrace.visible=playback&&now<replay.traceUntil;
  for(let pool of Object.values(pools)){
  if(playback){pool.batch.visible=false;continue}
@@ -4625,9 +4712,10 @@ function strikeJet(){
  hull(add,airDark,[[-5.47,-.14,.05,.05],[-4.34,-.1,.34,.33]]);
  for(let s of [-1,1]){
  // Swept trapezoids. Root chords meet the engine bays at either side.
- function wing(x,y,z,span,chord,sweep,tint){
+ // Reuse one scratch shape per side. rigidPart bakes each wing immediately.
  let shape=cube.clone(),v=shape.attributes.position;
- for(let i=0;i<v.count;i++)if(v.getX(i)*s>0)v.setZ(i,v.getZ(i)*.3+sweep/chord);
+ function wing(x,y,z,span,chord,sweep,tint){
+ for(let i=0;i<v.count;i++)if(v.getX(i)*s>0)v.setZ(i,cube.attributes.position.getZ(i)*.3+sweep/chord);
  add(tint,s*(x+span/2),y,z,span,.15,chord,shape)
  }
  wing(.54,0,-.16,4.51,4.1,2.4,paint);
@@ -4645,8 +4733,51 @@ function strikeJet(){
  })
 }
 const airframes=[null,helicopter(false),strikeJet(),helicopter(true)];
+const gunshipHull=620;
+// Reconstruct the wake along the orbit. This never touches the grenade
+// visibility list, samples a combat random number or outlives the aircraft.
+const soot=new T.Color(),ash=new T.Color(0x929394),charcoal=new T.Color(0x28252a),cinder=new T.Color(0xffa32b);
+function drawExhaust(playback){
+ let n=0;
+ function puff(x,y,z,w,h,tint){
+ if(n>=exhaust.instanceMatrix.count)return;
+ dummy.position.set(x,y,z);dummy.quaternion.copy(camera.quaternion);dummy.rotateX(pi/2);
+ dummy.scale.set(w,1,h);dummy.updateMatrix();
+ exhaust.setMatrixAt(n,dummy.matrix);exhaust.setColorAt(n++,tint)
+ }
+ if(playing&&!playback)for(let f of aircraft){
+ if(f.kind!==3||f.owner.team===me.team||!f.o.visible||f.hp<=0||f.hp>=gunshipHull)continue;
+ let age=now-(f.damagedAt??=now),wear=1-f.hp/gunshipHull,still=opt.reduceMotion;
+ let r=Math.hypot(f.p.x,f.p.z),theta=Math.atan2(f.p.z,f.p.x);
+ // The patrol covers about 11 m/s. Start at the inboard engine outlet,
+ // then let each puff rise where the aircraft was when it was emitted.
+ let count=still?5:6+Math.floor(10*wear),phase=age*14;
+ soot.copy(ash).lerp(charcoal,Math.sqrt(wear));
+ for(let i=0;i<count&&i<=phase;i++){
+ let id=Math.floor(phase)-i,t=(phase-id)/count;
+ let a=theta-(1.95+t*count*.78)/r;
+ let swirl=still?0:Math.sin(id*2.4+t)*t;
+ let radius=r-.65+swirl*.86,width=(1.45+wear)*(1+.72*t)*(1-t*t);
+ puff(radius*Math.cos(a),f.p.y+.72+t*t*count*.24+swirl*.5,radius*Math.sin(a),width,width,soot)
+ }
+ if(still||opt.darkFlash||wear<.58)continue;
+ for(let i=0;i<4;i++){
+ let life=age%1.22-i*.03;
+ if(life<0||life>.34)continue;
+ let spread=i*2.4+Math.floor(age/1.22)*1.6;
+ let a=theta-(1.97+life*(15-i*1.8))/r,radius=r-.6+life*3*Math.cos(spread);
+ let size=.29*(1-life/.34),rise=life*(4*Math.sin(spread)-6*life);
+ puff(radius*Math.cos(a),f.p.y+.71+rise,radius*Math.sin(a),size,size*1.6,cinder)
+ }
+ }
+ exhaust.count=n;exhaust.visible=n>0;
+ if(!n){exhaust.removeFromParent();return}
+ if(!exhaust.parent)dynamic.add(exhaust);
+ exhaust.instanceMatrix.needsUpdate=exhaust.instanceColor.needsUpdate=true
+}
 function gunshipHit(origin,ray,f){
- if(!f.o.visible||f.hp<=0)return Infinity;
+ // Fire runs before air() retires expired patrols.
+ if(!f.o.visible||f.hp<=0||now-f.start>C.heli)return Infinity;
  // The cockpit, cabin, pods and tail bank together. Ignore spinning blades.
  let inv=f.o.quaternion.clone().invert(),o=origin.clone().sub(f.p).applyQuaternion(inv),d=ray.clone().applyQuaternion(inv);
  return Math.min(slab(o,d,-.95,-1,-2.6,.95,1,2.13),
@@ -4687,7 +4818,7 @@ function activate(a,j,p,vertical=false){
  }
  o.visible=false;dynamic.add(o);
  let drop=j===2?center.clone().add(strikeOffset(n,vertical)):center;
- aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
+ aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:gunshipHull,n,dropped:false})
  }
 }
 function gunshipTarget(f){
@@ -5820,6 +5951,16 @@ function nextClass(w,h){
  if(narrow)label(name+'   /   '+gun,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
  else label(name+'   /   '+gun,x,h-32,w<800?15:18,gold,'center','Arial Narrow',Math.min(290,w*.34))
 }
+function hullReadout(x,y){
+ let ship=aircraft.find(f=>f.hullHit>now-.85&&f.hp>0);
+ if(!ship)return;
+ let from=eye(me),to=ship.p.clone().sub(from).normalize();
+ if(look(me).dot(to)<Math.cos(Math.min(16,camera.fov*.4)*pi/180)||!visible(from,ship.p))return;
+ let left=x-145,top=y-63,fraction=ship.hp/gunshipHull;
+ paint(left,top,100,26,ink);
+ label('HULL  '+Math.ceil(100*fraction)+'%',left+50,top+12,14,white);
+ paint(left,top+24,100*fraction,3,gold)
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -5883,6 +6024,7 @@ function hudDraw(){
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
  if(!drill)squadNames(scoping);
+ if(!hc&&aircraft.length&&phase==='live'&&!tab&&!targetingActive())hullReadout(x,y);
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  if(nearby){
  paint(x-88,y+33,176,28,ink);
@@ -6147,6 +6289,7 @@ function loop(ms){
  relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
  }
  fieldWind();
+ rotorAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
  if(!paused&&drawOpenMap()){

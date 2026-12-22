@@ -4,11 +4,15 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home. Smoke and dust change sight lines, a defender commits to the EMP under fire, and Deathmatch patrols search lanes without reading hidden positions. Shorter Cyber breaks include round stats and class selection. Full squads guard separate posts, match records reward playing the objective, and magazine reloads show the hand seating a fresh magazine. Fixed weapon parts and scenery are cheaper to render, gunfire sounds different across four surfaces, and full squads can enter Relay rings without repeatedly jumping in place. Indoor floors and the fuel station make routes easier to recognize. The field map marks both crossings, silent moves break radar contact, and grenade guides account for fuse time and the creek banks. The portable game now opens offline with no dependencies to install. Mechanical cues track weapon readiness, Relay squads stay for deciding contests, and graphics loss pauses the match. Players can send a pair forward from the map, read the direction of a blast, spot allies in the scope and change class while waiting to respawn. The same file exports classes and records. Boots sound different behind cover, players can return a live frag and both bridges have a lower route. Squads plant their boots as they move and spend less time looking for routes. The 4× view stays aligned during a hit and the free cursor only starts turning on an outward push.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with three match modes and three timed drills. Players can race across Mill Creek, fight for rotating Relay sites or guide two squadmates to a crossing on the field map. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+
+The creek, fuel station, bridge markings and evening lighting help players read the terrain. First-person hands work the magazine and EMP controls. Enemy footsteps and gunshots respond to walls. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view.
+
+The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Check airborne casualties, measure rescue interruptions and improve the plant and defuse animations.
+1. Review attachment choices, test squad callouts and revisit first deployment. Monitor smoke-assisted rescue timing.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -740,6 +744,38 @@ Matched firing frames were byte-identical. The reusable model adds Three.js obje
 
 ## 99 · Cover an exposed rescue
 
-On `codex/rescue-cover`, an assigned bot with smoke can toss it on the approach from 8–17 m. It needs a recent personal report, an exposed casualty, a clear throw and enough time. Nearby helpers keep moving immediately. No extra grenades, faster holds or hidden enemy information. [Same approach with flash and smoke loadouts](docs/screen/compare.webm) · [Exposed](docs/screen/plain.jpg) · [Screened](docs/screen/smoke.jpg)
+In [#106](https://github.com/jvanschaack/dustline/pull/106), an assigned bot with smoke can toss it on the approach from 8–17 m. It needs a recent personal report, an exposed casualty, a clear throw and enough time. Nearby helpers keep moving immediately. No extra grenades, faster holds or hidden enemy information. [Same approach with flash and smoke loadouts](docs/screen/compare.webm) · [Exposed](docs/screen/plain.jpg) · [Screened](docs/screen/smoke.jpg)
 
 In 49 matched first opportunities, recoveries within 8.5 s rose from 12 to 29 and rescuer deaths fell from 28 to 24. Separate full-round simulations on the implementation branch recorded 158/312 and 193/373 holds completed across 48 rounds each. Average duration rose from 50.5 to 54.9 seconds. Deaths during holds rose from 2 to 11. Independent replay traced nine of the 11 to times without active screens and the other two to stray shots aimed at visible soldiers. Later rounds diverge, so these aggregate differences cannot isolate the effect of smoke. Monitor duration in human play. Passed 27 Node checks and 11 integrated Chromium suites.
+
+## 100 · Sprint between firing rings
+
+In [#107](https://github.com/jvanschaack/dustline/pull/107), Creek run starts on the first shot and gives you 30 seconds to clear eight plates from four positions. Sprint, slide or take your time lining up center hits. The report separates time at each ring from the finish bonus. A run record upgrades the exported profile to version 2. The game accepts older profiles. Versions without Creek run cannot import version 2.
+
+Checked 14,960 standing sightlines and direct runs between rings at 30, 60 and 144 Hz. A scripted route with movement and firing inputs covered 38 m, hit eight centers and scored 1,410 in 8.65 seconds. Independent review caught a leftover ring in a new session and ambiguous directions beneath the bridge. Both have regression checks. Passed 27 Node tests and all 68 Chromium suites. The portable file passed course, profile and mouse checks in offline Chrome 159. [Opening ring](docs/course/start.jpg) · [Crossing](docs/course/move.jpg) · [Bridge](docs/course/bridge.jpg) · [Split times](docs/course/report.jpg) · [Scripted run](docs/course/run.webm)
+
+### Design review
+
+Players can now practice the same sprint, brake and fire sequence they need to cross Mill Creek under pressure. Three short drills cover stationary aim, tracking and movement. Leave the lobby at that until players have tried them. More important in matches is learning how to survive a gunship. Check whether players can locate one, tell when a shot connects and see why returning fire is worth the risk. Keep watching rescue duration and small-team Relay travel before adjusting match balance.
+
+## 101 · Return fire at a gunship
+
+In [#108](https://github.com/jvanschaack/dustline/pull/108), hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
+
+Independent review reproduced an old hull percentage returning when a second aircraft crossed the sight and went down. The latest hit now replaces the first, including on destruction. Passed 27 Node checks and nine Chromium suites.
+
+A scripted burst tracked a gunship with return fire held for the test. The Rampart needed 19 direct hits, about 1.7 seconds at full cadence. A gunship can kill an exposed soldier sooner. Try breaking cover while it engages another target. [Before](docs/counter/before.jpg) · [Scoped hit](docs/counter/hull.jpg) · [Compact](docs/counter/compact.jpg) · [Burst](docs/counter/burst.jpg) · [Destroyed](docs/counter/down.jpg)
+
+## 102 · Locate a gunship by sound
+
+In [#109](https://github.com/jvanschaack/dustline/pull/109), the helicopter's four blades drive a procedural beat beneath the turbine whine. The two nearest gunships follow the player or spectated soldier in stereo. Passing under a roof muffles them. Killcam, pause, mute, menu and the end of the flight stop the loops. Supply flights stay distinct and quiet.
+
+Passed 27 Node tests and ten integrated Chromium suites. In an offline Web Audio render, cover reduced rotor RMS from 0.01162 to 0.00405 (9.2 dB). Pause and replay reached silence. At quarter volume the measured signal was 25.5% of full. [Listen to a seven-second flyby with gunfire and pause](docs/rotor/flyby.mp3)
+
+## 103 · Read damage in the sky
+
+On `codex/gunship-damage`, a hit leaves a short trail from the enemy gunship's engine. As the hull wears down, the trail gets darker and longer. Below 42% a few cinders fly off. Reduced motion shortens the trail and removes cinders. The dark flashbang setting also suppresses them. Engine smoke has no effect on visibility checks.
+
+Passed 27 Node checks and 11 integrated browser suites. The damaged fixture added one draw call and 36 triangles. The intact fixture added none. In a 640 × 360 comparison, 353 pixels changed and none were in the center of the sight. Integration exposed an intermittent volume test failure. A 100 ms delay after a volume change reproduced it. The offline renderer now waits until the source and gain are queued, and the game applies the gain before resuming. With the delay at two volume changes, quarter volume measured 25.5% of full RMS with the original tolerances.
+
+[Before](docs/exhaust/before.jpg) · [After](docs/exhaust/after.jpg) · [4× view](docs/exhaust/scope.jpg) · [Reduced motion](docs/exhaust/still.jpg) · [Scripted Rampart takedown](docs/exhaust/burst.webm)
