@@ -1333,7 +1333,7 @@ A separate review found that releasing and pressing F between simulation ticks c
 
 ## 177 · Open a supply crate under fire
 
-On `codex/technician-drops`, Technician opens a crate in 1.92 seconds instead of three. Its existing plant and defuse modifier also drives the countdown, Salvage hints and bot choices between supplies and a radio. Crates still give one bonus streak, full reserves to the opener and up to a magazine per weapon to nearby teammates. The class menu names the benefits for the selected mode.
+In [#186](https://github.com/jvanschaack/dustline/pull/186), Technician opens a crate in 1.92 seconds instead of three. Its existing plant and defuse modifier also drives the countdown, Salvage hints and bot choices between supplies and a radio. Crates still give one bonus streak, full reserves to the opener and up to a magazine per weapon to nearby teammates. The class menu names the benefits for the selected mode.
 
 An independent review found that F up and down between ticks let a player keep progress. Reproduced at a crate. Key release now ends any hold immediately. Dispatching both events between ticks resets capture, revive, plant, defuse and pickup with either perk. The isolated round suite initially missed the new timing helper. Keeping it alongside the defuse function lets the harness exercise the same code. A two-second window works for Technician. A tie with the fuse loses.
 
@@ -1342,3 +1342,9 @@ Passed 28 Node checks and 45 Chromium suites, including 16 combinations of mode,
 ### Medic follow-up
 
 Compared the builds from #184 and #185 in 128 complete 6v6 bot matches, 32 pairs per ruleset at 45 Hz on Regular with alternating starting ends. All 1,181 rounds finished. In normal Cyber the average successful revives per round rose from 1.64 to 1.92 and average active round length rose from 24.27 to 24.54 seconds. In Hardcore the corresponding changes were 2.19 to 2.20 and 19.42 to 19.46 seconds. No player was revived more than three times in a round. Removing the player from a six-allies setup for the simulation left blue with one Medic and red with two. This differs from the default five allies and six opponents, which have one Medic bot each. Avoid drawing conclusions about side balance.
+
+## 178 · Identify the depot from either road
+
+On `codex/depot-sign`, a faded yellow freight stripe sits between the entrance lamps and upper windows. All four faces share a 1024 × 64 canvas texture. Hand-built glyphs, a packing crate stencil and a separate deterministic wear pattern leave the simulation seed unchanged. The paint has no collision, sight or shadow geometry.
+
+[Doorway before](docs/depot-sign/before.jpg) · [After](docs/depot-sign/after.jpg) · [From the creek](docs/depot-sign/creek.jpg) · [At dusk](docs/depot-sign/dusk.jpg). Matched scripted views including a 6v6 firefight used a positioned, invulnerable player. The band adds one draw and up to eight triangles when visible, zero when culled. Passed 28 Node checks and 17 Chromium suites, including rays across all four facades, clear doorways and windows, scenery budgets, weather and offline play. This leaves the depot pressure question in [#19](https://github.com/jvanschaack/dustline/issues/19) open for human players.
