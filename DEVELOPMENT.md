@@ -630,6 +630,12 @@ Two isolated Chromium contexts exchanged a real download without network request
 
 ## 83 · Crossing the creek
 
-On `codex/creek-roads`, worn lines run onto the two concrete decks. The west road bends a metre toward the bridge. Diagonal bars warn of the drop near the station. A 512×2048 canvas adds one texture, reusing the asphalt grain and original concrete. Six views kept their original draw counts (70–86), map seed and all 902 colliders. Review from below caught lane paint on the underside. The shader now applies paint to top faces only.
+In [#90](https://github.com/jvanschaack/dustline/pull/90), worn lines run onto the two concrete decks. The west road bends a metre toward the bridge. Diagonal bars warn of the drop near the station. A 512×2048 canvas adds one texture, reusing the asphalt grain and original concrete. Six views kept their original draw counts (70–86), map seed and all 902 colliders. Review from below caught lane paint on the underside. The shader now applies paint to top faces only.
 
 27 Node checks and all 56 browser tests passed before the underside correction. Rechecked 27 Node and ten browser tests including both undersides, all six approaches, scope and lighting. The README opens with a new scripted Chrome capture. [Before](docs/roads/before.jpg) · [West](docs/roads/west.jpg) · [Center](docs/roads/center.jpg) · [East](docs/roads/east.jpg) · [Dusk](docs/roads/dusk.jpg) · [Underneath](docs/roads/under.jpg)
+
+## 84 · Respawning under pressure
+
+On `codex/spawn-safety`, opponents inside a team's rear lane could force several players into the same slot. In Deathmatch and Relay, returning players now prefer clear ground and try the opposite ends of the same cover walls if all regular exits are threatened. The timer, protection, first deployment and Cyber formations stay unchanged. Attacks covering the entire spawn can still expose a returning player.
+
+In 6,400 staged returns across both teams and modes, overlaps fell from 400 to zero. Hostile sight lines within 54 m fell from 4,720 to 4,360 and opponents within 10 m from 1,498 to 240. Six ordinary seeded simulations replayed the same 752 returns, scores and durations. Passed 27 Node and ten focused browser tests. [Inside a teammate's helmet](docs/returns/before.jpg) · [Alternate exit](docs/returns/after.jpg)
