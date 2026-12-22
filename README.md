@@ -50,6 +50,8 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
+If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
+
 ### Personal records
 
 Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
@@ -106,6 +108,14 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
+### Grenades
+
+Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
+
+![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
+
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm).
+
 ### Squad tactics and resupply
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
@@ -115,7 +125,6 @@ Listen for the change from soft ground to wood in the farmhouse and [barn](docs/
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Fire and move.** An unsuppressed shot marks its origin on enemy radar for 1.6 seconds. You can slip away under smoke. A suppressor hides your primary's report, but the pistol still gives you away. **Soft step** helps you move quietly and **Ghost** hides you from UAV sweeps.
 - **At close range**, aim at the nearest opponent and press **V** for a [knife strike](docs/melee/after.jpg). A teammate in the way can block the swing. In Hardcore that teammate can also take damage. You need 0.55 seconds to recover.
-- **Check the throw.** Hold **G** or **Q** to preview the first impact. The guide shortens as a [frag fuse runs down](docs/throws/cooked.jpg). A thrown grenade can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
 - **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
@@ -134,12 +143,13 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 
 | If you notice… | Try this |
 | --- | --- |
-| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
+| The view points straight up or down | Press **Home** during live play or Cyber setup to level it. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
 | A visible cursor or a turn that keeps going | Press **P** to retry mouse capture. In free-mouse mode, the left and right edges keep turning. Hold **X** and move toward the center to stop. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
 | The game does not load | Check that the saved filename ends in `.html`. Open it directly in a desktop browser with WebGL and hardware acceleration enabled. If you see source text, download and extract the ZIP instead. |
+| [Waiting for graphics to recover](docs/recovery/paused.png) | The browser interrupted 3D rendering. The match is paused. Wait until the message clears, then select **Resume**. Reloading the page ends the current match. |
 
 Settings, custom classes, match records and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
 

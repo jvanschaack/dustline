@@ -4,6 +4,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f8f7ef;background:#141c21;font:16px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;--gold:#ffbd32;--edge:clamp(28px,5vw,110px);--label:Impact,"Arial Narrow",sans-serif}
 canvas,#menu,.veil{position:absolute;inset:0;width:100%;height:100%}#hud{pointer-events:none}button,select,input{cursor:pointer;color:inherit;font:inherit;border:0}button{background:none;padding:0}button:hover{color:var(--gold)}button:focus-visible,select:focus-visible{outline:2px solid white}svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#recovery{position:fixed;inset:0 0 auto;background:#10191e;color:var(--gold);font:600 13px/22px "Segoe UI",sans-serif;text-align:center;z-index:4}
+#recovery:not([hidden])~#world{visibility:hidden}
+#recovery:not([hidden])~#menu,#recovery:not([hidden])~#overlay{padding-top:22px}
 #menu{background:linear-gradient(90deg,rgba(9,15,20,.96),rgba(10,16,21,.82) 24%,rgba(15,20,23,.32) 47%,transparent 72%),linear-gradient(0deg,rgba(6,12,14,.8),transparent 25%,transparent 75%,#0a141ab3);display:flex;flex-direction:column}
 header,footer,nav,.line,.row,.brand,.tag,.arrows,.primary{display:flex;align-items:center}
 header,footer{padding:0 var(--edge);flex-shrink:0}header{height:clamp(62px,10vh,104px);border-bottom:1px solid #ffffff30;background:#0b12162e}
@@ -276,7 +279,8 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide h2{display:none}
 }
 </style></head>
-<body><canvas id="world"></canvas><canvas id="hud"></canvas>
+<body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
+<canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="range" onclick="enterMatch(true)"><kbd>30s</kbd> Steel drill</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
@@ -426,7 +430,7 @@ const skies=[
  {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0},
  {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032}
 ];
-let menuDirty=true;
+let menuDirty=true,graphicsLost=false;
 function lighting(){
  menuDirty=true;
  const s=skies[opt.weather];
@@ -447,7 +451,14 @@ function lighting(){
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
 function resize(){menuDirty=true;hud.width=innerWidth;hud.height=innerHeight;renderer.setSize(Math.round(innerWidth*opt.scale/100),Math.round(innerHeight*opt.scale/100),false);for(let c of [camera,handCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}}
+// Animation frames and input can keep arriving while the world is blank.
+world.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ graphicsLost=true;$('recovery').hidden=false;
+ pauseSession();ctx.clearRect(0,0,hud.width,hud.height)
+});
 world.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false;$('recovery').hidden=true;
  renderer.shadowMap.needsUpdate=true;menuDirty=true
 });
 onresize=resize;resize();
@@ -1917,6 +1928,102 @@ function knifeStrike(t){
  knifeSleeve.scale.y=wrist.distanceTo(elbow);
  knifeSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize())
 }
+// First-person equipment is independent of the live projectile and its collision radius.
+const throwArm=group(hands),throwPalm=group(throwArm),throwGrip=group(throwPalm);
+const throwSleeve=mesh(throwArm,'sleeve',0,0,0,.17,1,.17,bevel);
+const fingerPad=new T.SphereGeometry(.5,8,6);
+throwPalm.add(rigidPart(add=>{
+ add(0x1e2730,-.064,-.041,-.015,.117,.177,.134,fingerPad);
+ add(0x131b22,-.071,-.11,.026,.159,.084,.145,bevel,-.51,0,-.24);
+ add(0x556065,-.032,-.093,.093,.049,.037,.018,cube,-.51,.38,-.24);
+ for(let j=0;j<4;j++)add(0x242e32,-.012,.03-j*.038,-.067,.144,.047,.055,fingerPad);
+ add(0x252f36,-.08,-.019,.057,.078,.13,.071,fingerPad,0,0,-.51);
+ add(0x3a454a,-.037,.017,.079,.108,.058,.057,fingerPad,0,-.17,.38)
+}));
+throwGrip.position.set(.046,0,-.066);
+throwGrip.add(rigidPart(add=>{
+ for(let j=0;j<4;j++){
+ let y=.03-j*.038;
+ add(0x253036,.047,y,0,.132,.046,.053,fingerPad);
+ add(0x3e484e,.12-j*.004,y,.015,.082,.043,.049,fingerPad,0,-.9)
+ }
+}));
+const heldGear=[0,1,2,3].map(i=>{
+ let gear=rigidPart(add=>{
+ if(i===1){
+ // A rectangular sticky charge with a padded rim and warning stripes.
+ add(0x272e30,0,.009,0,.154,.186,.103);
+ add(0xb34727,0,.009,.012,.142,.16,.115);
+ for(let y of [-.052,.074])add(0x732d21,0,y,.071,.134,.013,.01);
+ add(0x242c30,0,.012,.073,.119,.088,.011);
+ for(let x of [-.05,.05])for(let y of [-.022,.046])add(0x96968b,x,y,.08,.012,.009,.012,bevel,pi/2);
+ for(let j=0;j<3;j++)add(0xffaf35,.002+j*.023,.011,.08,.013,.042,.006,cube,0,0,-.38);
+ for(let x of [-.044,0,.044])add(0xffb545,x,.095,.044,.024,.018,.029);
+ return
+ }
+ if(i===0){
+ // Raised olive segments over a dark core.
+ add(0x283324,0,0,0,.155,.189,.155,new T.SphereGeometry(.5,12,9));
+ for(let [y,r,tilt] of [[-.059,.061,-.57],[-.02,.077,-.17],[.02,.077,.17],[.059,.061,.57]]){
+ let tile=new T.BoxGeometry(r*.56,.036,.015).rotateX(-tilt);
+ for(let j=0;j<10;j++){
+ let a=TAU*j/10;
+ add(0x68733c,Math.sin(a)*r,y,Math.cos(a)*r,1,1,1,tile,0,a);
+ }
+ }
+ add(0xcba54c,0,.083,0,.097,.012,.097,tube)
+ }else{
+ let flash=i===2;
+ add(flash?0xb8c2c7:0x506744,0,0,0,.137,.208,.137,tube);
+ for(let y of [-.099,.099])add(0x2a3338,0,y,0,.151,.025,.151,tube);
+ if(flash){
+ for(let j=0;j<10;j++)for(let y of [-.057,-.012,.033]){
+ let a=TAU*j/10;
+ add(0x202930,.068*Math.sin(a),y,.068*Math.cos(a),.027,.028,.008,cube,0,a)
+ }
+ add(0x35659d,0,.071,0,.14,.021,.14,tube)
+ }else{
+ add(0xf0dfb8,0,.025,0,.14,.083,.14,tube);
+ for(let y of [-.024,.074])add(0xe77831,0,y,0,.141,.012,.141,tube);
+ for(let x of [-.022,0,.022])for(let k=0;k<3;k++)add(0x374c39,x,.009+k*.018,.07-x*x*7,.009,.024,.009,cube,0,x*12,k===1?.45:-.45)
+ }
+ }
+ let lid=i===0?.099:.119;
+ add(0x3f4743,0,lid,0,.085,.038,.085,bevel);
+ add(0x252e31,0,lid+.025,0,.078,.029,.049);
+ add(0x909da4,-.015,lid+.044,0,.122,.012,.047);
+ add(0x929fa1,-.079,lid-.016,0,.015,.132,.042,cube,0,0,-.21);
+ add(0xc4cdd1,.033,lid+.024,.024,.018,.038,.018,tube,pi/2);
+ add(0xc1c9cc,.054,lid+.003,.043,1,1,1,new T.TorusGeometry(.03,.004,6,18),.25,.27)
+ });
+ gear.visible=false;throwPalm.add(gear);return gear
+});
+throwArm.visible=false;
+function throwPose(a,bob,lag){
+ let held=!!throwing,t=now-(gun.userData.thrown??-1);
+ // Hand control back immediately if another action follows the throw.
+ let follow=t>=0&&t<.23&&!opt.reduceMotion&&a.shot<gun.userData.thrown&&!a.reload&&a.knife<=now&&!wantsAim()&&!targetingActive();
+ if(gun.userData.thrown!=null&&(!follow||held))gun.userData.thrown=null;
+ throwArm.visible=phase==='live'&&!a.dead&&(held||follow);
+ arms.visible=!throwArm.visible;
+ if(!throwArm.visible)return;
+ const ease=T.MathUtils.smoothstep;
+ let raise=held&&!opt.reduceMotion?ease(now-throwing.start,0,.13):1;
+ let reach=held?0:ease(t,0,.085),drop=held?0:ease(t,.07,.23);
+ let size=Math.min(1,handCam.aspect/1.39);
+ for(let i=0;i<heldGear.length;i++)heldGear[i].visible=throwing?.i===i;
+ throwPalm.scale.setScalar(size);
+ let sway=held?Math.sin(a.walk*.5)*.011*bob+lag*.5:0;
+ throwPalm.position.set((-.28+.065*reach-.11*drop+sway)*size,-.138-.34*(1-raise)+.067*reach-.59*drop+Math.cos(a.walk)*.007*bob,-.558-.32*reach);
+ throwPalm.rotation.set(.07+.08*reach,.29+.63*reach,-.18+.56*reach,'YXZ');
+ throwGrip.rotation.y=-1.29+1.39*reach;
+ let wrist=V(-.071,-.11,.026).multiplyScalar(size).applyQuaternion(throwPalm.quaternion).add(throwPalm.position);
+ let elbow=V(-.49*size,-.5,-.17);
+ throwSleeve.position.lerpVectors(elbow,wrist,.5);
+ throwSleeve.scale.set(.17*size,wrist.distanceTo(elbow),.17*size);
+ throwSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize());
+ gun.position.y-=.25*raise*(held?1:1-ease(t,0,.155))
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
@@ -1929,7 +2036,7 @@ function viewModel(){
  reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
  }
  weaponBob=mix(weaponBob,Math.min(1,a.speed*.19)*(run?1.6:1),dt*9);
- let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+(throwing?.25:0)+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
+ let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
  // Recoil already rotates the camera and shot ray. Keep the sight on that ray at full aim.
  let sightHeight=(i!==5&&a.kit.a===0||scoped(a))?.145:.141;
  gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*(1-ads),mix(-.218,-sightHeight,ads)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
@@ -1945,6 +2052,7 @@ function viewModel(){
  magazine.rotation.x=-.38*(1-push)
  }else changeMagazine(i,load,!!a.ammo[i]);
  bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
+ throwPose(a,bob,lag);
  blade.visible=strike<.4;
  if(blade.visible)knifeStrike(strike);
  if(strike<.48){
@@ -2337,10 +2445,10 @@ let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
- me.aiming=false;cancelReload(me);throwing={key,i,end:i===0?now+C.frag:Infinity}
+ me.aiming=false;cancelReload(me);throwing={key,i,start:now,end:i===0?now+C.frag:Infinity}
 }
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
-function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);throwing=null}
+function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);gun.userData.thrown=now;throwing=null}
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
@@ -2937,7 +3045,7 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=false;
+ r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
@@ -2986,12 +3094,19 @@ function relayLogic(){
  if(Math.max(...score)>=relayLimit||until>=ends){finish();return}
  if(until>=r.until)moveRelay()
  }
- if(!r.warned&&r.until-now<=10){
- r.warned=true;sound(1070,.18,.19);
+ let left=Math.min(ends,r.until)-now;
+ let needed=r.owner===0||r.owner===1?relayLimit-r.held[r.owner]:Infinity;
+ r.final=r.until>=ends-1e-7;
+ r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
+ r.warned=left<=10&&!r.final&&!r.winIn;
+ if(r.warned&&!r.alerted){
+ r.alerted=true;sound(1070,.18,.19);
+ // Keep both squads on a contest that could still decide the match.
+ if(Math.max(...r.held)+left>=relayLimit-1e-7)return;
  // One unengaged runner can rotate early while teammates stay on the fight.
  for(let team of [0,1]){
  let squad=units.filter(a=>a.team===team&&a!==me&&!a.dead);
- if(squad.length<3||score[team]+10>=relayLimit)continue;
+ if(squad.length<3)continue;
  let runner=squad.filter(a=>!a.target&&!inZone(a)&&!rally?.goals.has(a)).sort((a,b)=>dist(a.p,r.next)-dist(b.p,r.next))[0];
  if(runner){r.scouts.push(runner);runner.path=[];runner.nextPath=0}
  }
@@ -3861,6 +3976,7 @@ world.addEventListener('click',()=>{
  tryCanvasClick=false;requestCapture()
 });
 function enterMatch(practice=false){
+ if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
  if(!playing)start(practice);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
@@ -3885,7 +4001,10 @@ document.addEventListener('pointerlockchange',()=>{
  if(lost){resetKeys();if(!mapUnlock&&!paused&&!finished&&!targetingActive())menu()}
  if(!captured())mapUnlock=false;
 });
-onblur=()=>{resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}};
+function pauseSession(){
+ resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}
+}
+onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
 function turn(dx,dy){
  let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
@@ -3906,7 +4025,7 @@ function lockedLook(dx,dy,time){
  turn(dx,clamp(dy,-limit,limit))
 }
 // Horizontal edge turning lets a free cursor turn all the way around.
-// Pitch is always direct, including the first movement away from an edge.
+// Vertical movement never repeats at an edge.
 let edgeX=0,returnX=0;
 function resetCursor(){
  cursorPoint=null;edgeX=returnX=lastDX=lastDY=0;lastMouseAt=-Infinity
@@ -3921,11 +4040,23 @@ function freeLook(){
  me.yaw+=edgeX*rate*3.9;
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
 }
+// A tall window or high sensitivity can exhaust pitch well before the edge.
+// Map both ends of each stroke through the same curve so reversing it also
+// reverses the turn. Keep ordinary aiming near the starting point unchanged.
+function pitchTravel(y,origin,k){
+ let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
+ let room=(1.51+Math.sign(d)*origin.pitch)/k;
+ if(span<=room||room*k<.3)return d;
+ let direct=Math.min(.5/k,room*.5);
+ if(Math.abs(d)<=direct)return d;
+ return Math.sign(d)*(direct+(Math.abs(d)-direct)*(room-direct)/(span-direct))
+}
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now(),dx=old?x-old.x:0,dy=old?y-old.y:0;
- cursorPoint={x,y};
- if(keys.KeyX||!old){edgeX=returnX=0;return}
+ const old=cursorPoint,t=performance.now();
+ if(keys.KeyX||!old){cursorPoint={x,y,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
+ const {origin}=old,k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
+ cursorPoint={x,y,origin};
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -3934,6 +4065,8 @@ function freeCursor(x,y){
  const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
  turn(backX?0:dx,dy);
+ // Re-entering the window while already near a stop must not create a dead zone.
+ if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{
@@ -4053,7 +4186,7 @@ onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.co
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
 function rematch(changePlates=false){
- if(!finished)return;
+ if(!finished||graphicsLost)return;
  playing=false;enterMatch(drill?(drill.moving!==changePlates?'swing':true):false)
 }
 function recordSummary({mode,value,previous}){
@@ -4138,6 +4271,13 @@ function strikeMap(w,h){
 function fieldMapOpen(){
  return !!keys.KeyM&&!drill&&!me.dead&&!paused&&!tab&&!targetingActive()&&(phase==='live'||phase==='warm')
 }
+function drawOpenMap(){
+ if(!fieldMapOpen())return false;
+ if(me.blind>now||phase==='live'&&grenadeThreat()){keys.KeyM=false;return false}
+ markerBoxes.length=nameBoxes.length=0;
+ fieldMap(hud.width,hud.height);
+ return true
+}
 // A north-up map for checking routes without issuing a support order.
 function fieldLandmarks(scale){
  ctx.save();ctx.scale(1/scale,1/scale);
@@ -4172,7 +4312,10 @@ function fieldMap(w,h){
  let l=Math.round((w-s-panel)/2),t=Math.round((h-s)/2),x=l+s/2,y=t+s/2;
  let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
- let time=timeStr((emp?.planted?emp.end:relay?relay.until:ends)-now);
+ let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
+ let time=timeStr(relay?.winIn||until-now);
+ let call=relay?.winIn?relay.owner?'ENEMY WINS IN':'HOLD TO WIN':relay?.final?'FINAL ZONE':'';
+ if(!panel&&call)active=call;
  if(phase==='warm')active='SETUP';
  let tint=relay?relayColor():gold;
  paint(0,0,w,h,'#091218');
@@ -4191,7 +4334,7 @@ function fieldMap(w,h){
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
  v+=gap;
- let sub=relay?relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION':emp?'ROUND  '+round:'REMAINING';
+ let sub=relay?call||(relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION'):emp?'ROUND  '+round:'REMAINING';
  label(sub,a,v,13,'#b7c8ce','left','Consolas',r);
  if(s>=340){
  v+=gap;
@@ -4275,13 +4418,17 @@ function map(x,y,s,full=false,guide=false){
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
 function relayHud(x,y){
- let r=relay,c=relayColor(),left=r.until-now,inside=inZone(me);
+ let r=relay,c=relayColor(),left=Math.min(ends,r.until)-now,inside=inZone(me);
  let state=r.owner===2?'CONTESTED':r.owner===1?'ENEMY':r.owner===0?(inside?'HOLDING':'BLUE'):'OPEN';
- let title=r.name.toUpperCase()+'   /   '+state;
+ let title=(r.final?'FINAL  ·  ':'')+r.name.toUpperCase()+'   /   '+state;
  paint(x-111,65,222,29,ink);paint(x-111,92,222*clamp(left/relayCycle,0,1),3,c);
- label(title,x-102,79,13,c,'left');
+ label(title,x-102,79,13,c,'left','Arial Narrow',154);
  label(timeStr(left),x+102,79,14,white,'right','Consolas');
- if(r.warned&&!(markerSpace.danger?.v<152)){
+ if(r.winIn&&!(markerSpace.danger?.v<152)){
+ paint(x-111,96,222,22,ink);
+ label(r.owner?'ENEMY WINS IN':'HOLD TO WIN',x-101,107,12,c,'left');
+ label(timeStr(r.winIn),x+102,107,14,white,'right','Consolas')
+ }else if(r.warned&&!(markerSpace.danger?.v<152)){
  let [name]=relaySites[(r.index+1)%relaySites.length];
  paint(x-111,96,222,22,ink);label('NEXT   /   '+name.toUpperCase(),x-101,107,12,white,'left');
  label(Math.round(dist(watch.p,r.next))+'m',x+82,107,12,white,'right');
@@ -4366,7 +4513,7 @@ function warningPosition(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
- if(Math.abs(u-x)<126)v=Math.max(v,relay?relay.warned&&y>=210?154:130:112);
+ if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
  return {u,v,angleTo}
 }
 function grenadeWarning(g,{u,v,angleTo}){
@@ -4520,6 +4667,7 @@ function cyberBreak(w,h){
  paint(x-half,y+106,half*2*clamp(left/duration,0,1),3,gold)
 }
 function hudDraw(){
+ if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scopeVisible();
  let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
@@ -4533,8 +4681,6 @@ function hudDraw(){
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  markerSpace.danger=threat&&!hc&&!targetingActive()&&!tab?warningPosition(threat,x,y):null;
  ctx.clearRect(0,0,w,h);
- if(fieldMapOpen()&&!threat&&me.blind<=now){fieldMap(w,h);return}
- if(!drill&&(threat||me.blind>now))keys.KeyM=false;
  if(emp&&(phase==='warm'||phase==='result'&&!killcamActive())){
  if(tab)scoreboard();else cyberBreak(w,h);
  return
@@ -4655,7 +4801,7 @@ function hudDraw(){
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
- if(!hc&&!a.dead&&!relay?.warned&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
+ if(!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
@@ -4794,7 +4940,8 @@ let last=0,countFrames=0,startFPS=0;
 function loop(ms){
  let elapsed=clamp((ms-last)/1000,0,.09);last=ms;
  if(ms-startFPS>=1000){fps=Math.round(countFrames*1000/(ms-startFPS));countFrames=0;startFPS=ms}countFrames++;
- if(paused&&!menuDirty){requestAnimationFrame(loop);return}
+ // The context can go away one frame before the loss event is delivered.
+ if(graphicsLost||paused&&!menuDirty||renderer.getContext().isContextLost()){requestAnimationFrame(loop);return}
  menuDirty=false;
  if(!paused){
  // A repeated animation timestamp should redraw without a zero-length physics step.
@@ -4814,6 +4961,11 @@ function loop(ms){
  }
  fieldWind();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
+ // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
+ if(!paused&&drawOpenMap()){
+ if(!(scoped(me)&&ads>.88))viewModel();
+ requestAnimationFrame(loop);return
+ }
  prepareInstances();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.

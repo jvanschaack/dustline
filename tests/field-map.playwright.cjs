@@ -53,10 +53,15 @@ async function run(){
     await p.keyboard.down('w');
     assert.ok(await p.evaluate(()=>{
       const pos=me.p.clone(),time=now;
-      for(let i=0;i<8;i++)tick();
-      return now>time&&pos.distanceTo(me.p)>.05&&me.weapon===me.kit.w
+      renderer.info.autoReset=false;
+      window.drawCalls=(ms=0)=>{
+        renderer.info.reset();loop(last+ms);return renderer.info.render.calls
+      };
+      for(let i=0;i<8;i++)if(drawCalls(17)!==0)return false;
+      return fieldMapOpen()&&windTime.value===now&&now>time&&pos.distanceTo(me.p)>.05&&me.weapon===me.kit.w
     }));
     await p.keyboard.up('w');await close();
+    assert.ok(await p.evaluate(()=>drawCalls()>0));
     await p.mouse.move(540,304);assert.deepEqual(await pose(),before);
     await open();await p.mouse.click(100,100);
     assert.ok(await p.evaluate(()=>!fieldMapOpen()&&!tap&&!mouse[0]&&!targetingActive()));
@@ -64,6 +69,20 @@ async function run(){
     await p.keyboard.up('Tab');await close();await open();
     await p.evaluate(()=>{me.safe=0;damage(me,units[2],1,'Rift')});
     assert.equal(await status(),false);await close();
+    await open();
+    assert.ok(await p.evaluate(()=>{
+      me.blind=now+1;
+      return drawCalls()>0&&!fieldMapOpen()
+    }));
+    await close();await p.evaluate(()=>{me.blind=0});await open();
+    assert.ok(await p.evaluate(()=>{
+      if(drawCalls()!==0)return false;
+      launch(units[2],0,V(),now+1);
+      const frag=grenades.at(-1);
+      frag.p.copy(eye(me));
+      return drawCalls()>0&&!fieldMapOpen()&&frag.warned
+    }));
+    await close();
     await p.keyboard.down('g');await open();assert.equal(await status(),false);
     await close();await p.keyboard.up('g');
     await p.evaluate(()=>{

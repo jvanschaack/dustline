@@ -45,7 +45,45 @@ async function run(){
     await page.keyboard.down('x');await page.mouse.move(680,100);await dwell();
     await page.keyboard.up('x');await page.mouse.move(400,240);
     assert.deepEqual(await orientation(),[heading,0]);
+    for(const [height,sens] of [[720,3],[1080,2],[2160,1],[2160,3]]){
+      await page.setViewportSize({width:800,height});
+      await page.waitForFunction(h=>hud.height===h,height,{polling:20});
+      await page.evaluate(s=>{opt.sens=s;me.pitch=me.yaw=0;resetCursor()},sens);
+      await page.mouse.move(400,height/2);
+      for(const edge of [0,height-1]){
+        await page.mouse.move(400,edge,{steps:12});
+        const peak=(await orientation())[1];
+        assert.ok(Math.abs(peak)>1.48&&Math.abs(peak)<=1.51);
+        await page.mouse.move(400,edge+(edge<10?5:-5));
+        assert.ok(Math.abs((await orientation())[1])<Math.abs(peak),'edge reversal stalled');
+        await page.mouse.move(400,height/2,{steps:7});
+        await neutral();
+      }
+    }
     await page.evaluate(()=>{
+      for(const zoom of [0,.5,1])for(const pitch of [-.9,0,.8]){
+        ads=zoom;me.pitch=pitch;me.yaw=0;resetCursor();
+        freeCursor(400,375);freeCursor(410,392);
+        const k=.006*(1-.33*zoom);
+        if(Math.abs(me.pitch-pitch+17*k)>1e-6||Math.abs(me.yaw-10*k)>1e-6)throw Error('fine movement');
+        freeCursor(400,1);freeCursor(400,2159);freeCursor(400,375);
+        if(Math.abs(me.pitch-pitch)>1e-6)throw Error('off-center return');
+      }
+      ads=0;
+      function edgeGain(zoom){
+        resetCursor();me.pitch=0;ads=zoom;
+        freeCursor(400,1080);freeCursor(400,90);
+        const before=me.pitch;
+        freeCursor(400,80);return me.pitch-before;
+      }
+      if(Math.abs(edgeGain(1)/edgeGain(0)-.67)>1e-6)throw Error('aim gain near edge');
+      for(const sign of [-1,1]){
+        resetCursor();me.pitch=sign*1.51;
+        const y=sign>0?10:innerHeight-10;
+        freeCursor(400,innerHeight-y);freeCursor(400,y);
+        freeCursor(400,y+sign*20);
+        if(Math.abs(me.pitch-sign*1.39)>1e-6)throw Error('dead zone after reentry');
+      }
       // Replay both signs at each sensitivity without relying on host pointer-lock permissions.
       for(const sens of [.2,1,3])for(const side of [-1,1]){
         opt.sens=sens;resetCursor();me.pitch=me.yaw=0;
