@@ -2134,7 +2134,7 @@ function smokeModel(){
 const screeningCloud=smokeModel();
 // Both the guide and live throws sweep the grenade body over short ballistic
 // segments. Only a live grenade can break the glass it reaches.
-const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
+const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08,creekEdges=[-10,-6,6,10];
 function grenadeStep(p,v,h,live){
  let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
  let t=1,n=null,r=grenadeSize;
@@ -2148,16 +2148,25 @@ function grenadeStep(p,v,h,live){
  else n=V(0,0,-Math.sign(d.z));
  t=s
  }
- // Bridge decks are boxes. Use the terrain underneath, including creek slopes.
- if(p.y+d.y*t<=bank(p.z+d.z*t)+r){
- let lo=0,hi=t;
- for(let k=0;k<12;k++){
- let u=(lo+hi)*.5;
- if(p.y+d.y*u>bank(p.z+d.z*u)+r)lo=u;else hi=u
+ // A short segment can cross one creek edge and clear the ground again.
+ // Check the ballistic height at that edge before testing the remaining slope.
+ let lo=0,hi=h*t;
+ if(p.y<=r||p.y+hi*(v.y-7.5*hi)<=r){
+ if(v.z)for(let z of creekEdges){
+ let u=(z-p.z)/v.z;
+ if(u<=0||u>=hi)continue;
+ if(p.y+u*(v.y-7.5*u)<=bank(z)+r)hi=u;else lo=u;
+ break
  }
- t=hi;
- let z=p.z+t*d.z,slope=Math.abs(z)>6&&Math.abs(z)<10;
+ if(p.y+hi*(v.y-7.5*hi)<=bank(p.z+v.z*hi)+r){
+ for(let k=0;k<14;k++){
+ let u=(lo+hi)*.5;
+ if(p.y+u*(v.y-7.5*u)>bank(p.z+v.z*u)+r)lo=u;else hi=u
+ }
+ t=hi/h;d.y=h*(v.y-7.5*hi);
+ let z=p.z+lo*v.z,slope=Math.abs(z)>6&&Math.abs(z)<10;
  n=V(0,1,slope?-.6*Math.sign(z):0).normalize()
+ }
  }
  if(live&&t>0)breakAlong(p,d.clone().normalize(),t*d.length());
  p.addScaledVector(d,t);v.y-=15*h*t;

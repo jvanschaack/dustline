@@ -79,6 +79,19 @@ async function run() {
       advance(28);
       check(creek.g.stuck && creek.g.p.x>2 && creek.g.p.distanceTo(creek.tip)<.01,'under bridge');
 
+      // A grazing throw can hit the lip and finish the same segment above the slope.
+      // A slightly shallower throw should still clear the lip and reach the creek bed.
+      for(const side of [-1,1])for(const hz of [45,60,120,240]){
+        for(const [z,pitch,landing] of [[15,-.419,10.057],[18,-.264,10.043],[15,-.411,5.173]]){
+          setup(hz);
+          const {g,tip}=toss(1,21,side*z,{yaw:side<0?Math.PI:0,pitch});
+          advance(Math.ceil(.65*hz));
+          const trial='creek '+side*z+' pitch '+pitch+' at '+hz;
+          check(g.stuck && Math.abs(g.p.z-side*landing)<.005,'wrong contact at '+trial);
+          check(g.p.distanceTo(tip)<.001,'guide disagrees at '+trial);
+        }
+      }
+
       for(const [cook,count] of [[.126,2],[.007,0]]){
         setup();
         const {g,dots,tip}=toss(0,-21,12,{cook});
