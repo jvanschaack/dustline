@@ -782,6 +782,16 @@ Passed 27 Node checks and 11 integrated browser suites. The damaged fixture adde
 
 ## 104 · Show what an attachment changes
 
-On `codex/kit-options`, the Lodestar's two optic entries now share one built-in 4× choice. Both old optic IDs still load. A saved reflex sight remains selected if you return to another primary. The sheet shows how many metres of range a suppressor costs, how many rounds or shells fit with an extended magazine and which way the foregrip reduces kick.
+In [#111](https://github.com/jvanschaack/dustline/pull/111), the Lodestar's two optic entries now share one built-in 4× choice. Both old optic IDs still load. A saved reflex sight remains selected if you return to another primary. The sheet shows how many metres of range a suppressor costs, how many rounds or shells fit with an extended magazine and which way the foregrip reduces kick.
 
 The Lodestar loses 19.5 m of full damage range when suppressed. Its magazine goes from five to eight rounds with the extended magazine. Passed 27 Node checks and ten integrated browser suites. Neither the weapons nor the profile format changed. [Before](docs/kits/before.jpg) · [Built-in optic](docs/kits/after.jpg) · [Suppressor](docs/kits/suppressed.jpg)
+
+## 105 · Warn a teammate about a flanker
+
+On `codex/contact-report`, line up a visible enemy while aiming down sights and press B or middle mouse. Nearby squadmates within 30 m can turn toward the last reported position. The call expires after three seconds. It gives no target lock, strike coordinates or points. Outside Hardcore the radar and field map show the fixed position with a hollow diamond.
+
+In matched 30, 60 and 144 Hz encounters, an ally holding a rally facing away from a silent flanker kept watching the original lane without a call. After a call the ally turned, spotted the flanker and waited its normal reaction time before firing. Review caught a possible overlap with the Cyber map footer at 768 × 432. The legend now reserves a row when the report is active. The control guide fits eight window sizes down to 640 × 360. Passed 27 Node checks and 19 Chromium suites. [Comparison with the call on the right](docs/contact/compare.webm) · [Callout](docs/contact/notice.jpg) · [Map](docs/contact/map.jpg) · [Cyber legend](docs/contact/cyber.jpg) · [Compact guide](docs/contact/guide.jpg)
+
+### Design review
+
+Return fire now has a clear payoff, and a player who catches a flank can help the squad without moving its rally. Both interactions reuse existing sights and positioning. Let players try them before adding more commands. Recheck the control guide and early-match pacing as the list of actions grows. A 20-second gunship can still down an exposed player before an accurate solo burst stops it. Keep an eye on this and the cost of repeated air support in longer matches.
