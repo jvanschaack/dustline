@@ -477,11 +477,51 @@ function silo(x,z){
  for(let i=0;i<30;i++)part('dark',x,.4*i,z+3.12,.82,.072,.09);
  part('rust',x,14.35,z,.78,.9,.78,0,0,0,tube)
 }
+const rotors=[],windTime={value:0},windStrength={value:1};
+function millWheel(){
+ let sail=cube.clone(),pos=sail.attributes.position;
+ for(let i=0;i<pos.count;i++)if(pos.getX(i)<0)pos.setY(i,pos.getY(i)*.49);
+ // Pitch the sheet around its own radial axis before spacing it around the hub.
+ sail.scale(1.57,.99,.055).rotateX(.34);
+ return rigidPart(b=>{
+ for(let i=0;i<16;i++){
+ let r=TAU*i/16,c=Math.cos(r),s=Math.sin(r);
+ b(0x31373a,c*1.53,s*1.53,-.05,3.08,.067,.07,cube,0,0,r);
+ let mid=r+pi/16;
+ b(0x49443e,Math.cos(mid)*1.63,Math.sin(mid)*1.63,-.097,.074,.67,.075,cube,0,0,mid);
+ b(i%4?i%2?0xb8c3c6:0xd8d6c7:0xba4b30,c*2.35,s*2.35,0,1,1,1,sail,0,0,r)
+ }
+ b(0x60392a,0,0,-.11,.95,.47,.95,tube,pi/2);
+ b(0xc15234,0,0,.17,.79,.22,.79,tube,pi/2);
+ b(0xe5d9bc,0,0,.31,.26,.11,.26,tube,pi/2)
+ })
+}
+function fieldWind(){
+ windTime.value=now;
+ windStrength.value=[1,.68,1.42][opt.weather];
+ for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=i*.58-now*(.36+i*.033)-.14*Math.sin(now*.8+i)
+}
 function windmill(x,z){
  for(let s of [-1,1])for(let k of [-1,1])part('wood',x+s*.9,6,z+k*.9,.19,12.2,.19,-k*.12,0,s*.12);
  for(let i=0;i<6;i++){let a=3.3-i*.48;part('wood',x,2*i+.45,z,a,.2,a);for(let j of [-1,1])part('wood',x,i*2+1.4,z+j*a*.45,.12,Math.hypot(2,a-.32),.12,0,0,j*Math.atan2(a-.32,2))}
- for(let i=0;i<16;i++){let r=TAU*i/16;part('dark',x+Math.cos(r)*1.56,12+Math.sin(r)*1.56,z+.6,3.12,.08,.09,0,0,r);part(i%4?'steel':'rust',x+Math.cos(r)*2.39,12+Math.sin(r)*2.39,z+.65,1.5,.62,.12,.36,0,r)}
- part('rust',x,12,z+.8,.75,.75,.56,0,0,0,ball);collider('wood',x,3,z,3,6,3)
+ part('dark',x,12,z+.43,.34,1.49,.34,pi/2,0,0,tube);
+ let wheel=rotors.length?rotors[0].clone():millWheel();
+ wheel.position.set(x,12,z+1.25);scene.add(wheel);rotors.push(wheel);
+ collider('wood',x,3,z,3,6,3)
+}
+function grassShader(shader){
+ shader.uniforms.windTime=windTime;
+ shader.uniforms.windStrength=windStrength;
+ shader.vertexShader='uniform float windTime,windStrength;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ #ifdef USE_INSTANCING
+   vec2 root=instanceMatrix[3].xz;
+   float gust=sin(dot(root,vec2(.44,.19))-windTime*1.82);
+   float ripple=sin(dot(root,vec2(1.27,.95))-windTime*3.65);
+   float bend=(.084+.073*gust+.036*ripple)*windStrength*position.y*position.y*instanceMatrix[1].y;
+   vec2 dir=vec2(.92,.39);
+   transformed.xz+=bend*vec2(dot(instanceMatrix[0].xz,dir),dot(instanceMatrix[2].xz,dir));
+ #endif`)
 }
 // Three double-sided blades share a root. The tip tint is baked into the geometry.
 function prairieTuft(){
@@ -495,7 +535,7 @@ function prairieTuft(){
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  g.computeVertexNormals();
- for(let m of [M.weed,M.straw]){m.side=T.DoubleSide;m.vertexColors=true}
+ for(let m of [M.weed,M.straw]){m.side=T.DoubleSide;m.vertexColors=true;m.onBeforeCompile=grassShader}
  return g
 }
 function makeMap(){
@@ -2595,7 +2635,7 @@ function loop(ms){
  relay.ring.material.color.set(relayColor());
  relay.ring.material.opacity=.82+.15*Math.sin(now*(relay.owner===2?8:3))
  }
- drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ fieldWind();drawSoldiers();flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...smoke].map(f=>f.o);

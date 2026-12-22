@@ -51,6 +51,19 @@ async function run() {
       }
       start();
       paused = false;
+      if(rotors.length!==2||rotors[0].children[0].geometry!==rotors[1].children[0].geometry)
+        throw Error('Expected two mills sharing a wheel');
+      const poses=()=>[windTime.value,...rotors.map(r=>r.rotation.z)];
+      loop(last+17);
+      const moving=poses();
+      loop(last+60);
+      const frozen=poses();
+      if(moving.some((n,i)=>n===frozen[i])||windTime.value!==now)
+        throw Error('Field motion stalled');
+      paused=true;menuDirty=true;
+      loop(last+300);loop(last+300);
+      if(poses().some((n,i)=>n!==frozen[i]))throw Error('Paused field advanced');
+      paused=false;
       let samples = 0;
       for (const weather of [1,2,0]) for (const shadows of [0,1]) {
         Object.assign(opt, {weather,shadows});
@@ -59,6 +72,7 @@ async function run() {
           me.yaw = yaw;
           me.pitch = yaw*.25;
           loop(last+17);
+          if(windStrength.value!==[1,.68,1.42][weather])throw Error('Stale wind after weather change');
           const old = now;
           loop(last);
           if (now !== old || !camera.matrixWorld.elements.every(Number.isFinite)
