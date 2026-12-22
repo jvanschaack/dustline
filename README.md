@@ -58,7 +58,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
-- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
+- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority. If the last attacker is a bot, it will [guard the armed EMP](docs/hold-emp/after.jpg) instead of starting a revive more than 8 m from it. A revive already underway can still finish.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
 
 The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
@@ -122,7 +122,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
-Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
+Newer copies read older profiles. Once you set a **Creek run** score, import into a copy with that drill. If you selected **Rain**, the receiving copy also needs Rain. To export to a copy without Rain, switch to another condition first. Selecting **Salvage** or setting a radio record needs at least version 4. **Combat captions** need version 5 or later. **Creek fog** needs version 6. A custom **Vertical mouse** setting or **Invert mouse Y** needs version 7. To export without those settings, set Vertical mouse to 100% and turn off Invert mouse Y. To export for an older copy, change conditions or turn captions off as needed and use a copy that supports your modes and records.
 
 ## Controls
 
@@ -138,7 +138,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
-| E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
+| E | Tap to remove a charge on you or aim at a teammate’s charge and tap to shove it away. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
@@ -242,6 +242,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 **Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
 
+**Help a teammate.** Get within 1.65 m, aim at the [charge on their gear](docs/charge-rescue/after.jpg) and tap **E**. You shove it straight ahead. Look for open space beyond them. A wall or bridge rail can keep the blast close. [Watch a scripted rescue at half speed](docs/charge-rescue/shove.webm).
+
 ### Squad tactics and resupply
 
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
@@ -285,6 +287,8 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 
 **Race your last finish.** After all eight plates, choose **Try again**. The [next ring arrow](docs/pace/moving.jpg) shows whether you're ahead or behind. **Time** counts from your first shot through the second hit at each ring. Under **Vs last**, a minus sign means faster. A timeout or an early retry keeps the same comparison. Leaving Creek run clears the times and keeps your best score.
 
+**Try four strafe hits.** On a [retry](docs/creek-strafe/prompt.jpg), stay in each ring and hold **A** or **D** as you hit the second plate. Start the step just before firing. If you need to reload, wait for it to finish before stepping. The [hit notice](docs/creek-strafe/hit.jpg) counts successful rings and the [report](docs/creek-strafe/report.jpg) underlines their names. This optional goal leaves your points and time bonus alone. [Watch a scripted four-hit retry](docs/creek-strafe/run.webm) against preset split times.
+
 ![Creek run retry report showing a quarter-second deficit at Truck and a finish 0.32 seconds faster](docs/pace/after.jpg)
 
 ## Steel drill
@@ -307,8 +311,9 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 
 | If you notice… | Try this |
 | --- | --- |
+| Turning left and right feels right but looking up and down feels too fast | Pause and lower [**Settings → Vertical mouse**](docs/vertical-aim/controls.jpg). Try 70% in Steel drill. The default is 100%. **Invert mouse Y** reverses up and down. Both settings work with a free cursor or mouse capture. The map, arrow keys and class preview keep their usual controls. |
 | The view points straight up or down | Press **Home** during live play or Cyber setup to level it. With a free cursor, [Home lights up](docs/mouse-help/steep.jpg) near either limit. A free cursor now [returns from the edge](docs/pitch/compare.webm) even at high sensitivity. If you reposition the cursor with **X**, use the map or leave the window while looking up, [compare the return stroke](docs/steep/compare.webm). The corrected view is on the right. Lower **Settings → Mouse sensitivity** if small movements still turn too far. |
-| A visible cursor or a turn that keeps going | If the bottom bar offers **P**, press it to retry mouse capture. The bar [disappears on success](docs/mouse-help/locked.jpg). With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to [reposition the pointer](docs/mouse-help/move.jpg) without aiming. Arrow keys also aim. |
+| A visible cursor or a turn that keeps going | If the bottom bar offers **P**, press it to retry mouse capture. The bar [disappears on success](docs/mouse-help/locked.jpg). With a free cursor, push toward the left or right edge to keep turning. Pull back to stop. [A vertical move alone](docs/edge/compare.webm) won't start a turn. Hold **X** to [reposition the pointer](docs/mouse-help/move.jpg) without aiming. [Watch a quick X release](docs/vertical-aim/release.webm) with the corrected view on the right. The first free movement after release sets the new pointer position. Arrow keys also aim. |
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |

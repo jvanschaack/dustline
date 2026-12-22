@@ -6,13 +6,13 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
 
-Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
+Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
 The first hundred cycles also reduced scenery and weapon draw calls and cut combined route search time from 411 to 202 ms in six paired simulations with identical routes. Automated results cover scripted play. Human feedback is still needed on mouse feel, squad balance and match pacing.
 
 ## Current priorities
 
-1. Keep map labels clear of indoor objectives and make the farmhouse easy to identify. Test a close teammate rescue and moving fire on Creek run retries.
+1. Test removing a teammate’s charge, movement practice on Creek retries and last-attacker decisions around an armed EMP. Check physical mouse feel at the new settings.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1221,6 +1221,44 @@ Checked the painted name boxes against both objectives in 126 route, warning and
 
 ## 165 · Find the farmhouse from the creek
 
-On `codex/farm-front`, horizontal whitewashed boards wrap the farmhouse walls and gables. Dark green shutters distinguish it from the depot even at dusk. The barn already has crossed doors and a distinct roof. Kept its silhouette. The shutters use one original procedural 128 × 192 texture with louvers, panels and weathered edges.
+In [#173](https://github.com/jvanschaack/dustline/pull/173), horizontal whitewashed boards wrap the farmhouse walls and gables. Dark green shutters distinguish it from the depot even at dusk. The barn already has crossed doors and a distinct roof. Kept its silhouette. The shutters use one original procedural 128 × 192 texture with louvers, panels and weathered edges.
 
 Ten matched Chrome views at 1088 × 612 added at most one draw, 76 triangles and one texture. Reused existing planes. The world seed and checksums for 889 solids and 184 glass panes matched. Tested all 38 shutter leaves for orientation, spacing and clear glass, and checked rendered boards across split wall sections. Passed 27 Node checks and 22 Chromium suites. [Before](docs/farm-front/before.jpg) · [After](docs/farm-front/after.jpg) · [Dusk](docs/farm-front/dusk.jpg) · [Detail](docs/farm-front/near.jpg)
+
+## 166 · Keep the view still after a quick X release
+
+In [#174](https://github.com/jvanschaack/dustline/pull/174), releasing X resets the free cursor even when the whole reposition happens between simulation ticks. In the [slowed Chrome comparison](docs/vertical-aim/release.webm) the first pointer report after release tilted the old view by 27.5° at 3× sensitivity. The same report moved the new view by 0°. The right side shows the fix. Both sides receive Home afterward.
+
+Settings now lets you adjust vertical mouse movement from 25 to 150% and invert it. Normal direction at 100% is the default. Map, menu, weapon preview and arrow keys retain their inputs. Older profiles import with the defaults. Export only needs version 7 for changed vertical controls. [Before](docs/vertical-aim/before.jpg) · [After](docs/vertical-aim/after.jpg) · [70%](docs/vertical-aim/controls.jpg) · [Compact](docs/vertical-aim/small.jpg)
+
+An early build clipped an otherwise valid 50 px downward movement at 3× and 150%. Two 25 px upward reports left a 6.88° error. Filtering before scaling restored the original cutoff and zero error in Chrome with capture. The cap still limits extreme single reports. Higher vertical settings increase the permitted angle per report. The free-cursor sweep covered 51,840 out-and-back paths with no reversals or residual error above tolerance.
+
+Passed 27 Node checks, 22 Chromium suites and 3 offline Chrome mouse suites. A separate Chrome run checked capture, both pitch extremes, Home, a sensitivity change during Steel and deployment into Creek Relay. Scripted input cannot confirm the feel of the original physical mouse.
+
+### Design review
+
+The Relay report and map now distinguish the next location from the current fight. The farmhouse can be identified without opening the map. A flash crossing a scope may be visible very briefly, so avoid adding more text to that warning. The new controls leave existing aim alone by default. Keep profile upgrades conditional and prefer current keys for the next combat work. Next, test the risk of removing a teammate’s charge and give returning Creek runners a movement goal without adding another score to chase. Continue to hold off on spawn changes until we have human comparisons.
+
+## 167 · Get a charge off a teammate
+
+In [#175](https://github.com/jvanschaack/dustline/pull/175), aim at a live charge on a squadmate within 1.65 m and tap E. The shove starts at the charge. The original thrower keeps credit and the clock keeps running. Helping gives up spawn protection, interrupts a reload and delays the next shot by 0.22 s. A charge on your own gear or a returnable frag takes priority. Hardcore omits the timer and bearing.
+
+A scripted 14 m bot lob attached with 0.80 s left at 60 Hz. Both soldiers survived 18 open-lane cases with an approximately quarter-second reaction across three stances, three update rates and both rulesets. In Hardcore, shoving into the bridge rail or leaving it too late killed both. These captures isolate the interaction with a stationary teammate. Checked moving out of reach, walls, intact glass, smoke, blocked angles, completed lives and competing actions.
+
+Passed 27 Node checks and 25 Chromium suites. [Before](docs/charge-rescue/before.jpg) · [After](docs/charge-rescue/after.jpg) · [Relay](docs/charge-rescue/compact.jpg) · [Blast](docs/charge-rescue/blast.jpg) · [Half-speed sequence](docs/charge-rescue/shove.webm)
+
+## 168 · Take the second shot on the move
+
+In [#176](https://github.com/jvanschaack/dustline/pull/176), a Creek run retry offers four optional strafe hits. Stay in each ring and step sideways while hitting its second plate. The report underlines successful ring names. An early speed-only rule counted a single fast tap but rejected sustained prone movement. The final check requires at least 80 ms of actual lateral travel with directional input. Standing, crouching and prone all worked with five primaries. Shots outside, misses and first plates earn nothing. The challenge has no effect on score, time bonus or saves.
+
+Steel and Swing hold the player still. At 60 Hz a staged aimed sidestep in Creek and Deathmatch traveled 1.20 m in 0.4 s with equal spread. Across 75 paired runs with five kits the same inputs gave the same shots, timing and scores before and after. In 25 aimed runs the driver earned 95 of 100 strafe hits. Stationary controls earned zero. The slower rifle missed a step during a reload. Human skill transfer remains untested.
+
+A compact ammo count keeps the scope and reload prompts clear on narrow drill screens. Passed 27 Node checks and 28 Chromium suites. [Prompt](docs/creek-strafe/prompt.jpg) · [Hit](docs/creek-strafe/hit.jpg) · [Report](docs/creek-strafe/report.jpg) · [Scripted run against preset times](docs/creek-strafe/run.webm) · [Scope before](docs/creek-strafe/before.jpg) · [After](docs/creek-strafe/after.jpg)
+
+## 169 · Keep the last attacker near an armed EMP
+
+On `codex/hold-emp`, the last attacking bot skips new rescue assignments more than eight metres from an armed EMP. A nearby teammate can still get help, a revive already under way can finish, and a human player can choose any reachable rescue. A second surviving attacker frees the first to leave again.
+
+In 24 staged late plants, a downed ally 16 m away drew the guard as far as 14.86 m from the site. The scripted defender defused 18 times, turning those rounds into draws. Within the same setup, the new guard stayed within 3.36 m and stopped all 24 attempts, matching the no-casualty control. Tested both ends and both approaches with two defender kits over three seeds. In a separate sample of 36 automated rounds only three reached a plant. The staged results say little about typical round outcomes.
+
+Passed 27 Node checks and 21 Chromium suites. [Before](docs/hold-emp/before.jpg) · [After](docs/hold-emp/after.jpg)

@@ -165,6 +165,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .splits th{font:600 12px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;color:#b1c1c8}
 .splits td{font-size:16px}
 .splits td:first-child{font-weight:bold}
+.courseTimes .strafeHit{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
 .splits td:last-child{width:40%}
 .splits .meter{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 .splits .meter i{flex:1;height:6px;background:linear-gradient(to right,var(--gold) var(--accuracy),#ffffff24 var(--accuracy))}
@@ -515,6 +516,26 @@ main>.wide .row{min-height:clamp(26px,5.3vh,66px)}
  main>.wide .profileLink{padding-block:1px}
  main>.wide .toggle{min-height:16px;padding-block:0}
 }
+.switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.switches .row:nth-last-child(2){border-bottom:1px solid #ffffff36}
+@media(max-width:760px){
+ .switches{column-gap:15px}
+ .switches .row{gap:5px;letter-spacing:.4px}
+ .switches .row>svg{display:none}
+ .switches .toggle{gap:6px}
+}
+@media(max-width:600px){
+ .switches .toggle i{display:none}
+ .switches .row{letter-spacing:0;font-size:12px}
+ .switches .toggle{border:1px solid #ffffff33;padding:2px 4px}
+ .switches .toggle.on{border-color:var(--gold)}
+}
+@media(max-width:470px) and (min-height:560px){
+ .switches{grid-template-columns:1fr}
+ .switches .row:nth-last-child(2){border-bottom:0}
+ .switches .toggle i{display:block}
+ .switches .toggle,.switches .toggle.on{border:0}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -589,8 +610,8 @@ const C={radius:.31,height:[1.8,1.2,.52],speed:5.1,sprint:7.9,tac:10,tacTime:1.6
 const W=C.weapons.map(([name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen])=>({name,type,rpm,cap,dmg,range,min,spread,kick,reload,ads,pen})),
 att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[['Runner · sprint & mantle','Ghost · evade UAV','Supply · extra lethal'],['Quick hands · reload','Focus · steady aim','Medic · faster regen'],['Soft step · quieter','Technician · faster EMP']],streak=['Recon UAV','Supply drop','Airstrike','Gunship'],cost=[3,5,7,11],classes=['Vanguard','Raider','Support','Marksman','Breacher',...Array.from({length:5},(_,i)=>'Custom 0'+(i+1))],
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
-let opt={sens:1,fov:82,volume:45,captions:0,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
-const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
+let opt={sens:1,vertical:100,invertY:0,fov:82,volume:45,captions:0,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
+const sliders=[['sens','Mouse sensitivity',.2,3,.05],['vertical','Vertical mouse',25,150,5],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const relayLimit=90,salvageLimit=25,salvageSwitch=14;
 let salvageRemaining=0;
 opt.runBest=opt.salvageBest=0;
@@ -616,7 +637,7 @@ function restoreOptions(data,target=opt){
  for(let key of bestKeys)
  field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='salvageBest'||v<=salvageLimit)&&(key!=='relayBest'||v<=relayLimit)&&(key!=='runBest'||v<=1500&&v%10===0));
  target.hc=target.mode===1;
- for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion','captions'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
+ for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion','captions','invertY'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
  if(data.kits.length>target.kits.length)repaired=true;
@@ -2903,6 +2924,11 @@ function control(){
  let speed=a.slide>now?5+(a.slide-now)*8:sprint?(a.tac>now?C.tac:C.sprint)*(a.kit.p===0?1.1:1):C.speed*[1,.56,.26][a.stance]*(1-ads*.48)*(a.weapon===2?.87:1);
  if(mobile){
  movement(a,v,speed);
+ if(drill?.run&&drill.pace){
+ // Require a short, deliberate strafe. A prone sidestep counts too.
+ let side=+!!keys.KeyD-!!keys.KeyA;
+ drill.stepTime=side*a.travel.dot(right)>.25?drill.stepTime+dt:0
+ }
  if(a.mantle||a.h<1.43){
  let head=eye(a);
  for(let pane of panes)if(!pane.broken&&pane.box.distanceToPoint(head)<C.radius)breakPane(pane,dir(a.yaw))
@@ -4625,7 +4651,7 @@ function offeredPrimary(){
  let dot=p.clone().sub(o).normalize().dot(ray);
  if(dot>alignment&&visible(o,p)){best=f;alignment=dot}
  }
- if(best&&!interaction(me)&&!attachedCharge()&&!grenadeThreat(!!opt.hc))return best
+ if(best&&!interaction(me)&&!attachedCharge()&&!grenadeThreat(!!opt.hc)&&!allyCharge())return best
 }
 function takePrimary(){
  // Recheck on the key press. An ally can collect the ammo between frames.
@@ -4673,7 +4699,7 @@ function canReturn(g){
  g.p.y>=me.p.y-.45&&g.p.y<=me.p.y+me.h&&dist(me.p,g.p)<=1.65
 }
 function canStrip(g){
- return g.host===me&&g.end>now&&!throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now
+ return g.host?.team===me.team&&g.end>now&&!throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now
 }
 // Free a hand instantly before trying to pick up a second explosive.
 function attachedCharge(){
@@ -4681,22 +4707,48 @@ function attachedCharge(){
  for(let g of grenades)if(g.host===me&&g.end>now&&(!first||first.end>g.end))first=g;
  return first
 }
+// A helper needs to see and reach the charge itself. The arm hit volume
+// can overlap the model slightly, but never reach through the carrier.
+function allyCharge(){
+ if(!grenades.length||me.blind>now||me.ready>now||mouse[0]||tap||me.runTap||me.shellTap)return;
+ // Don't advertise a charge outside a narrowing field of view during ADS.
+ let best,alignment=scopeVisible()?.999:Math.max(.94,Math.cos(camera.fov*pi/360*Math.min(1,camera.aspect)*.9));
+ for(let g of grenades){
+ let b=g.host;
+ if(!b||b===me||b.dead||b.deaths!==g.hostLife||b.mantle||
+ !canStrip(g)||me.p.distanceToSquared(b.p)>1.65**2)continue;
+ let o=eye(me),d=g.p.clone().sub(o),l=d.length(),dot=look(me).dot(d.normalize());
+ if(l>2.1||dot<=alignment||!visible(o,g.p)||paneBetween(o,d,l))continue;
+ if(units.some(u=>u!==me&&!u.dead&&soldierHit(o,d,u)?.t<l-(u===b?.18:0)))continue;
+ best=g;alignment=dot
+ }
+ return best
+}
+function explosiveAction(){
+ if(!grenades.length||paused||tab||me.dead||phase!=='live'||targetingActive())return;
+ return attachedCharge()||grenadeThreat(true)||allyCharge()
+}
 function handleExplosive(){
- let g=attachedCharge()||grenadeThreat(true);
- if(g?.host===me&&!canStrip(g))return;
- if(!g)return;
- if(g.host===me){
+ let g=explosiveAction();
+ if(!g||g.host&&!canStrip(g))return;
+ if(g.host){
  // A short shove, not a second full throw. Preserve the original fuse
  // and ownership, and never transfer the charge to another soldier.
  me.aiming=false;cancelReload(me);
+ let carrier=g.host;
  g.host=null;g.stuck=false;g.shed=true;g.last=now;
- g.p.copy(me.p);g.p.y+=me.h*.64;
+ if(carrier===me){g.p.copy(me.p);g.p.y+=me.h*.64}
+ else{
+ // Push from the point of contact. Nearby cover and the original clock
+ // still matter, even when both soldiers are in arm's reach.
+ me.safe=0;popup('CHARGE LOOSE')
+ }
  // Carry forward speed, but a quick turn must not cancel the shove.
  let forward=dir(me.yaw);
  g.v.copy(forward).multiplyScalar(13+Math.max(0,me.travel.dot(forward)));
  // Lift a low release enough to keep the half-second arc on level ground.
- g.v.y=1.8+(C.height[0]-me.h)*1.25;
- g.o.visible=false;g.warned=false;
+ g.v.y=1.8+(carrier===me?(C.height[0]-me.h)*1.25:2*Math.max(0,1.15-(g.p.y-carrier.p.y)));
+ g.o.visible=carrier!==me;g.warned=false;
  me.ready=Math.max(me.ready,now+.22);gun.userData.thrown=now;
  sound(432,.14,.25,me.p,.8);return
  }
@@ -5064,7 +5116,7 @@ function setupDrill(){
  }
  // The reusable Relay mesh can be hidden when a player leaves a replay.
  courseRing.visible=true;drill.ring=courseRing;dynamic.add(courseRing);
- drill.outside=0;
+ drill.outside=0;drill.strafes=0;drill.stepTime=0;
  for(let [i,[x,z,left,right]] of courseStops.entries()){
  let center=V(x,0,z);
  for(let [px,pz] of [left,right])placePlate(px,pz,center,drill.splits[i])
@@ -5147,7 +5199,12 @@ function scoreTrigger(points,unlit=false){
  drill.hits++;me.score+=points;hit=now+.14;
  if(points===150){drill.centers++;split.centers++}
  sound(points===150?1580:1090,.28,.36);
- popup(points===150?'+150  CENTER':'+100');
+ let notice=points===150?'+150  CENTER':'+100';
+ // On a Creek retry, count sideways motion at the second hit in each ring.
+ if(drill.run&&drill.pace&&split.hits===2&&drill.stepTime>=.08){
+ split.strafe=true;drill.strafes++;notice+='   /   STRAFE '+drill.strafes+'/4'
+ }
+ popup(notice);
  let n=drill.plates.length;
  if(drill.run){
  if(split.hits===2){
@@ -5214,6 +5271,11 @@ function drillHud(x,y){
  if(!drill.shots&&ads<.5){
  let row=y>=280?y*1.52:105;
  paint(x-161,row-21,322,54,ink);
+ if(run&&drill.pace){
+ label('OPTIONAL   /   STRAFE ON PLATE TWO',x,row-4,15,gold);
+ label('Move with A or D as you hit each second plate',x,row+17,14,white);
+ return
+ }
  label(run?'CREEK RUN    /    HIT GOLD': 'HIT GOLD'+(y<220?'  '+Math.round(dist(p,me.p))+'m':'')+'    /    [M]  '+(drill.moving?'FIXED PLATES':'SWING PLATES'),x,row-4,15,gold);
  label(run?'Two per ring   /   First shot starts the clock':'First shot starts the clock   /   +50 for center',x,row+17,14,white)
  }
@@ -5301,7 +5363,7 @@ function aimReview(){
 function drillReport(){
  let plot=drill.group.length>0;
  let timing=drill.run?'<th>Time</th>'+(drill.pace?'<th>Vs last</th>':''):'';
- let rows=drill.splits.map(({range,shots,hits,centers,clear,delta})=>{
+ let rows=drill.splits.map(({range,shots,hits,centers,clear,delta,strafe})=>{
  if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="'+(drill.pace?6:drill.run?5:4)+'">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
  let times='';
@@ -5312,11 +5374,12 @@ function drillReport(){
  times+='<td style="color:'+(delta<0?blue:delta>0?gold:white)+'">'+gap+'</td>'
  }
  }
- return '<tr><td>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ let mark=strafe?' class="strafeHit" aria-label="'+range+', strafe hit"':'';
+ return '<tr><td'+mark+'>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
  return (plot?'<div class="rangeReview">':'')+'<table class="splits'+(drill.run?' courseTimes':'')+'" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th>'+timing+'<th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
- rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
+ rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>'+(drill.run&&drill.pace?'Strafe hits '+drill.strafes+'/4':'Next run')+'</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
  stopCombatAudio();
@@ -5501,7 +5564,10 @@ function canTakeCase(b){
  let o=eye(me),d=b.p.clone().add(V(0,b.h*.72,0)).sub(o),l=d.length();
  d.normalize();
  if(look(me).dot(d)<=.8||trace(o,d,l).obj)return false;
- return !panes.some(p=>{
+ return !paneBetween(o,d,l)
+}
+function paneBetween(o,d,l){
+ return panes.some(p=>{
  let {min,max}=p.box;
  return !p.broken&&slab(o,d,min.x,min.y,min.z,max.x,max.y,max.z)<l
  })
@@ -5997,8 +6063,11 @@ function planRescues(){
  let active=rescuer(b);
  if(active&&active!==me)active.aid=b
  }
+ // Keep existing holds. The last attacker can start a rescue near the
+ // armed device, but shouldn't leave it unguarded for a distant teammate.
+ let solo=emp.planted&&down.length&&units.filter(a=>!a.dead&&a.team===emp.team).length===1;
  for(let b of down){
- if(rescuer(b))continue;
+ if(rescuer(b)||solo&&dist(b.p,emp.p)>8)continue;
  let best=null,cost=Infinity;
  for(let a of units){
  if(a===me||a.dead||a.aid||a.target||a.action||a.hide>now||!canRescue(a,b))continue;
@@ -7021,34 +7090,35 @@ function loadout(){
  let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5);
  return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose(playing?'Active class':'Edit class',classes,n,playing?'editorSlot=opt.slot=+this.value':'editorSlot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<span class="supportNote"><br>Air support kills do not extend streaks.</span></small>'+actions+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
+icons.vertical='M12 2v20M6 8l6-6 6 6M6 16l6 6 6-6';
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
 icons.captions='M3 4h18v16H3zM6 10h3m3 0h6M6 14h7m3 0h2';
 icons.still='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M1 12h9m4 0h9';
 // Portable profiles contain only playable choices. Presets expose streaks alone.
 const profileSettings=['sens','fov','volume','scale','shadows','darkFlash','toggleAim','reduceMotion','slot','weather','diff','mode','hc','allies','enemies'];
-const settingKeys=version=>version<5?profileSettings:[...profileSettings,'captions'];
+const settingKeys=version=>version<5?profileSettings:version<7?[...profileSettings,'captions']:[...profileSettings,'captions','vertical','invertY'];
 const kitKeys=Object.keys(defaults(0));
 const sliderStep=(n,step)=>+(Math.round(n/step)*step).toFixed(2);
 function recordKeys(version){return version===1?oldBestKeys:version<4?runBestKeys:bestKeys}
 function profileData(){
  const fields=(src,keys)=>Object.fromEntries(keys.map(k=>[k,src[k]]));
  // Use the oldest format that can represent this profile without losing data.
- const version=opt.weather===5?6:opt.captions?5:opt.mode===3||opt.salvageBest?4:opt.weather===4?3:opt.runBest?2:1;
+ const version=opt.vertical!==100||opt.invertY?7:opt.weather===5?6:opt.captions?5:opt.mode===3||opt.salvageBest?4:opt.weather===4?3:opt.runBest?2:1;
  const settings=fields(opt,settingKeys(version));
  // Older saves accept intermediate values. Match the slider's visible step.
- for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
+ for(const [k,,,,step] of sliders)if(Object.hasOwn(settings,k))settings[k]=sliderStep(settings[k],step);
  return {format:'dustline',version,settings,records:fields(opt,recordKeys(version)),
  presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
 }
 function readProfile(data){
  const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
- if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3,4,5,6].includes(data.version))return;
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3,4,5,6,7].includes(data.version))return;
  const {settings,records,presetStreaks,kits}=data;
  if(!exact(settings,settingKeys(data.version))||!exact(records,recordKeys(data.version))||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
  !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
  // Use the save reader's range checks on a separate copy. Reject any repair.
- const next={runBest:0,salvageBest:0,captions:0,kits:classes.map((_,i)=>defaults(i))};
+ const next={runBest:0,salvageBest:0,captions:0,vertical:100,invertY:0,kits:classes.map((_,i)=>defaults(i))};
  if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
  if(data.version<3&&next.weather===4||data.version<4&&next.mode===3||data.version<6&&next.weather===5)return;
  if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
@@ -7076,6 +7146,7 @@ function profileView(next,message){
  const left=$('profileLeft'),right=$('profileRight');
  $('profileTitle').textContent=next?'Import profile?':'Move your profile';
  $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ opt.vertical!==100||opt.invertY?'This file needs vertical mouse controls. For an older copy, set Vertical mouse to 100% and turn off Invert mouse Y.':
  opt.weather===5?'This file needs a copy with Creek fog. For an older copy, change conditions and check here again.':
  opt.captions?'This file needs a copy with Combat captions. For an older copy, turn captions off and check here again.':
  opt.salvageBest?'Your radio record needs a copy of Dustline with Salvage.':
@@ -7118,8 +7189,13 @@ profileInput.onchange=async()=>{
 };
 function settings(){
  let s='<section class="wide"><div class="kicker">System</div><div class="line"><h2>Settings</h2>'+(playing?'':'<button class="profileLink" aria-haspopup="dialog" onclick="openProfile()">Offline profile</button>')+'</div>';
- for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
- return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
+ for(let [k,l,min,max,inc] of sliders){
+ let unit=k==='vertical'?'%':'';
+ s+='<div class="row">'+l+'<input aria-label="'+l+'" data-unit="'+unit+'" aria-valuetext="'+opt[k]+unit+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.ariaValueText=this.value+this.dataset.unit;save()" onchange="resize()"><b style="width:4em">'+opt[k]+unit+'</b></div>'
+ }
+ return s+'<div class="switches">'+toggle('toggleAim','Toggle aim','reticle')+toggle('invertY','Invert mouse Y','vertical')+
+ toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+
+ toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+'</div>'+primary('Done','menu(0)')+'</section>'
 }
 function relayMenu(){
  let route=creekRoute?'Creek':'Classic',other=creekRoute?'Classic':'Creek';
@@ -7272,7 +7348,7 @@ function help(deploying){
 function showControls(deploying){
  $('overlay').setAttribute('aria-label','Controls');
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C / Z','Crouch or sprint slide / prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Return frag / rip off charge'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ list.push(['E','Return frag / rip off charge · aim to help ally'],['Y','Swap primary · TDM / Relay'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -7361,8 +7437,11 @@ function lockedLook(dx,dy,time){
  // Preserve the original gain for ordinary motion and sustained swipes.
  // A single report cannot drive the view straight up or down.
  let limit=165/opt.sens;
- turn(dx,clamp(dy,-limit,limit))
+ // Filter the original report first, so adjusting vertical sensitivity
+ // cannot turn a previously valid fast stroke into a clipped one.
+ turn(dx,clamp(dy,-limit,limit)*verticalGain())
 }
+function verticalGain(){return (opt.invertY?-1:1)*opt.vertical/100}
 // Horizontal edge turning lets a free cursor turn all the way around.
 // Vertical movement never repeats at an edge.
 let edgeX=0,returnX=0;
@@ -7384,7 +7463,7 @@ function freeLook(){
 // reverses the turn. Keep ordinary aiming near the starting point unchanged.
 function pitchTravel(y,origin,k){
  let d=y-origin.y,span=d<0?origin.y:innerHeight-origin.y;
- let room=(1.51+Math.sign(d)*origin.pitch)/k;
+ let room=(1.51+Math.sign(d)*(opt.invertY?-origin.pitch:origin.pitch))/k;
  // After pushing against a hard stop, a full pullback can level the view without flipping it.
  if(origin.overrun)room=Math.min(room,1.51/k);
  // Preserve a reversible stroke after a map or window transition. Less than one
@@ -7396,12 +7475,14 @@ function pitchTravel(y,origin,k){
 }
 function freeCursor(x,y){
  if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
- const old=cursorPoint,t=performance.now(),gain=mouseGain();
+ const vertical=verticalGain();
+ const old=cursorPoint,t=performance.now(),gain=mouseGain()*vertical;
  if(keys.KeyX||!old){cursorPoint={x,y,gain,pitch:me.pitch,origin:{y,pitch:me.pitch}};edgeX=returnX=0;return}
  // Zoom and keyboard aim can change the relationship between cursor height and pitch.
  // Start the next stroke at the current angle without moving the camera.
  let origin=old.gain===gain&&old.pitch===me.pitch?old.origin:{y:old.y,pitch:me.pitch};
- const k=.002*opt.sens,dx=x-old.x,dy=pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k);
+ const k=.002*opt.sens*Math.abs(vertical),dx=x-old.x;
+ const dy=(pitchTravel(y,origin,k)-pitchTravel(old.y,origin,k))*vertical;
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
@@ -7577,7 +7658,10 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyF')releaseCase();if(e.code==='KeyM'){fieldHeld=false;wheelUsed=true}if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;
+ // A complete reposition can fall between ticks. Always re-anchor on release.
+ if(e.code==='KeyX'&&!captured())resetCursor();
+ if(e.code==='KeyF')releaseCase();if(e.code==='KeyM'){fieldHeld=false;wheelUsed=true}if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -8349,13 +8433,15 @@ function shortField(){return hud.width<600&&hud.height<365&&!drill&&!me.dead}
 function shortAmmoWidth(w){return clamp(w-172,195,250)}
 function ammoPanel(a,w,h,small){
  let i=a.weapon,low=a.ammo[i]<5,pad=small?13:30;
- if(shortField()){
- let right=w-8,width=shortAmmoWidth(w),left=right-width,y=h-(captured()?21:51);
+ if(shortField()||drill&&w<560){
+ let right=w-8,width=drill?80:shortAmmoWidth(w),left=right-width,y=h-(captured()?21:51);
  paint(left,y-15,width,30,ink);paint(left,y-15,3,30,gold);
+ if(!drill){
  label(W[i].name.toUpperCase(),left+9,y,14,white,'left','Arial Narrow',width-140);
  label('G '+a.lethal+'  Q '+a.tactical,right-80,y,12,gold,'right');
+ }
  label(a.ammo[i],right-47,y,19,low?gold:white,'right','Impact');
- label('/ '+a.reserve[i],right-6,y,13,white,'right','Consolas',38);
+ label('/ '+(drill?'∞':a.reserve[i]),right-6,y,13,white,'right','Consolas',38);
  return
  }
  let width=small?178:225,height=small?57:74;
@@ -8514,9 +8600,10 @@ function hudDraw(){
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  let danger=threat&&!hc&&!targetingActive()&&!tab;
  // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
- let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
- let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
- let flash=!hc&&!threat&&!stuck&&!a.dead&&phase==='live'&&!tab&&!targetingActive()&&a.blind<=now&&flashInView(x,y,scoping);
+ let use=explosiveAction();
+ let stuck=use?.host===a&&use;
+ let nearby=hc&&!use?.host?null:use;
+ let flash=!hc&&!threat&&!nearby&&!a.dead&&phase==='live'&&!tab&&!targetingActive()&&a.blind<=now&&flashInView(x,y,scoping);
  let rise=strip&&(danger||flash||relay?.warned||relay?.winIn)?14:0;
  if(rise)recent=[];
  let offer=!nearby&&offeredPrimary(),tightOffer=offer&&w<640&&h<560;
@@ -8590,10 +8677,11 @@ function hudDraw(){
  }
  if(nearby){
  paint(x-88,y+33,176,28,ink);
- let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):'[E]  THROW BACK';
- if(hc&&hint!=='STUCK')hint='STUCK   '+hint;
+ let helping=nearby.host&&!stuck;
+ let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):helping?'[E]  REMOVE CHARGE':'[E]  THROW BACK';
+ if(hc&&stuck&&hint!=='STUCK')hint='STUCK   '+hint;
  if(!hc)hint+='   '+(nearby.end-now).toFixed(1)+'s';
- label(hint,x,y+47,15,nearby.end-now<=1?red:gold);
+ label(hint,x,y+47,15,hc&&helping?blue:nearby.end-now<=1?red:gold,'center','Arial Narrow',164);
  if(throwing?.i===0)weaponHint(a,x,y+80)
  }else if(offer){
  let k=offer.primary,{names,id}=attachmentView(k);
@@ -8624,6 +8712,11 @@ function hudDraw(){
  }
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
+ if(drill?.run&&(w<590||h<430)){
+ // Leave the timer and split above the sight clear on short windows.
+ if(!j)label(p.s,x,y+36,14,gold);
+ return
+ }
  if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
  else if(!nearby&&!tightOffer&&!(offer&&(a.reload||a.reloadQueued))&&j<2)label(p.s,x,y+43-j*19,14,gold)
  });
