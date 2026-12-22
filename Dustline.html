@@ -1863,6 +1863,7 @@ function spawn(a){
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  a.gait=a.dx=a.dz=0;
+ a.contact=null;
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -4132,6 +4133,24 @@ function rallyRoute(a,p){
  }
  if(limit>=0)return path
 }
+// A callout turns nearby squadmates toward a snapshot. Only their own
+// perception can acquire a target, change an order or justify a strike.
+function reportContact(){
+ if(drill||phase!=='live'||me.dead||tab||!$('board').hidden||fieldHeld||fieldMapOpen()||targetingActive()||
+ me.blind>now||throwing||me.reload||me.mantle||me.knife>now||me.action||keys.KeyF||
+ !wantsAim()||ads<.85||me.contact?.until>now)return;
+ let o=eye(me),ray=look(me),first,range=135;
+ for(let b of units)if(b!==me&&!b.dead){
+ let touch=soldierHit(o,ray,b);
+ if(touch&&touch.t<range){first=b;range=touch.t}
+ }
+ if(!first||first.team===me.team||!visible(o,o.clone().addScaledVector(ray,range)))return;
+ let call=me.contact={p:first.p.clone(),until:now+3},heard=0;
+ for(let a of units)if(a!==me&&a.team===me.team&&!a.dead&&!a.action&&a.p.distanceToSquared(me.p)<=30**2){
+ a.contact=call;heard++
+ }
+ announce('Contact  '+Math.round(range)+' m  ·  '+heard+(heard===1?' ally':' allies'))
+}
 function callSquad(target=null){
  if(now<nextCall)return;
  nextCall=now+.65;
@@ -4358,6 +4377,7 @@ function perceive(a){
  }
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
+ if(best)a.contact=null;
  // A teammate can move into a dash after it was chosen. Recheck only
  // against a current sighting, otherwise crouch instead of trying to jump.
  if(!opt.mode&&a.hide>now&&a.cover&&a.stuck>.2){
@@ -4513,6 +4533,7 @@ function bot(a){
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
+ let report=!retreat&&!runner&&!guard&&!a.aid&&!b&&a.blind<=now&&a.contact?.until>now&&a.contact.p;
  // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
  let toZone=relay?.spots.includes(g),forward=rally?.forward&&rally.goals.get(a)===g;
  a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
@@ -4522,7 +4543,7 @@ function bot(a){
  if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
  }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
- a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
+ a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
@@ -4536,8 +4557,9 @@ function bot(a){
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
  }
- a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
+ if(!report)a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
+ if(report)a.yaw+=clamp(wrap(angle(a.p,report)-a.yaw),-dt*5,dt*5);
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
  // A tactical reload can start during the dash. Shell loading can be interrupted.
  if(!opt.mode&&g===a.cover&&a.weapon!==4)a.hide=Math.max(a.hide,a.reload);
@@ -5077,8 +5099,8 @@ function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
+ let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -5221,6 +5243,7 @@ world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
 window.addEventListener('resize',()=>{fieldCursor=null;resetCursor()});
 onmousedown=e=>{
  mapPress=fieldMapOpen();
+ if(e.button===1&&!paused){e.preventDefault();reportContact();return}
  if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
  if(fieldMapOpen()){keys.KeyM=false;resetCursor();return}
  if(targetingActive()){
@@ -5287,6 +5310,7 @@ onkeydown=e=>{
  if(k==='KeyR')strikeVertical=!strikeVertical;
  return
  }
+ if(k==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){reportContact();return}
  if(!drill&&k==='KeyM'){
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
  (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
@@ -5554,7 +5578,8 @@ function fieldMap(w,h){
  label(hint||'CLOSE MAP',l+s-12,end,13,rally?blue:point?gold:white,'right','Arial Narrow',s*.51);
  if(!panel)return;
  let a=l+s+19,b=l+s+panel-16,r=b-a;
- let gap=clamp(s/11,22,34),v=t+gap*.64;
+ let reported=!opt.hc&&me.contact?.until>now;
+ let gap=reported?Math.min(34,s/12):clamp(s/11,22,34),v=t+gap*.64;
  label(mode,a,t-bar/2,bar*.42,white,'left','Arial Narrow',r);
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
@@ -5577,11 +5602,13 @@ function fieldMap(w,h){
  v+=gap;
  if(shape==='self'){
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
- }else circle(a+6,v,5,c,shape==='ring'?1.8:0);
+ }else if(shape==='report')contactDiamond(a+6,v,4);
+ else circle(a+6,v,5,c,shape==='ring'?1.8:0);
  label(text,a+24,v,14,white,'left','Arial Narrow',r-22)
  }
  item('Your position',white,'self');
  if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
+ if(reported)item('Last seen   '+Math.ceil(me.contact.until-now)+'s',red,'report');
  if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
  if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}
  if(rally)item('Rally',blue,'ring');
@@ -5592,6 +5619,13 @@ function fieldMap(w,h){
  label('20 m',a+length+8,t+s-17,12,white,'left','Consolas')
  }
  label(opt.hc?'HARDCORE':uav[0]>now?'UAV   '+timeStr(uav[0]-now):'LIVE',a,end,14,gold,'left','Consolas')
+}
+function contactDiamond(x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.rotate(pi/4);
+ for(let [color,width] of [['#15171b',.8],[red,.4]]){
+ ctx.strokeStyle=color;ctx.lineWidth=width*size;ctx.strokeRect(-size,-size,2*size,2*size)
+ }
+ ctx.restore()
 }
 function map(x,y,s,full=false,guide=false){
  ctx.save();ctx.translate(x,y);paint(-s/2,-s/2,s,s,'#0d1b20e8');ctx.beginPath();ctx.rect(-s/2,-s/2,s,s);ctx.clip();
@@ -5620,6 +5654,7 @@ function map(x,y,s,full=false,guide=false){
  let p=!a.team||uav[0]>now&&a.kit.p!==1?a.p:a.loud?.until>now?a.loud.p:null;
  if(p)circle(p.x,p.z,1.3,teamColor(a))
  }
+ if(!opt.hc&&me.contact?.until>now)contactDiamond(me.contact.p.x,me.contact.p.z,Math.min(2.1,8/scale));
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
  if(relay){
  circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
