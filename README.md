@@ -150,6 +150,12 @@ In Team Deathmatch and Relay, use **[** and **]** during the [four-second countd
 | Lodestar | Sniper rifle | Hold Shift to steady the scope. After exhaustion the meter must refill halfway. |
 | Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
 
+[Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
+
+| Rampart | Lodestar | Skiff |
+| --- | --- | --- |
+| ![Rampart with a belt box](docs/silhouettes/rampart.jpg) | ![Lodestar with long barrel and scope](docs/silhouettes/lodestar.jpg) | ![Skiff pistol held in both hands](docs/silhouettes/skiff.jpg) |
+
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
 
 For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around the dot to disappear. The scope opens just before the weapon finishes coming up. The marks stay still with reduced motion and are hidden in Hardcore matches. Recoil eases as the weapon rises.
