@@ -1702,12 +1702,28 @@ function slab(o,d,x0,y0,z0,x1,y1,z1){
  let ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9),a=(x0-o.x)*ix,b=(x1-o.x)*ix,c=(y0-o.y)*iy,e=(y1-o.y)*iy,f=(z0-o.z)*iz,g=(z1-o.z)*iz;
  let t=Math.max(0,Math.min(a,b),Math.min(c,e),Math.min(f,g));return t<=Math.min(Math.max(a,b),Math.max(c,e),Math.max(f,g))?t:Infinity
 }
+const creekEdges=[-10,-6,6,10];
+function terrainHit(o,d,range){
+ if(o.y>=0&&o.y+d.y*range>=0)return range;
+ // Height above the ground is linear between creek edges. Visit each
+ // edge in ray order so even a brief dip under a crest blocks both ways.
+ let prev=0,gap=o.y-bank(o.z),sign=d.z<0?-1:1;
+ if(gap<0)return 0;
+ for(let i=0;i<=creekEdges.length;i++){
+ let t=d.z&&i<creekEdges.length?Math.min(range,(sign*creekEdges[i]-o.z)/d.z):range;
+ if(t<=prev)continue;
+ let next=o.y+d.y*t-bank(o.z+d.z*t);
+ if(next< -1e-9)return prev+(t-prev)*gap/(gap-next);
+ if(t===range)break;
+ prev=t;gap=Math.max(0,next)
+ }
+ return range
+}
 let serial=0;
 function trace(o,d,range,pen=0){
- let t=range,obj=null,loss=1,thin=[],tag=++serial,entry=null;
+ let t=terrainHit(o,d,range),obj=null,loss=1,thin=[],tag=++serial,entry=null;
  for(let n=0;n<=t+1;n+=.78){
- let x=o.x+d.x*n,z=o.z+d.z*n,y=o.y+d.y*n;
- if(y<bank(z)&&n<=t){t=n;obj={m:Math.abs(z)<10?'dirt':'grass'};break}
+ let x=o.x+d.x*n,z=o.z+d.z*n;
  for(let b of near(x,z)){if(b.tag===tag)continue;b.tag=tag;
  let s=slab(o,d,b.x0,b.y0,b.z0,b.x1,b.y1,b.z1);
  if(s<t){if(pen&&b.thin){
@@ -1717,7 +1733,12 @@ function trace(o,d,range,pen=0){
  }else{t=s;obj=b}}}
  }
  for(let n of thin.sort((a,b)=>a-b))if(n<t){loss*=pen;if(loss<.3){t=n;obj={m:'wood'};break}}
- return {t,obj,loss,point:o.clone().addScaledVector(d,t),entry:entry&&entry.t<=t?entry:null}
+ let point=o.clone().addScaledVector(d,t);
+ if(!obj&&t<range){
+ obj={m:Math.abs(point.z)<10?'dirt':'grass'};
+ if(t>0)point.y=bank(point.z)
+ }
+ return {t,obj,loss,point,entry:entry&&entry.t<=t?entry:null}
 }
 let smoke=[];
 function visible(a,b){
@@ -2501,14 +2522,6 @@ function fire(a){
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
  if(hitInfo.obj?.m==='grass'||hitInfo.obj?.m==='dirt'){
- // Refine the final terrain step for effects only. Raising a buried hit
- // vertically places the mark past the reticle on shallow shots.
- let lo=Math.max(0,hitInfo.t-.78),hi=hitInfo.t;
- for(let n=0;n<8;n++){
- let t=(lo+hi)*.5;
- if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
- }
- p.addScaledVector(ray,lo-hitInfo.t);
  hitInfo.obj.m=roomSurface(p,hitInfo.obj.m)
  }
  if(!contact&&(hitInfo.entry||hitInfo.obj)){
@@ -3869,7 +3882,7 @@ function smokeModel(){
 const screeningCloud=smokeModel();
 // Both the guide and live throws sweep the grenade body over short ballistic
 // segments. Only a live grenade can break the glass it reaches.
-const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08,creekEdges=[-10,-6,6,10];
+const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
 function grenadeStep(p,v,h,live){
  let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
  let t=1,n=null,r=grenadeSize;
