@@ -957,6 +957,71 @@ function millFloor(x,z){
  part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
  }
 }
+// Each wall segment used to stretch its own tile across the gaps between
+// openings. All brick boxes are axis aligned. Carry the bond around a jamb
+// and through adjoining segments at 24 courses per floor.
+M.brick.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ #if defined(USE_MAP) && defined(USE_INSTANCING)
+   vec3 brick=(instanceMatrix*vec4(position,1.)).xyz;
+   vMapUv=(abs(normal.y)>.5?brick.xz:abs(normal.x)>.5?brick.zy:brick.xy)/2.2;
+ #endif`)
+};
+function millFront(x,z,w,d){
+ // Painted metal with brass rivets, wheat ears and a chipped porcelain edge.
+ const panel=document.createElement('canvas'),g=panel.getContext('2d');
+ panel.width=1024;panel.height=128;
+ let navy='#113d40',brass='#ecac46',cream='#ffefc4';
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ rect(0,0,1024,128,'#17252a');
+ rect(3,3,1018,122,cream);rect(7,7,1010,114,navy);
+ for(let side of [-1,1]){
+ g.save();
+ if(side<0){g.translate(1024,0);g.scale(-1,1)}
+ for(let j=-1;j<=1;j++){
+ rect(25+Math.abs(j)*19,61+j*15,92-Math.abs(j)*19,6,j?cream:brass)
+ }
+ g.save();g.translate(178,107);
+ for(let k=-1;k<=1;k++){
+ g.save();g.rotate(k*.58);rect(-2,-76,4,77,brass);
+ for(let i=0;i<3;i++)for(let s of [-1,1]){
+ g.beginPath();g.ellipse(7*s,-40-i*14,4.6,10,.68*s,0,TAU);g.fill()
+ }
+ g.beginPath();g.ellipse(0,-80,5,10,0,0,TAU);g.fill();
+ g.restore()
+ }
+ g.restore();
+ for(let y of [20,108]){
+ g.fillStyle='#82938a';g.beginPath();g.arc(20,y,5,0,TAU);g.fill();rect(17,y-3,6,2,cream)
+ }
+ g.restore()
+ }
+ g.font='bold 90px Georgia,serif';
+ const mills='FLOUR MILL',metrics=g.measureText(mills);
+ g.save();g.translate(241,99);g.scale(542/metrics.width,74/(metrics.actualBoundingBoxAscent||66));
+ g.fillStyle='#051e27';g.fillText(mills,2,4);g.fillStyle=cream;g.fillText(mills,0,0);g.restore();
+ let seed=33,scratch=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<3200;i++){
+ let x=scratch()*1024,y=scratch()*128,edge=y<10||y>118;
+ rect(x,y,scratch()*(edge?17:5),scratch()*(edge?5:2),edge?'#763c27a0':'#27181454')
+ }
+ const map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ M.flour=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16,roughness:.78});
+ for(let i=0;i<4;i++){
+ let angle=i*pi/2,side=i%2,half=(side?w:d)/2,length=side?d:w;
+ function face(material,u,y,offset,width,height,depth,geo){
+ let dx=[0,1,0,-1][i],dz=[1,0,-1,0][i];
+ part(material,x+u*dz+(half+offset)*dx,y,z-u*dx+(half+offset)*dz,width,height,depth,0,angle,0,geo)
+ }
+ face('dark',0,3.71,.19,8.28,.99,.09);
+ face('flour',0,3.71,.24,8.2,.93,1,shadePlane);
+ for(let s of [-1,1]){
+ let u=s*(length/2-.65);
+ face('slate',u,3.19,.178,.135,6.38,.13);
+ for(let y of [.46,3.12,6.08])face('dark',u,y,.191,.19,.09,.16)
+ }
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -1017,7 +1082,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
- if(type==='mill')millFloor(x,z);
+ if(type==='mill'){millFloor(x,z);millFront(x,z,w,d)}
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
