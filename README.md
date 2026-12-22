@@ -58,7 +58,7 @@ In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) 
 
 ![Flint and Echo covering a yellow and black EMP case five metres ahead on the bridge with Hardcore off](docs/mill-creek-guide/cyber.jpg)
 
-**Choose where to meet.** In Cyber Attack, switch [EMP](docs/wash-case/lobby.jpg) from **Bridge** to **Dry Wash**. Follow the [gold square](docs/wash-case/brief.jpg) west of the center bridge, down between the [farmhouse](docs/wash-case/farm.jpg) and [flour mill](docs/wash-case/mill.jpg). The case sits beside the striped barrier on the creek floor. Hold **M** during setup to [check its position](docs/wash-case/setup.jpg). The choice lasts through side switches and rematches. A new browser session starts on Bridge.
+**Choose where to meet.** In Cyber Attack, switch [EMP](docs/wash-case/lobby.jpg) from **Bridge** to **Dry Wash**. Follow the [gold square](docs/wash-case/brief.jpg) west of the center bridge, down between the [farmhouse](docs/wash-case/farm.jpg) and [flour mill](docs/wash-case/mill.jpg). [Run down the bank](docs/wash-case/run.webm) toward the striped barrier on the creek floor. Hold **M** during setup to [check its position](docs/wash-case/setup.jpg). The choice lasts through side switches and rematches. A new browser session starts on Bridge.
 
 When you hold **F** at a site, the [handheld remote](docs/controller/compare.webm) fills with [amber bars while planting](docs/controller/plant.jpg) or [blue bars while defusing](docs/controller/defuse.jpg). Aiming and firing put it away. Keep holding **F** and stay within reach to finish.
 
