@@ -50,6 +50,7 @@ async function run(){
         check(!me.reserve[0]&&!me.reserve[5],'early resupply');
         now+=.11;interact(me);
         check(packages[0].taken&&me.awards.length===1&&me.reserve[0]===90&&me.reserve[5]===48,'supply reward');
+        air();check(!packages.length,'captured crate retained');
         check(!me.ammo[0]&&!me.ammo[5]&&!me.reload,'supply loaded a magazine');
         reload(me,true);now=me.reload;refill(me);
         check(me.ammo[0]===30&&me.reserve[0]===60,'normal reload after capture');
@@ -63,6 +64,47 @@ async function run(){
         enemy.p.set(0,0,14);ally.nextThink=0;me.p.set(6,0,22);
         for(let i=0;i<40&&ally.shot<0;i++){now+=dt;bot(ally)}
         check(ally.shot>0&&!ally.action&&!packages[0].taken,'bot chose crate over combat');
+      }
+
+      // Align each descent with the selected ground position at different tick rates.
+      for(const rate of [30,60,144]){
+        setup();dt=1/rate;me.yaw=0;
+        me.awards=[1,1];activate(me,1);activate(me,1);
+        const [first,second]=aircraft.map(f=>f.center.clone());
+        check(dist(first,second)>=2.5,'two incoming drops overlap');
+        for(let i=0;i<rate*4;i++){now+=dt;air()}
+        check(bombs.length===2&&bombs[0].chute.scale.y===1,'canopy did not open');
+        const chute=bombs[0].chute;
+        check(dist(first,bombs[0].o.position)<.001,'release drifted');
+        for(let i=0;i<rate*4;i++){now+=dt;air()}
+        check(packages.length===2&&!chute.parent&&!bombs.length&&!aircraft.length,'parachute cleanup');
+        check(dist(first,packages[0].p)<.001&&Math.abs(packages[0].p.y-.56)<.001,'landing mismatch');
+      }
+      setup();
+      for(const {x,z} of [...buildings,{x:44,z:18},{x:0,z:31},{x:3.55,z:0},{x:59,z:59}]){
+        me.p.set(x,0,z);me.yaw=0;
+        const p=supplyLanding(me);
+        check(p&&dist(me.p,p)<16&&grid[node(p.x,p.z)]&&clear(p.x,p.y,p.z,26,.6),'blocked drop at '+[x,z]);
+        check(!buildings.some(b=>Math.abs(b.x-p.x)<b.w/2&&Math.abs(b.z-p.z)<b.d/2),'inside roof');
+      }
+      for(const [x,z,yaw] of [[0,49.1,0],[2.88,7,pi/2],[-2.88,-7,-pi/2]]){
+        me.p.set(x,0,z);me.yaw=yaw;
+        const p=supplyLanding(me);
+        check(p&&p.y===0&&inReach(me,p)&&dist(me.p,p)<2.65,'dropped beyond cover');
+      }
+      me.p.set(9.1,0,21.4);me.yaw=pi;
+      const trees=supplyLanding(me);
+      check(trees&&treeCrowns.every(t=>dist(t,trees)>t.r+1),'hidden by foliage');
+      me.p.set(100,0,100);me.awards=[1];activate(me,1);
+      check(!aircraft.length&&me.awards.length===1,'consumed streak without a landing');
+      for(const b of buildings)for(const y of (b.w>13?[0,3.3]:[0])){
+        const [runner]=setup();
+        units=[runner];runner.p.set(b.x,y,b.z);runner.yaw=0;
+        runner.awards=[1];activate(runner,1);
+        for(let i=0;i<480&&!packages.length;i++){now+=dt;air()}
+        const box=packages[0];
+        for(let i=0;i<900&&!box.taken;i++){now+=dt;pathBudget=1;bot(runner)}
+        check(box.taken,'missed a detour from '+[b.x,y,b.z]);
       }
 
       let [ally,victim,other]=setup();
