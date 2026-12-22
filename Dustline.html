@@ -4774,7 +4774,9 @@ function freeCursor(x,y){
  turn(backX?0:dx,dy);
  // Re-entering the window while already near a stop must not create a dead zone.
  if(Math.abs(me.pitch)>=1.51&&me.pitch*dy<0&&Math.abs(me.pitch-origin.pitch)<.3)cursorPoint.origin={y,pitch:me.pitch};
- edgeX=backX?0:nextX
+ // Re-entering at the side, levelling the view or closing a map can
+ // leave the pointer in the band. Only a push outward starts a spin.
+ edgeX=!backX&&(dx*nextX>0||edgeX*nextX>0)?nextX:0
 }
 onmousemove=e=>{
  if(paused||!me||me.dead||phase==='result'||tab||!$('board').hidden)return;
