@@ -7620,8 +7620,19 @@ function fieldLandmarks(scale){
  let size=clamp(scale*3.3,10,16);
  const name=(text,x,z,c='#f1ebd8')=>{
  let width=text.length*size*.56+11;
- paint(x*scale-width/2,z*scale-size*.72,width,size*1.44,'#101c22db');
- label(text,x*scale,z*scale+.5,size,c,'center','Arial Narrow',width-7)
+ let u=x*scale,v=z*scale;
+ // Keep both objectives clear for squad dots, including the indoor sites.
+ if(relay){
+ const avoid=p=>{
+ let r=(relayRadius+.5)*scale+3;
+ if(Math.abs(u-p.x*scale)<width/2+r&&Math.abs(v-p.z*scale)<size*.72+r)
+ v=p.z*scale+(z<0?-1:1)*(size*.72+r)
+ };
+ avoid(relay.p);
+ if(relay.warned)avoid(relay.next)
+ }
+ paint(u-width/2,v-size*.72,width,size*1.44,'#101c22db');
+ label(text,u,v+.5,size,c,'center','Arial Narrow',width-7)
  };
  for(let [type,x,z] of layout)if(type!=='shed')name(type.toUpperCase(),x,z);
  if(scale>2.8){
@@ -7706,7 +7717,11 @@ function fieldMap(w,h){
  paint(0,0,w,h,'#091218');
  paint(l,t-bar,s+panel,s+2*bar,'#162733');
  paint(l,t-bar,4,bar,gold);
- label(panel?'MILL CREEK':active+'   '+time,l+13,t-bar/2,bar*.57,panel?white:tint,'left','Impact',s*.74);
+ let next=relay?.warned&&!call?relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'';
+ if(!panel&&next){
+ label(active+'  '+time,l+10,t-bar/2,Math.min(bar*.54,s*.06),tint,'left','Impact',s*.41);
+ label('→ '+next,l+s*.48,t-bar/2,Math.min(bar*.46,s*.053),white,'left','Arial Narrow',s*.34)
+ }else label(panel?'MILL CREEK':active+'   '+time,l+13,t-bar/2,bar*.57,panel?white:tint,'left','Impact',s*.74);
  label('N ↑',l+s-12,t-bar/2,bar*.45,gold,'right','Consolas');
  map(x,y,s,true,true);
  let {point,hint,wheel,level}=fieldMark();
@@ -7744,7 +7759,7 @@ function fieldMap(w,h){
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
  v+=gap;
- let sub=relay?call||(relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION'):emp?'ROUND  '+round:'REMAINING';
+ let sub=relay?call||(next?'NEXT   '+next:'UNTIL ROTATION'):emp?'ROUND  '+round:'REMAINING';
  label(sub,a,v,13,'#b7c8ce','left','Consolas',r);
  if(s>=340){
  v+=gap;
@@ -7763,6 +7778,9 @@ function fieldMap(w,h){
  if(shape==='self'){
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
  }else if(shape==='report')contactDiamond(a+6,v,4);
+ else if(shape==='next'){
+ ctx.save();ctx.setLineDash([3,2]);circle(a+6,v,5,c,1.8);ctx.restore()
+ }
  else if(shape==='radio')paint(a+1,v-5,10,10,c);
  else if(shape==='scout')scoutMark(a+6,v-1,6);
  else circle(a+6,v,5,c,shape==='ring'?1.8:0);
@@ -7771,7 +7789,7 @@ function fieldMap(w,h){
  item('Your position',white,'self');
  if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
  if(reported)item('Last seen   '+Math.ceil(me.contact.until-now)+'s',red,'report');
- if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
+ if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'next')}
  if(opt.mode===3){item('Take radio',red,'radio');item('Save radio',blue,'radio')}
  if(scout)item('Scout   /   '+scout.name,blue,'scout');
  if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}

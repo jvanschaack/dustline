@@ -1207,8 +1207,14 @@ Passed 27 Node checks and 26 Chromium suites including keyboard, narrow windows,
 
 ## 163 · Turn away from the burst
 
-On `codex/turn-flash`, flash exposure depends on where each soldier looks at detonation. A direct view at 7 m lasted 2.34 s in a staged test, a sideways view 1.55 s and a turn away 0.51 s. A weaker second burst cannot shorten an existing one. A blue FLASH cue appears on a visible threat in the last 0.85 s outside Hardcore. Lethal warnings take priority. A projectile crossing a scope can be visible for only a few frames.
+In [#171](https://github.com/jvanschaack/dustline/pull/171), flash exposure depends on where each soldier looks at detonation. A direct view at 7 m lasted 2.34 s in a staged test, a sideways view 1.55 s and a turn away 0.51 s. A weaker second burst cannot shorten an existing one. A blue FLASH cue appears on a visible threat in the last 0.85 s outside Hardcore. Lethal warnings take priority. A projectile crossing a scope can be visible for only a few frames.
 
 Five bridge lobs from 10–24 m crossed the sight and burst behind a stationary player. Turning immediately would have increased exposure from 0.72–0.76 s to 3.25–3.46 s. Dropped directional advice. Rejected a shorter lob after 92 paired scripted throws with flash availability forced. It raised self-flashes from 14 to 31 and Hardcore friendly incidents from 4 to 14.
 
 Passed 27 Node checks and the full set of 116 Chromium suites. [Warning](docs/turn-flash/warning.jpg) · [Compact](docs/turn-flash/compact.jpg) · [Scripted dark flash comparison](docs/turn-flash/compare.webm) · [Recovery](docs/turn-flash/recovery.jpg)
+
+## 164 · Find the next zone on a small map
+
+On `codex/relay-map`, the M map moves landmark names clear of active and upcoming rings. Squad dots used to cover the letters of FARM and MILL on Creek. A dashed key now matches the next zone on large maps. Without space for the side panel, the map puts the next name beside the active timer during rotation warnings.
+
+Checked the painted name boxes against both objectives in 126 route, warning and size combinations. A separate geometry sweep found no overlap between landmark labels with rotation warnings from 220 to 790 map pixels. Passed 27 Node checks and 24 Chromium suites. [Before](docs/relay-map/before.jpg) · [After](docs/relay-map/after.jpg) · [Small before](docs/relay-map/old.jpg) · [Small after](docs/relay-map/small.jpg)
