@@ -3626,9 +3626,18 @@ function rotorClip(){
  }
  return rotorLoop
 }
-function stopRotor(f){
- let {source,gain}=rotorVoices.get(f),t=gain.context.currentTime;
- rotorVoices.delete(f);
+function startFlight(voices,f,clip,offset){
+ let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
+ source.buffer=clip;source.loop=true;tone.Q.value=-3;gain.gain.value=0;
+ source.connect(tone).connect(pan).connect(gain).connect(master);
+ source.start(audio.currentTime,offset%clip.duration);
+ let voice={source,tone,pan,gain,next:0};
+ voices.set(f,voice);
+ return voice
+}
+function stopFlight(voices,f){
+ let {source,gain}=voices.get(f),t=gain.context.currentTime;
+ voices.delete(f);
  gain.gain.setTargetAtTime(0,t,.006);
  source.stop(t+.04);source.onended=()=>gain.disconnect()
 }
@@ -3643,19 +3652,13 @@ function rotorAudio(){
  else if(d<next){next=d;second=f}
  }
  }
- for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopRotor(f);
+ for(let f of rotorVoices.keys())if(f!==first&&f!==second)stopFlight(rotorVoices,f);
  if(first)trackRotor(first,listener,second?.72:1);
  if(second)trackRotor(second,listener,.72)
 }
 function trackRotor(f,listener,level){
  let voice=rotorVoices.get(f),t=audio.currentTime;
- if(!voice){
- let source=audio.createBufferSource(),tone=audio.createBiquadFilter(),pan=audio.createStereoPanner(),gain=audio.createGain();
- source.buffer=rotorClip();source.loop=true;tone.Q.value=-3;gain.gain.value=0;
- source.connect(tone).connect(pan).connect(gain).connect(master);
- source.start(t,(now-f.start+rotorVoices.size*.37)%rotorLoop.duration);
- voice={source,tone,pan,gain,next:0};rotorVoices.set(f,voice)
- }
+ if(!voice)voice=startFlight(rotorVoices,f,rotorClip(),now-f.start+rotorVoices.size*.37);
  if(t<voice.next&&listener===voice.listener)return;
  let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length(),bearing=angle(listener.p,f.p)-listener.yaw;
  let blocked=trace(ear,ray.normalize(),range).obj;
@@ -3665,6 +3668,61 @@ function trackRotor(f,listener,level){
  voice.pan.pan.setTargetAtTime(.9*Math.sin(bearing)*dist(listener.p,f.p)/range,t,.03);
  voice.tone.frequency.setTargetAtTime(blocked?235:3200+1150*Math.cos(bearing),t,.09);
  voice.gain.gain.setTargetAtTime(level*(blocked?.085:.2)/(1+range*.057),t,.075)
+}
+// One turbine and exhaust bed per formation. Cycle the noise filters before
+// the seam and use whole fan revolutions so the loop stays continuous.
+let jetLoop;
+const jetVoices=new Map(),jetCaptions=new WeakSet();
+function jetClip(){
+ if(jetLoop)return jetLoop;
+ const rate=16000,n=1.5*rate,white=noise.getChannelData(0);
+ jetLoop=audio.createBuffer(1,n,rate);
+ let data=jetLoop.getChannelData(0),deep=0,low=0,mid=0,high=0;
+ for(let i=-1024;i<n;i++){
+ let x=white[(i<0?i+n:i)%white.length];
+ deep+=(x-deep)*.012;low+=(x-low)*.063;mid+=(x-mid)*.25;high+=(x-high)*.8;
+ if(i<0)continue;
+ let phase=TAU*i/n,fan=phase*1048+1.8*Math.sin(phase*3)+.24*Math.sin(phase*19);
+ let rush=(low-deep)*1.31+(mid-low)*.52+(high-mid)*.21;
+ let whine=.069*Math.sin(fan)+.029*Math.sin(fan*2+.7)+.023*Math.sin(fan*1.5);
+ data[i]=rush*(.94+.12*Math.sin(phase*5)+.08*Math.sin(phase*11))+whine
+ }
+ return jetLoop
+}
+function jetAudio(){
+ if(!aircraft.length&&!jetVoices.size)return;
+ let listener=watch||me,live=playing&&!paused&&phase==='live'&&!killcamActive();
+ let audible=live&&audio&&audio.state!=='closed'&&opt.volume;
+ // The middle aircraft is the moving source. Never use the aim point or
+ // identify the caller. Keep at most two overlapping passes audible.
+ let passes=live&&(audible||opt.captions)?aircraft.filter(f=>f.kind===2&&f.n===1&&f.o.visible):[];
+ if(passes.length>2){
+ passes.sort((a,b)=>a.p.distanceToSquared(listener.p)-b.p.distanceToSquared(listener.p));
+ passes.length=2
+ }
+ for(let f of jetVoices.keys())if(!audible||!passes.includes(f))stopFlight(jetVoices,f);
+ for(let f of passes){
+ let voice=jetVoices.get(f),age=now-f.start;
+ let caption=opt.captions&&listener===me&&!jetCaptions.has(f);
+ if(!audible&&!caption||voice&&voice.listener===listener&&now<voice.next)continue;
+ let ear=eye(listener),ray=f.p.clone().sub(ear),range=ray.length();
+ let side=.94*Math.sin(angle(listener.p,f.p)-listener.yaw)*dist(listener.p,f.p)/range;
+ // Strike jets fly east or north at 37 m/s. Project that velocity onto
+ // the listener's ray for the pitch fall and a darker departing roar.
+ let approach=(f.vertical?-ray.x:ray.z)/range;
+ let envelope=T.MathUtils.smoothstep(age,0,.55)*T.MathUtils.smoothstep(6-age,0,.85);
+ let blocked=trace(ear,ray.normalize(),range).obj;
+ let level=envelope*(blocked?.34:1)/(1+(range/36)**2);
+ if(caption&&level>.25){captionSound('Jets',side,level*4);jetCaptions.add(f)}
+ if(!audible)continue;
+ let t=audio.currentTime;
+ if(!voice)voice=startFlight(jetVoices,f,jetClip(),age+jetVoices.size*.57);
+ voice.next=now+.04;voice.listener=listener;
+ voice.source.playbackRate.setTargetAtTime(343/(343-37*approach),t,.06);
+ voice.pan.pan.setTargetAtTime(side,t,.035);
+ voice.tone.frequency.setTargetAtTime(blocked?400:3550+2200*approach,t,.14);
+ voice.gain.gain.setTargetAtTime(level*(.33-.07*approach)*(passes.length>1?.72:1),t,.095)
+ }
 }
 function sound(freq,length,gain,pos=null,rough=0){
  if(!audio||paused||!opt.volume||pos&&killcamActive())return;
@@ -3965,7 +4023,8 @@ function captionHud(x,h,pad,mapSize){
 }
 function stopCombatAudio(){
  if(me)me.movementCue=me.shotCue=null;
- for(let f of rotorVoices.keys())stopRotor(f);
+ for(let f of rotorVoices.keys())stopFlight(rotorVoices,f);
+ for(let f of jetVoices.keys())stopFlight(jetVoices,f);
  stopWeaponCues();
  for(let s of stepVoices.keys())s.stop();
  stepVoices.clear();
@@ -8558,6 +8617,7 @@ function loop(ms){
  }
  fieldWind();
  rotorAudio();
+ jetAudio();
  rainAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
