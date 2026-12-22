@@ -3474,7 +3474,10 @@ function relayRing(bridge){
 }
 function relayColor(){return relay.owner===0?blue:relay.owner===1?red:relay.owner===2?white:gold}
 function inZone(a){
- return !a.dead&&Math.abs(a.p.y-relay.p.y)<1.5&&dist(a.p,relay.p)<=relayRadius&&(relay.index!==0||Math.abs(a.p.x)<=3.4)
+ // A prone jump in the underpass can bring the feet within 1.5 m of
+ // the ring. Require the deck surface for the Bridge zone.
+ return !a.dead&&Math.abs(a.p.y-relay.p.y)<1.5&&dist(a.p,relay.p)<=relayRadius&&
+ (relay.index!==0||a.p.y>=relay.p.y&&Math.abs(a.p.x)<=3.4)
 }
 function moveRelay(){
  let r=relay;

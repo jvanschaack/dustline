@@ -43,6 +43,17 @@ async function run(){
         jump();
         for(let j=0;j<80;j++){now+=dt;movement(me,V(),0);check(me.p.y< -2.19&&!me.mantle,'ceiling escape')}
         check(me.grounded,'did not land');
+        if(!x)for(const hz of [30,45,60,144]){
+          me.p.copy(below);me.h=.52;me.stance=2;me.grounded=true;me.vy=0;dt=1/hz;
+          units[1].p.set(1,0,26);relay.last=now;relay.until=now+relayCycle;
+          const held=relay.held[0];
+          for(let i=0;i<4*hz;i++){
+            if(me.grounded)jump();
+            now+=dt;movement(me,V(),0);relayLogic();
+            check(!inZone(me)&&relay.held[0]===held,'prone jump captured from below at '+hz);
+          }
+          me.vy=0;me.grounded=true;me.stance=0;me.h=1.8;
+        }
         me.p.copy(above);check(inZone(me)===(x===0),'wrong surface objective');
         check(objectiveLevel(below,'TAKE EMP')==='TAKE EMP BELOW','lower marker');
         for(const h of [-2.4,0]){
