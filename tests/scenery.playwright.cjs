@@ -17,6 +17,26 @@ async function run(){
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const samples=await page.evaluate(()=>{
       const check=(ok,why)=>{if(!ok)throw Error(why)};
+      // The loft shares the lower planks' batch. The two end landings
+      // must meet the long deck without sealing the stair opening.
+      const floors=scenery.filter(b=>b.mesh.material===M.threshing);
+      check(floors.length===1&&floors[0].bounds.length===4,'barn floor draw');
+      const board=(x,z)=>floors[0].bounds.some(b=>b.containsPoint(V(x,3.3,z)));
+      check(board(19,-24)&&board(13,-28)&&board(13,-20)&&!board(13,-24),'loft stairwell');
+      // Test the visual geometry too. Decorative timber has no colliders.
+      const timber=scenery.filter(b=>[M.wood,M.crate,M.bark,M.trim,M.red].includes(b.mesh.material))
+        .flatMap(b=>b.bounds);
+      function opening(x,y,z,w,h,d){
+        const box=new T.Box3().setFromCenterAndSize(V(x,y,z),V(w,h,d));
+        check(!timber.some(b=>box.intersectsBox(b)),'blocked loft opening at '+[x,y,z]);
+      }
+      for(const s of [-1,1]){
+        opening(19,7.8,-24+s*10,2,1.54,.8);
+        for(const t of [-1,0,1]){
+          opening(19+t*4.95,5.05,-24+s*10,1.9,1.2,.8);
+          opening(19+s*7.5,5.05,-24+t*6.6,.8,1.2,1.9);
+        }
+      }
       // Both ridges and the tree line share one unshadowed draw outside all four map corners.
       const horizon=scenery.filter(b=>b.mesh.material===M.hill||b.mesh.material===M.cloud);
       const ridge=horizon.find(b=>b.mesh.material===M.hill).mesh;
