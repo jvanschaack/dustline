@@ -12,7 +12,7 @@
 
 1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
-3. Select **Deploy**. On your first deployment, read the field guide and select **Start match**. Use **WASD** to move, the mouse to look, and the left button to fire.
+3. Select **Deploy**. Your first briefing shows the objective, team sizes and controls. Choose **Start match** or press **Enter**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
 
 You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
@@ -26,6 +26,10 @@ Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, l
 In **Rain**, the roads darken and raindrops ripple across [puddles](docs/rain/puddles.jpg). [Step outside the farmhouse](docs/rain/door.webm) or [listen to the rain change under cover](docs/rain/cover.mp3). The audio moves indoors, returns outside and ends with a landing and gunfire. Visibility works as it does in Overcast. **Reduce camera motion** thins the rain and stops the ripples.
 
 ## Match modes
+
+![Cyber Attack briefing with the EMP at the center crossing, Blue defending the south site and the red site to the north](docs/brief/cyber.jpg)
+
+Blue starts in the south. On the briefing map, find [both bridges](docs/brief/team.jpg) in Team Deathmatch or the [first ring](docs/brief/relay.jpg) in Relay. The map hides in narrow windows. Press **H** to see all controls before starting.
 
 | Mode | Win condition | What to watch |
 | --- | --- | --- |
@@ -98,6 +102,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 | E | Grab a nearby enemy frag after it bounces. Release to throw it back. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
+| B or middle mouse while aiming | Call out the enemy in your sights to allies within 30 m |
 | Hold M in a match | Check the field map. Point and tap T to send allies. Release M to return to your view. |
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
@@ -110,6 +115,10 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 ### Reading the field map
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
+
+If you spot someone behind a teammate, aim down sights and press **B** or click the mouse wheel. A [callout](docs/contact/notice.jpg) warns nearby allies without changing their orders. They turn when free and must see the enemy before firing. Outside Hardcore, a hollow red diamond shows the [last position you reported](docs/contact/map.jpg). It stays there for three seconds even if the enemy moves. Then you can call again.
+
+[Compare two scripted encounters](docs/contact/compare.webm). Watch the blue soldier on the bridge. On the right, the player calls out the flanker.
 
 ![Two soldiers on the winding gravel bed between the striped banks of Mill Creek, seen from the bridge](docs/creek/deck.jpg)
 
@@ -143,7 +152,7 @@ In Team Deathmatch and Relay, use **[** and **]** during the [four-second countd
 
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
 
-The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
+The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 

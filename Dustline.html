@@ -312,6 +312,40 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  #profile h2{margin-block:6px}#profile p{font-size:14px;margin-bottom:8px}
  #profile .boardActions{margin-top:12px}#profile .primary{font-size:14px;height:36px}
 }
+.briefing{width:min(94vw,876px);border-top:3px solid var(--gold);background:#101b22;box-shadow:0 16px 70px #0006;padding:clamp(15px,3vh,32px)}
+.briefBody{display:grid;grid-template-columns:1fr min(35vw,42vh,328px);gap:clamp(16px,3vw,36px);align-items:center}
+.briefing h2{font-size:clamp(30px,5.4vh,52px);margin:.28em 0}
+.briefing p{font:16px/1.42 Arial,sans-serif;margin:0 0 15px;max-width:44ch}
+.briefing .rules{margin-bottom:14px;padding:7px 0;border-block:1px solid #ffffff26;font:700 13px/1.35 'Arial Narrow',Arial;color:var(--gold);letter-spacing:.5px;text-transform:uppercase}
+.briefing canvas{position:static;width:100%;height:auto;display:block;border:1px solid #ffffff40}
+.briefing .grid{gap:4px 18px}
+.briefing .help{font-size:14px}
+.briefButtons{display:flex;align-items:center;gap:24px;margin-top:20px}
+.briefButtons .primary{margin:0;flex:1}
+.briefButtons .allKeys{font:700 14px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;min-height:36px}
+@media (max-height:540px),(max-width:760px){
+ .briefing{padding:12px 16px}
+ .briefBody{grid-template-columns:1fr min(36vw,62vh,258px)}
+ .briefing .kicker{font-size:11px}
+ .briefing p{font-size:14px;line-height:1.3;margin-bottom:8px}
+ .briefing .rules{font-size:12px;margin-bottom:7px;padding:5px 0}
+ .briefing .help{min-height:23px;font-size:12px}
+ .briefing .grid{gap:2px 8px}
+ .briefing .help kbd{padding:2px 3px;font-size:11px;margin:0}
+ .briefButtons{margin-top:10px;gap:15px}
+ .briefButtons .primary{height:38px;font-size:17px}
+}
+@media (max-width:600px){
+ .briefBody{grid-template-columns:1fr}
+ .briefing canvas{display:none}
+ .briefButtons .allKeys{font-size:12px;letter-spacing:0}
+ .briefButtons .primary{font-size:14px;letter-spacing:1px;padding-inline:8px}
+}
+@media(max-height:340px){
+ .briefing{padding-block:6px}
+ .briefing h2{margin:5px 0;font-size:26px}
+ .briefButtons{margin-top:6px}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -2003,6 +2037,7 @@ function spawn(a){
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  a.gait=a.dx=a.dz=0;
+ a.contact=null;
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -4319,6 +4354,24 @@ function rallyRoute(a,p){
  }
  if(limit>=0)return path
 }
+// A callout turns nearby squadmates toward a snapshot. Only their own
+// perception can acquire a target, change an order or justify a strike.
+function reportContact(){
+ if(drill||phase!=='live'||me.dead||tab||!$('board').hidden||fieldHeld||fieldMapOpen()||targetingActive()||
+ me.blind>now||throwing||me.reload||me.mantle||me.knife>now||me.action||keys.KeyF||
+ !wantsAim()||ads<.85||me.contact?.until>now)return;
+ let o=eye(me),ray=look(me),first,range=135;
+ for(let b of units)if(b!==me&&!b.dead){
+ let touch=soldierHit(o,ray,b);
+ if(touch&&touch.t<range){first=b;range=touch.t}
+ }
+ if(!first||first.team===me.team||!visible(o,o.clone().addScaledVector(ray,range)))return;
+ let call=me.contact={p:first.p.clone(),until:now+3},heard=0;
+ for(let a of units)if(a!==me&&a.team===me.team&&!a.dead&&!a.action&&a.p.distanceToSquared(me.p)<=30**2){
+ a.contact=call;heard++
+ }
+ announce('Contact  '+Math.round(range)+' m  ·  '+heard+(heard===1?' ally':' allies'))
+}
 function callSquad(target=null){
  if(now<nextCall)return;
  nextCall=now+.65;
@@ -4545,6 +4598,7 @@ function perceive(a){
  }
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
+ if(best)a.contact=null;
  // A teammate can move into a dash after it was chosen. Recheck only
  // against a current sighting, otherwise crouch instead of trying to jump.
  if(!opt.mode&&a.hide>now&&a.cover&&a.stuck>.2){
@@ -4700,6 +4754,7 @@ function bot(a){
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
+ let report=!retreat&&!runner&&!guard&&!a.aid&&!b&&a.blind<=now&&a.contact?.until>now&&a.contact.p;
  // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
  let toZone=relay?.spots.includes(g),forward=rally?.forward&&rally.goals.get(a)===g;
  a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
@@ -4709,7 +4764,7 @@ function bot(a){
  if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
  }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
- a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
+ a.path=[];if(!report)a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
  if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
@@ -4723,8 +4778,9 @@ function bot(a){
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
  }
- a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
+ if(!report)a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
+ if(report)a.yaw+=clamp(wrap(angle(a.p,report)-a.yaw),-dt*5,dt*5);
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
  // A tactical reload can start during the dash. Shell loading can be interrupted.
  if(!opt.mode&&g===a.cover&&a.weapon!==4)a.hide=Math.max(a.hide,a.reload);
@@ -5094,18 +5150,26 @@ let page=0,first=true,hadLock=false,cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
-function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
+function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>v==null?'':'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
 function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
-function weaponSheet(k){
+// The Lodestar always has its scope. Show one optic without overwriting a
+// saved reflex choice when the player changes primaries and switches back.
+const lodestarAtt=[null,'Built-in 4×',...att.slice(2)];
+function attachmentView(k){
+ return k.w===3?{names:lodestarAtt,id:Math.max(1,k.a)}:{names:att,id:k.a}
+}
+function weaponSheet(k,{names,id}=attachmentView(k)){
  let i=k.w,w=W[i],range=+fullRange(i,k).toFixed(1),capacity=mag({kit:k},i);
  let stats=[['Base dmg',w.dmg+(i===4?' × 8':'')],['Fire rate',w.rpm+' rpm'],['Magazine',capacity+' rds'],
  ['Falloff',range+' m'],['Aim time',Math.round(w.ads*1000)+' ms'],[i===4?'Per shell':'Full reload',+reloadSeconds(i,k,false).toFixed(2)+' s']];
- let effect=['Red dot for close targets','Hold Shift to steady your aim','Quieter shots, shorter range','Adds '+(capacity-w.cap)+' rounds','34% less vertical kick'][k.a];
- if(i===3&&k.a===0)effect='Built-in 4× scope overrides the reflex sight';
+ let title=names[id]+(i===3&&id>1?' + 4×':''),lostRange=+(w.range-range).toFixed(1);
+ let effect=['Red dot for close targets','Hold Shift to steady your aim',
+ 'Quieter shots · Falloff '+lostRange+' m earlier',
+ 'Adds '+(capacity-w.cap)+(i===4?' shells':' rounds'),'34% less vertical and horizontal recoil'][id];
  return '<aside class="weaponSheet" aria-label="Primary weapon details"><small>'+w.type+'</small><h2>'+w.name+
  '</h2><div class="product"><canvas id="preview" aria-hidden="true"></canvas></div><dl class="numbers">'+
  stats.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+
- '</dl><p><strong>'+att[k.a]+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
+ '</dl><p><strong>'+title+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
 }
 // Render the same weapon geometry into a still on menu refresh, using the existing WebGL context.
 let showcase;
@@ -5133,8 +5197,9 @@ function drawPreview(canvas){
  renderer.setViewport(0,0,world.width,world.height)
 }
 function loadout(){
- let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
+ let n=opt.slot,k=opt.kits[n],attachment=attachmentView(k);
+ let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[opt.slot]."+key+"=+this.value",n<5);
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
@@ -5254,14 +5319,88 @@ addEventListener('resize',()=>{
  let control=document.activeElement;
  if(control.closest('#main,#overlay'))control.scrollIntoView({block:'nearest'})
 });
+// Use Mill Creek's actual roads, crossings, tree crowns and buildings.
+// Only fixed landmarks belong on the briefing. No match has been started.
+function briefingMap(canvas){
+ let g=canvas.getContext('2d');
+ g.translate(360,360);g.scale(6,6);
+ const rect=(x,z,w,h,color)=>{g.fillStyle=color;g.fillRect(x-w/2,z-h/2,w,h)};
+ const disc=(x,z,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,z,r,0,TAU);g.fill()};
+ rect(0,0,120,120,'#39473f');
+ for(let b of treeCrowns){
+ disc(b.x,b.z,b.r,'#243831');disc(b.x-.4,b.z-.4,b.r*.78,'#526350')
+ }
+ rect(0,0,120,20,'#927850');rect(0,0,120,13,'#715c41');
+ for(let x of [-40,0,40])for(let s of [-1,1]){
+ rect(x,s*35,9,50,'#697268');
+ for(let i=13;i<60;i+=5)rect(x,s*i,.42,2.8,'#c0b892')
+ }
+ for(let x of bridges){
+ rect(x,0,7.4,20,'#a2a9a0');
+ for(let s of [-1,1])rect(x+s*3.4,0,.7,20,'#e8dec2')
+ }
+ for(let b of buildings){
+ rect(b.x,b.z,b.w,b.d,'#202d2f');rect(b.x,b.z,b.w-1,b.d-1,'#797e6f')
+ }
+ for(let i=-50;i<=50;i+=10){
+ rect(i,0,.2,120,'#f7ffed29');rect(0,i,120,.2,'#f7ffed29')
+ }
+ g.textBaseline='middle';g.textAlign='center';
+ function tag(x,z,name,color,size=5.5){
+ g.font='bold '+size+'px Arial Narrow,Arial';
+ let w=g.measureText(name).width+4;
+ rect(x,z,w,size+3,'#0a141af0');g.fillStyle=color;g.fillText(name,x,z+.3)
+ }
+ tag(51,-52,'N ↑',white);
+ for(let [name,x,z] of layout)if(name!=='shed')tag(x,z,name.toUpperCase(),white,5.2);
+ const cyber=opt.mode===1;
+ for(let s of [-1,1]){
+ let c=s<0?red:blue;
+ rect(0,s*56,24,1,c);
+ tag(0,s*49,cyber?(s<0?'ATTACK':'DEFEND'):(s<0?'RED':'BLUE'),c);
+ if(cyber){disc(0,s*42,3,'#142128');disc(0,s*42,2,c)}
+ }
+ if(opt.mode===2){
+ let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
+ tag(26,0,['BRIDGE','EMP','FIRST ZONE'][opt.mode],gold);
+ rect(8,0,7,.6,gold);
+ if(!opt.mode)tag(-40,0,'WEST',gold)
+}
+function briefing(){
+ let title=['Team Deathmatch','Cyber Attack','Relay'][opt.mode];
+ let objective=[
+ 'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
+ 'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
+ 'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.'
+ ][opt.mode];
+ let keys=[['W A S D','Move'],['Mouse','Look'],['Left click','Fire'],['Right click','Aim'],['R','Reload'],['Hold M','Field map'],['P','Lock mouse'],['Home','Level view']];
+ let rules=(opt.allies+1)+' vs '+opt.enemies+' &nbsp; / &nbsp; '+(opt.hc?'Hardcore · '+C.hc+' HP · Friendly fire':opt.mode===1?'Revives · No respawns':C.respawn+' second respawn');
+ let overlay=$('overlay');
+ overlay.setAttribute('aria-label',title+' briefing');
+ overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
+ '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.'][opt.mode]+'"></canvas></div>'+
+ '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
+ briefingMap(overlay.querySelector('canvas'));
+ overlay.querySelector('.primary').focus()
+}
+function guideKeys(list){
+ return list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')
+}
 let guideOpener;
 function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
- $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ $('overlay').hidden=false;
+ if(deploying)briefing();else showControls(false)
+}
+function showControls(deploying){
+ $('overlay').setAttribute('aria-label','Controls');
+ let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
@@ -5403,6 +5542,7 @@ world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
 window.addEventListener('resize',()=>{fieldCursor=null;resetCursor()});
 onmousedown=e=>{
  mapPress=fieldMapOpen();
+ if(e.button===1&&!paused){e.preventDefault();reportContact();return}
  if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
  if(fieldMapOpen()){keys.KeyM=false;resetCursor();return}
  if(targetingActive()){
@@ -5457,10 +5597,15 @@ onkeydown=e=>{
  return
  }
  if(paused){
- if(k==='KeyH'&&!finished)help(false);
+ if(k==='KeyH'&&!finished&&!e.repeat){
+ if(!$('overlay').hidden&&$('overlay').querySelector('.briefing'))showControls(true);
+ else help(false)
+ }
  if(k==='Escape')hideHelp();
  if(k==='Tab'&&!$('overlay').hidden){
- e.preventDefault();$('overlay').querySelector('.primary').focus()
+ e.preventDefault();
+ let buttons=[...$('overlay').querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+ buttons[(i+buttons.length+(e.shiftKey?-1:1))%buttons.length].focus()
  }
  return
  }
@@ -5469,6 +5614,7 @@ onkeydown=e=>{
  if(k==='KeyR')strikeVertical=!strikeVertical;
  return
  }
+ if(k==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){reportContact();return}
  if(!drill&&k==='KeyM'){
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
  (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
@@ -5736,7 +5882,8 @@ function fieldMap(w,h){
  label(hint||'CLOSE MAP',l+s-12,end,13,rally?blue:point?gold:white,'right','Arial Narrow',s*.51);
  if(!panel)return;
  let a=l+s+19,b=l+s+panel-16,r=b-a;
- let gap=clamp(s/11,22,34),v=t+gap*.64;
+ let reported=!opt.hc&&me.contact?.until>now;
+ let gap=reported?Math.min(34,s/12):clamp(s/11,22,34),v=t+gap*.64;
  label(mode,a,t-bar/2,bar*.42,white,'left','Arial Narrow',r);
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
@@ -5759,11 +5906,13 @@ function fieldMap(w,h){
  v+=gap;
  if(shape==='self'){
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
- }else circle(a+6,v,5,c,shape==='ring'?1.8:0);
+ }else if(shape==='report')contactDiamond(a+6,v,4);
+ else circle(a+6,v,5,c,shape==='ring'?1.8:0);
  label(text,a+24,v,14,white,'left','Arial Narrow',r-22)
  }
  item('Your position',white,'self');
  if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
+ if(reported)item('Last seen   '+Math.ceil(me.contact.until-now)+'s',red,'report');
  if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
  if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}
  if(rally)item('Rally',blue,'ring');
@@ -5774,6 +5923,13 @@ function fieldMap(w,h){
  label('20 m',a+length+8,t+s-17,12,white,'left','Consolas')
  }
  label(opt.hc?'HARDCORE':uav[0]>now?'UAV   '+timeStr(uav[0]-now):'LIVE',a,end,14,gold,'left','Consolas')
+}
+function contactDiamond(x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.rotate(pi/4);
+ for(let [color,width] of [['#15171b',.8],[red,.4]]){
+ ctx.strokeStyle=color;ctx.lineWidth=width*size;ctx.strokeRect(-size,-size,2*size,2*size)
+ }
+ ctx.restore()
 }
 function map(x,y,s,full=false,guide=false){
  ctx.save();ctx.translate(x,y);paint(-s/2,-s/2,s,s,'#0d1b20e8');ctx.beginPath();ctx.rect(-s/2,-s/2,s,s);ctx.clip();
@@ -5802,6 +5958,7 @@ function map(x,y,s,full=false,guide=false){
  let p=!a.team||uav[0]>now&&a.kit.p!==1?a.p:a.loud?.until>now?a.loud.p:null;
  if(p)circle(p.x,p.z,1.3,teamColor(a))
  }
+ if(!opt.hc&&me.contact?.until>now)contactDiamond(me.contact.p.x,me.contact.p.z,Math.min(2.1,8/scale));
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
  if(relay){
  circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
