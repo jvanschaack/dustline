@@ -128,6 +128,8 @@ If you spot someone behind a teammate, aim down sights and press **B** or click 
 
 [Compare two scripted encounters](docs/contact/compare.webm). Watch the blue soldier on the bridge. On the right, the player calls out the flanker.
 
+**Spot assist.** Call out a flanker outside a teammate’s field of view. If that teammate turns in response and takes down the same enemy with a direct hit within three seconds of the call, you earn [25 points](docs/spot/after.jpg). Damaging the same enemy still gives you one assist. Your kill streak stays unchanged.
+
 ![Two soldiers on the winding gravel bed between the striped banks of Mill Creek, seen from the bridge](docs/creek/deck.jpg)
 
 The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Follow it in a [dust storm](docs/creek/storm.jpg) when you lose sight of the buildings.

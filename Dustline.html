@@ -2208,7 +2208,7 @@ function spawn(a){
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  a.gait=a.dx=a.dz=0;
- a.contact=null;
+ a.contact=a.reported=a.responded=null;
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -2540,12 +2540,22 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  a.kills++;if(head)a.headshots++;
  a.score+=100+50*head;if(!opt.mode)score[a.team]++;
  if(a===me){killed=now+.23;popup('+100  KILL'+(head?'   +50  HEADSHOT':''))}
- for(let id of Object.keys(b.taggers)){let f=units[id];if(f!==a&&f.team===a.team&&now-b.taggers[id]<8){f.assists++;f.score+=25;if(f===me)popup('+25  ASSIST')}}
+ // A direct hit by a teammate who followed the call gives the caller one assist.
+ let spotted=report&&b.reported?.until>now&&a.responded===b.reported&&a.target===b&&a.team===me.team&&a!==me;
+ if(spotted)b.taggers[me.id]=now;
+ for(let id of Object.keys(b.taggers)){
+ let f=units[id];
+ if(f!==a&&f.team===a.team&&now-b.taggers[id]<8){
+ f.assists++;f.score+=25;
+ if(f===me)popup(spotted?'+25  SPOT ASSIST':'+25  ASSIST')
+ }
+ }
  if(earnsStreak){
  a.streak++;a.best=Math.max(a.best,a.streak);
  for(let j of a.kit.s)if(cost[j]===a.streak){a.awards.push(j);if(a===me)announce(streak[j]+' ready  ['+(3+a.kit.s.indexOf(j))+']')}
  }
  }
+ b.reported=b.responded=b.contact=null;
  feed.unshift({a,b,weapon,head,time:now});feed.length=Math.min(feed.length,6);
  if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;targeting=-1;throwing=null;beginReplay(a,weapon,head)}
 }
@@ -4594,6 +4604,7 @@ function reportContact(){
  }
  if(!first||first.team===me.team||!visible(o,o.clone().addScaledVector(ray,range)))return;
  let call=me.contact={p:first.p.clone(),until:now+3},heard=0;
+ first.reported=call;
  for(let a of units)if(a!==me&&a.team===me.team&&!a.dead&&!a.action&&a.p.distanceToSquared(me.p)<=30**2){
  a.contact=call;heard++
  }
@@ -4812,6 +4823,7 @@ function nearbyCover(a,b){
  }
  return best
 }
+function outsideView(a,p,l=dist(a.p,p)){return l>6&&Math.abs(wrap(angle(a.p,p)-a.yaw))>1.22}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
@@ -4821,7 +4833,7 @@ function perceive(a){
  a.memory=heard.p;a.memoryAt=heard.at;a.forget=now+2.5
  }
  // Allow for up to one perception interval of movement when turning to a fresh sound.
- if(l>C.botSight||l>=value||l>6&&Math.abs(wrap(angle(a.p,b.p)-a.yaw))>1.22&&
+ if(l>C.botSight||l>=value||outsideView(a,b.p,l)&&
  !(seen||a.target===b||heard&&now-heard.at<=.2&&dist(b.p,heard.p)<2))continue;
  if(!visible(o,eye(b)))continue;best=b;value=l
  }
@@ -5009,7 +5021,11 @@ function bot(a){
  }
  if(!report)a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
- if(report)a.yaw+=clamp(wrap(angle(a.p,report)-a.yaw),-dt*5,dt*5);
+ if(report){
+ // Only a turn toward a report outside the normal field of view earns credit.
+ if(outsideView(a,report))a.responded=a.contact;
+ a.yaw+=clamp(wrap(angle(a.p,report)-a.yaw),-dt*5,dt*5)
+ }
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
  // A tactical reload can start during the dash. Shell loading can be interrupted.
  if(!opt.mode&&g===a.cover&&a.weapon!==4)a.hide=Math.max(a.hide,a.reload);
