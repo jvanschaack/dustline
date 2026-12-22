@@ -24,6 +24,54 @@ async function run(){
         units[2].p.set(0,0,16.5);units[2].yaw=0;
         return units.slice(1)
       }
+      // Same team, no shared streak. A teammate gets at most a magazine
+      // for each gun without changing the weapon in hand or finishing a reload.
+      for(const mode of [0,1,2])for(const lead of [true,false]){
+        const [ally,red]=setup(mode);
+        const [caller,mate]=lead?[me,ally]:[ally,me];
+        ally.p.copy(me.p).add(V(1,0,0));ally.target=null;
+        for(const u of [me,ally,red]){
+          for(const i of [u.kit.w,5])u.ammo[i]=u.reserve[i]=0;
+        }
+        caller.awards=[1];activate(caller,1);
+        for(let i=0;i<540&&!packages.length;i++){now+=dt;air()}
+        const drop=packages[0];check(drop,'missing supply crate');
+        const w=mate.kit.w;
+        caller.p.copy(drop.p).setY(0).add(V(.9,0,0));
+        mate.p.copy(drop.p).setY(0).add(V(0,0,4));
+        red.p.copy(drop.p).setY(0).add(V(0,0,1));
+        mate.weapon=5;mate.reserve[5]=reserveCap(mate,5)-1;
+        keys.KeyF=true;interact(caller);
+        if(lead){
+          check(actionHint.includes('+1 ALLY'),'missing teammate preview');
+          mate.p.z+=4;interact(caller);
+          check(!actionHint.includes('+1 ALLY'),'preview stayed after teammate left');
+          mate.p.z-=4;
+        }
+        now+=C.capture-.05;interact(caller);
+        check(!mate.reserve[w]&&!drop.taken,'early gift');
+        now+=.06;interact(caller);
+        check(!lead||!actionHint,'stale capture hint');
+        check(drop.taken&&caller.awards.length===1&&!mate.awards.length&&!red.awards.length,'wrong award');
+        check(mate.reserve[w]===mag(mate,w)&&mate.reserve[5]===reserveCap(mate,5),'magazine size or cap');
+        check(!mate.ammo[5]&&!mate.ammo[w]&&mate.weapon===5&&!mate.reload&&!red.reserve[5],'auto-load or hostile gift');
+        check(pops[0].s===(lead?'1 ALLY RESUPPLIED':'AMMO FROM FLINT'),'missing resupply message');
+        interact(caller);interact(red);
+        check(mate.reserve[w]===mag(mate,w)&&!red.awards.length,'crate repeated');
+      }
+      {
+        const [ally]=setup(0),w=ally.kit.w;
+        ally.reserve[w]=ally.reserve[5]=0;
+        let p=V(-18.5,.56,15);
+        for(let pos of [[-18.5,0,13],[-18.5,3.3,15],[-18.5,0,21.1]]){
+          ally.p.set(...pos);shareAmmo(me,p);
+          check(!ally.reserve[w]&&!ally.reserve[5],'through wall, wrong floor, or too far');
+        }
+        p=V(0,.56,10);ally.p.set(0,0,16);ally.dead=now;shareAmmo(me,p);
+        check(!ally.reserve[w],'dead ally');
+        ally.dead=0;shareAmmo(me,p);
+        check(ally.reserve[w]===mag(ally,w),'six metre boundary');
+      }
       const active=()=>pouches.filter(f=>f.until>now);
       const kill=(b,a=me)=>damage(b,a,200,'Test');
       for(const mode of [0,1,2]){

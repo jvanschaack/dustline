@@ -35,7 +35,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 @media(max-height:850px){
  .wide{padding:16px 22px}.wide .grid{gap:8px 18px}
  .wide select{padding:6px;margin-top:3px}.wide h2{margin-bottom:12px}
- .wide .primary,.veil .primary{margin-top:14px;height:44px}
+ .wide :is(.primary,.testKit),.veil .primary{margin-top:14px;height:44px}
  .wide .grid+br{display:none}.wide small{display:block;margin-top:12px}
 }
 @media(max-height:670px){
@@ -43,7 +43,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  h1{font-size:clamp(35px,8.6vh,52px);margin-block:5px}p{margin-bottom:8px}
  section:not(.wide){width:380px;padding:8px 14px;background:#0c151cc9}
  .row{min-height:30px}.step button{padding:4px 6px}
- .primary,.wide .primary,.veil .primary{height:38px;margin-top:10px;font-size:17px}
+ .primary,.wide :is(.primary,.testKit),.veil .primary{height:38px;margin-top:10px;font-size:17px}
  .wide,.veil .panel{padding:12px 20px}
  .wide h2,.veil .panel h2{font-size:28px;margin:4px 0 10px}
  .wide .grid,.veil .grid{gap:5px 18px}
@@ -195,6 +195,21 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 .bench{display:grid;grid-template-columns:1.23fr 1fr;width:min(100%,1450px);margin:auto 0;gap:clamp(12px,2vw,38px)}
 .bench .wide{width:auto;min-width:0;margin:0}
+.kitActions{display:flex;gap:10px}
+.testKit{display:flex;align-items:center;justify-content:center;gap:9px;flex:0 0 46%;margin-top:3.7vh;background:#354a59;color:white;font:bold 17px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase}
+.testKit:hover{background:#435f72}
+.testKit svg{color:var(--gold)}
+@media(max-width:980px),(max-height:479px){
+ .kitActions{gap:6px}
+ .bench .wide .kitActions button{font-size:14px;letter-spacing:.6px;padding-inline:8px}
+}
+@media(max-height:479px){
+ .bench .kitActions .testKit{margin:0;flex:auto;white-space:nowrap}
+ .kitActions svg,.bench .wide:has(.kitActions) .supportNote{display:none}
+}
+@media(max-height:479px) and (min-width:760px) and (max-width:810px){
+ .bench .wide .kitActions button{font-size:13px;letter-spacing:0;padding-inline:5px}
+}
 .weaponSheet{display:flex;flex-direction:column;min-width:0;background:#101c23f7;border-top:3px solid var(--gold);padding:clamp(15px,1.6vw,28px)}
 .weaponSheet h2{font-size:clamp(29px,4.8vh,54px);margin:4px 0 0}
 .weaponSheet small{color:var(--gold);letter-spacing:2px}
@@ -245,7 +260,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide{padding-block:8px}
  .wide h2{margin:0 0 4px;font-size:25px}
  .wide .row{min-height:clamp(25px,7vh,30px)}
- .wide .primary,.veil .primary{height:32px;margin-top:6px}
+ .wide :is(.primary,.testKit),.veil .primary{height:32px;margin-top:6px}
  .bench .wide{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center}
  .bench .wide .grid{grid-column:1/-1;row-gap:4px}
  .bench .wide small{margin:0}
@@ -941,13 +956,40 @@ function vehicle(x,z,paint='truck'){
  part('shade',x,y+.016,z,3.89,6.19,1,-pi/2,0,0,shadePlane);
  for(let s of [-1,1])part('lamp',x+s*.823,y+1.078,z+2.453,.273,.161,.016)
 }
-function silo(x,z){
+function silo(x,z,number){
  box('cement',x,1,z,5.4,2,5.4);collider('tin',x,6,z,5.25,12,5.25);
  part('steel',x,6,z,6,12,6,0,0,0,tube);part('slate',x,13,z,6.45,2.32,6.45,0,0,0,cone);
- for(let i=0;i<=12;i++)part('slate',x,i,z,6.13,.09,6.13,0,0,0,tube);
- for(let i of [-1,1])part('dark',x+i*.38,6,z+3.08,.09,12,.1);
- for(let i=0;i<30;i++)part('dark',x,.4*i,z+3.12,.82,.072,.09);
- part('rust',x,14.35,z,.78,.9,.78,0,0,0,tube)
+ // Raised hoops and a painted band on the sixteen-sided galvanized shell.
+ for(let y of [2,3.4,4.8,6.2,9.4,10.7,11.9])part('slate',x,y,z,6.13,.1,6.13,0,0,0,tube);
+ part('rust',x,7.8,z,6.04,3.2,6.04,0,0,0,tube);
+ // Stencil each numeral flush with opposite facets facing the road approaches.
+ for(let a of [pi/16,pi+pi/16]){
+ let c=Math.cos(a),s=Math.sin(a),r=3.02*Math.cos(pi/16)+.009;
+ function mark(u,v,w,h){
+ part('trim',x+r*s+u*c,7.8+v,z+r*c-u*s,w,h,.022,0,a)
+ }
+ if(number===1){
+ mark(.08,.14,.36,1.84);mark(-.28,.79,.36,.28);mark(0,-.92,1,.28)
+ }else{
+ for(let v of [-.9,0,.9])mark(0,v,1.08,.32);
+ for(let k of [-1,1])mark(k*.37,k*.45,.34,.58)
+ }
+ // Recessed louvres just above the concrete base.
+ part('slate',x+r*s,2.66,z+r*c,1.07,.92,.09,0,a);
+ for(let i of [-1,0,1])part('dark',x+(r+.055)*s,2.65+i*.2,z+(r+.055)*c,.91,.1,.105,0,a)
+ }
+ // Seamed roof and a capped intake above the peak.
+ for(let i=0;i<8;i++){
+ let a=i*pi/4;
+ part('slate',x+Math.sin(a)*1.8,12.89,z+Math.cos(a)*1.8,3.42,.08,.08,0,a-pi/2,-.624)
+ }
+ part('slate',x,14.17,z,.83,.64,.83,0,0,0,tube);
+ part('rust',x,14.56,z,1.25,.19,1.25,0,0,0,tube);
+ part('slate',x,14.72,z,.98,.21,.98,0,0,0,cone);
+ // A fixed fill pipe replaces the non-functional ladder.
+ part('slate',x+3.09,7,z,.22,10,.24);
+ for(let y of [2.09,11.97])part('dark',x+3,y,z,.42,.3,.29);
+ for(let y of [4.8,9.4])part('dark',x+3.09,y,z,.31,.11,.35)
 }
 const rotors=[],windTime={value:0},windStrength={value:1};
 function millWheel(){
@@ -1572,7 +1614,7 @@ function makeMap(){
  }
  }
  }
- layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
+ layout.forEach(building);silo(31,-22,1);silo(36,-27,2);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}
@@ -1675,12 +1717,28 @@ function slab(o,d,x0,y0,z0,x1,y1,z1){
  let ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9),a=(x0-o.x)*ix,b=(x1-o.x)*ix,c=(y0-o.y)*iy,e=(y1-o.y)*iy,f=(z0-o.z)*iz,g=(z1-o.z)*iz;
  let t=Math.max(0,Math.min(a,b),Math.min(c,e),Math.min(f,g));return t<=Math.min(Math.max(a,b),Math.max(c,e),Math.max(f,g))?t:Infinity
 }
+const creekEdges=[-10,-6,6,10];
+function terrainHit(o,d,range){
+ if(o.y>=0&&o.y+d.y*range>=0)return range;
+ // Height above the ground is linear between creek edges. Visit each
+ // edge in ray order so even a brief dip under a crest blocks both ways.
+ let prev=0,gap=o.y-bank(o.z),sign=d.z<0?-1:1;
+ if(gap<0)return 0;
+ for(let i=0;i<=creekEdges.length;i++){
+ let t=d.z&&i<creekEdges.length?Math.min(range,(sign*creekEdges[i]-o.z)/d.z):range;
+ if(t<=prev)continue;
+ let next=o.y+d.y*t-bank(o.z+d.z*t);
+ if(next< -1e-9)return prev+(t-prev)*gap/(gap-next);
+ if(t===range)break;
+ prev=t;gap=Math.max(0,next)
+ }
+ return range
+}
 let serial=0;
 function trace(o,d,range,pen=0){
- let t=range,obj=null,loss=1,thin=[],tag=++serial,entry=null;
+ let t=terrainHit(o,d,range),obj=null,loss=1,thin=[],tag=++serial,entry=null;
  for(let n=0;n<=t+1;n+=.78){
- let x=o.x+d.x*n,z=o.z+d.z*n,y=o.y+d.y*n;
- if(y<bank(z)&&n<=t){t=n;obj={m:Math.abs(z)<10?'dirt':'grass'};break}
+ let x=o.x+d.x*n,z=o.z+d.z*n;
  for(let b of near(x,z)){if(b.tag===tag)continue;b.tag=tag;
  let s=slab(o,d,b.x0,b.y0,b.z0,b.x1,b.y1,b.z1);
  if(s<t){if(pen&&b.thin){
@@ -1690,7 +1748,12 @@ function trace(o,d,range,pen=0){
  }else{t=s;obj=b}}}
  }
  for(let n of thin.sort((a,b)=>a-b))if(n<t){loss*=pen;if(loss<.3){t=n;obj={m:'wood'};break}}
- return {t,obj,loss,point:o.clone().addScaledVector(d,t),entry:entry&&entry.t<=t?entry:null}
+ let point=o.clone().addScaledVector(d,t);
+ if(!obj&&t<range){
+ obj={m:Math.abs(point.z)<10?'dirt':'grass'};
+ if(t>0)point.y=bank(point.z)
+ }
+ return {t,obj,loss,point,entry:entry&&entry.t<=t?entry:null}
 }
 let smoke=[];
 function visible(a,b){
@@ -2090,19 +2153,42 @@ function animateLegs(a,p,fall){
  let vertical=Math.hypot(down,across),roll=Math.atan2(across,down);
  let angle=Math.atan2(ahead,vertical),bend=Math.acos(Math.min(1,Math.hypot(vertical,ahead)/(2*legLength)));
  leg.rotation.set(angle+bend,0,roll);leg.knee.rotation.x=-2*bend;
- leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll)
+ leg.foot.rotation.set(bend-angle-lift*(.16+.36*run),0,-roll);
+ if(fall){
+ // Let the heels or toes settle beside each other, regardless of the last stride.
+ let back=p.fall>0,lag=1.7*p.fall*fall*(1-fall)**2;
+ leg.rotation.set(mix(leg.rotation.x,back?-.25:.12,fall)-lag,0,mix(roll,side*.135,fall));
+ leg.knee.rotation.x=mix(leg.knee.rotation.x,back?-.04:-.16,fall);
+ leg.foot.rotation.x=mix(leg.foot.rotation.x,back?.29:-.08,fall);
+ leg.foot.rotation.z=-leg.rotation.z
+ }
  }
 }
 // Use the knife rig's free arm while the magazine is out. Solve in torso
 // space so the glove travels with the receiver even in a low stance.
-function fieldReload(a,p,time,pitch){
+function fieldReload(a,p,time,pitch,fall){
  let gun=a.rifle,part=gun.children[0],kit=uniforms[a.team].rifles[p.weapon],magazine=a.fieldMag;
  let loading=!p.dead&&p.reload>time&&p.reloadTime>0&&gun.visible;
- part.geometry=(loading?kit.open:kit.ready).children[0].geometry;
- magazine.visible=loading&&p.weapon!==4;
+ let free=loading||fall>0;
+ part.geometry=(free?kit.open:kit.ready).children[0].geometry;
+ magazine.visible=free&&p.weapon!==4&&gun.visible;
  a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
  gun.position.set(0,1.36,0);
- if(!loading){gun.rotation.set(pitch,0,0);return}
+ if(!free){gun.rotation.set(pitch,0,0);return}
+ if(magazine.visible){
+ magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
+ magazine.scale.fromArray(fieldMags[p.weapon])
+ }
+ if(fall){
+ // Use the open rig with its magazine seated. Roll around the right shoulder
+ // and let the barrel trail toward the boots, clear of the vest on either side.
+ let back=p.fall>0,turn=(back?2.02:1.58)*fall,reach=.301*Math.sin(turn);
+ let tilt=mix(pitch,-pi/2-(back?.26:-.36)/fieldTips[p.weapon][0],fall);
+ gun.rotation.set(tilt,back?0:-2.5*fall*(1-fall),turn);
+ gun.position.set(.301*(1-Math.cos(turn))+.112*fall,1.36-reach*Math.cos(tilt),-reach*Math.sin(tilt)-(back?.11:.025)*fall);
+ magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
+ return
+ }
  let smooth=T.MathUtils.smoothstep,t=clamp(1-(p.reload-time)/p.reloadTime,0,1),shell=p.weapon===4;
  let finish=shell&&(p===a?lastShell(a):p.lastShell);
  let hold=shell?smooth(time-p.loadStart,0,.16)*(finish?1-smooth(t,.8,1):1):smooth(t,0,.22)-smooth(t,.8,1);
@@ -2111,10 +2197,6 @@ function fieldReload(a,p,time,pitch){
  gun.position.x=.30;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion));
  let reach=shell?Math.sin(pi*t):smooth(t,0,.18)-smooth(t,.78,1);
  let pull=smooth(t,.18,.39)-smooth(t,.595,.78);
- if(!shell){
- magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
- magazine.scale.fromArray(fieldMags[p.weapon])
- }
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
  let grip=shell?V(.105,-.17,-.39):magazine.position.clone().add(V(-.047,-.04,0).multiply(magazine.scale));
  let hand=V(.075,-.095,-.582).lerp(grip,reach).applyQuaternion(gun.quaternion).add(gun.position);
@@ -2145,28 +2227,49 @@ function fieldOrigin(a,o){
  return stop.obj?o.clone().addScaledVector(v,Math.max(0,stop.t-.04)):tip
 }
 function animateUnit(a,p=a,time=now){
- let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);g.scale.y=p.h/1.8;
+ let g=a.body;g.position.copy(p.p);g.rotation.order='YXZ';g.rotation.y=-p.yaw;g.visible=a!==watch&&(!p.dead||time-p.dead<4||p.down);
  if(a.pack)a.pack.visible=p===a?emp?.carrier===a:!!p.carrying;
  a.shadow.visible=g.visible&&p.grounded;a.shadow.position.copy(p.p);a.shadow.position.y+=.012;
- let f=p.dead?clamp((time-p.dead)*3,0,1):0;g.rotation.x=f*1.52*p.fall;g.position.y+=f*.19;
+ let f=p.dead?T.MathUtils.smoothstep(time-p.dead,0,.41):0;
+ g.scale.y=mix(p.h/1.8,1,f);g.rotation.x=f*pi/2*p.fall;
+ // The pack rests higher than the visor. Extend the contact patch under the torso.
+ let span=f?Math.sin(g.rotation.x):0;
+ a.shadow.scale.z=.62+1.43*Math.abs(span);
+ a.shadow.rotation.y=f?-p.yaw:0;
+ if(f){
+ let arc=(p.fall>0?.24:.57)+.4*lowPose(p.h);
+ g.position.y+=Math.abs(span)*(p.fall>0?.348:.263)+f*(1-f)*arc;
+ a.shadow.position.x-=.86*span*Math.sin(p.yaw);a.shadow.position.z+=.86*span*Math.cos(p.yaw)
+ }
  animateLegs(a,p,f);
  let pitch=fieldPitch(p,time);
- let strike=clamp((p.knife-time)/.4,0,1);
+ let strike=clamp((p.knife-(p.dead||time))/.4,0,1);
  let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
+ let lower=f?T.MathUtils.smoothstep(time-p.dead,0,.31):0;
  a.rifle.visible=!unarmed;
  for(let {arm,elbow,side} of a.fists){
- arm.visible=!!unarmed;
+ arm.visible=!!unarmed||side<0&&lower>0;
  if(side<0)arm.position.set(-.31,1.31,0);
- if(!unarmed)continue;
+ if(!arm.visible)continue;
+ arm.rotation.order='YXZ';
+ if(unarmed){
  let reach=side>0?T.MathUtils.smoothstep(strike,0,.88):0;
  let swing=Math.sin(p.walk)*Math.min(.24,p.speed*.04)*side;
- arm.rotation.order='YXZ';
  arm.rotation.set(mix(-1.13+swing,clamp(p.pitch,-.85,.85)-.08,reach),side*(.08+reach*.18),0);
  elbow.rotation.set(mix(side>0?1.55:1.98,.18,reach),side*(.34-.25*reach),0)
+ }else{
+ // Release the support hand from its baked position on the handguard.
+ arm.rotation.set(pitch-.62,-.1,0);elbow.rotation.set(.74,-.98,0)
  }
- fieldReload(a,p,time,pitch)
+ if(lower){
+ let drop=side>0?.2:p.fall>0?.36:.24;
+ arm.rotation.set(mix(arm.rotation.x,-pi/2-p.fall*drop,lower),mix(arm.rotation.y,-side*.12,lower),0);
+ elbow.rotation.set(mix(elbow.rotation.x,0,lower),mix(elbow.rotation.y,-side*.31,lower),0)
+ }
+ }
+ fieldReload(a,p,time,pitch,lower)
 }
-function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
+function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[drill?.testSlot??opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
 function reserveCap(a,i){return mag(a,i)*(i===5?4:3)}
 function fullRange(i,k){return W[i].range*(i!==5&&k.a===2?.74:1)}
@@ -2437,14 +2540,6 @@ function fire(a){
  let plate=drill&&plateHit(o,ray);
  let hitInfo=trace(o,ray,plate?plate.t:len,drill?0:w.pen),p=hitInfo.point;
  if(hitInfo.obj?.m==='grass'||hitInfo.obj?.m==='dirt'){
- // Refine the final terrain step for effects only. Raising a buried hit
- // vertically places the mark past the reticle on shallow shots.
- let lo=Math.max(0,hitInfo.t-.78),hi=hitInfo.t;
- for(let n=0;n<8;n++){
- let t=(lo+hi)*.5;
- if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
- }
- p.addScaledVector(ray,lo-hitInfo.t);
  hitInfo.obj.m=roomSurface(p,hitInfo.obj.m)
  }
  if(!contact&&(hitInfo.entry||hitInfo.obj)){
@@ -2537,6 +2632,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  if(b.grounded)b.vy=0;
  if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
  b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
+ if(b===me&&emp)emp.takeFrom=null;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
  announce('EMP dropped')
@@ -3861,7 +3957,7 @@ function smokeModel(){
 const screeningCloud=smokeModel();
 // Both the guide and live throws sweep the grenade body over short ballistic
 // segments. Only a live grenade can break the glass it reaches.
-const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08,creekEdges=[-10,-6,6,10];
+const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
 function grenadeStep(p,v,h,live){
  let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
  let t=1,n=null,r=grenadeSize;
@@ -4171,7 +4267,7 @@ function finishDrill(){
  let time=drill.run&&drill.hits===8?'+'+drill.bonus+' time bonus':'30s';
  board.innerHTML='<div class="line"><div><div class="kicker">'+title+' &nbsp; / &nbsp; '+time+'</div><h2>'+(record?'New best':result)+'</h2></div><h2 style="color:'+gold+'">'+me.score+' PTS</h2></div>'+
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
- drillReport()+'<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.run?'Steel drill':drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
+ drillReport()+'<div class="boardActions drillActions">'+primary(drill.testSlot!=null?'Edit class':'Lobby','quit()')+primary(drill.run?'Steel drill':drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
  '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
@@ -4323,9 +4419,25 @@ function interaction(a,assigned){
  if(b)return ['Revive',b,C.revive]
  }
  }
- let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
+ let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];
+ // Hand off only after local interactions, including rescues, have priority.
+ if(a===me&&canTakeCase(emp?.carrier))return ['Handoff',emp.carrier,.35];
+ return null
 }
 function defuseTime(a){return C.defuse*(a.kit.r===1?.64:1)}
+function canTakeCase(b){
+ if(!b||b===me||b.team!==me.team||b.dead||b.action||emp.planted||phase!=='live'||
+ tab||fieldMapOpen()||targetingActive()||throwing||me.mantle||b.mantle||me.blind>now||me.knife>now||
+ me.p.distanceTo(b.p)>=plantRadius||b.p.distanceTo(sites[1-me.team])<=plantRadius)return false;
+ // Trace to the case carrier's chest. Leave panes intact until someone breaks them.
+ let o=eye(me),d=b.p.clone().add(V(0,b.h*.72,0)).sub(o),l=d.length();
+ d.normalize();
+ if(look(me).dot(d)<=.8||trace(o,d,l).obj)return false;
+ return !panes.some(p=>{
+ let {min,max}=p.box;
+ return !p.broken&&slab(o,d,min.x,min.y,min.z,max.x,max.y,max.z)<l
+ })
+}
 function holdingDefuse(a){
  let f=a?.action;
  return f?.name==='Defuse'&&f.target===emp&&!a.dead&&f.start+f.time<emp.end&&
@@ -4334,11 +4446,34 @@ function holdingDefuse(a){
 function outOfAmmo(a){
  return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
 }
+// A captured crate also supplies nearby teammates. The streak and full refill
+// still belong to the soldier who completed the hold.
+function supplyGroup(a,p){
+ return units.filter(b=>b!==a&&b.team===a.team&&!b.dead&&Math.abs(b.p.y-(p.y-.56))<=1.5&&
+ dist(b.p,p)<=6&&(b.reserve[b.kit.w]<reserveCap(b,b.kit.w)||b.reserve[5]<reserveCap(b,5))&&inReach(b,p))
+}
+function allyCount(n){return n+(n===1?' ALLY':' ALLIES')}
+function shareAmmo(a,p){
+ let group=supplyGroup(a,p);
+ for(let b of group){
+ for(let i of [b.kit.w,5])b.reserve[i]=Math.min(b.reserve[i]+mag(b,i),reserveCap(b,i));
+ if(b===me)popup('AMMO FROM '+a.name.toUpperCase())
+ }
+ if(a===me&&group.length)popup(allyCount(group.length)+' RESUPPLIED')
+}
 function interact(a,assigned){
- if(a===me&&throwing?.frag){a.action=null;actionHint='';return false}
+ if(a===me&&throwing?.frag){a.action=null;actionHint='';if(emp)emp.takeFrom=null;return false}
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Handoff'){
+ actionHint='[F]  TAKE EMP FROM '+task[1].name.toUpperCase();
+ if(keys.KeyF&&emp.takeFrom!==task[1]){a.action=null;return false}
+ }else if(emp)emp.takeFrom=null;
+ if(task?.[0]==='Capture'){
+ let count=supplyGroup(a,task[1].p).length;
+ if(count)actionHint+='   +'+allyCount(count)
+ }
  if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
@@ -4354,7 +4489,7 @@ function interact(a,assigned){
  if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
  }
  let f=a.action;
- if(dist(a.p,f.from)>1.5){a.action=null;return false}
+ if(name!=='Handoff'&&dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
@@ -4373,10 +4508,12 @@ function interact(a,assigned){
  let w=a.kit.w,missing=a.reserve[w]<reserveCap(a,w)||a.reserve[5]<reserveCap(a,5);
  for(let i of [w,5])a.reserve[i]=reserveCap(a,i);
  if(a===me){
+ actionHint='';
  if(missing)popup('RESERVES FULL');
  if(!a.kit.s.includes(j))a.bonus=j;
  announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')
  }
+ shareAmmo(a,target.p)
  }
  else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
@@ -4385,7 +4522,10 @@ function interact(a,assigned){
  if(!standing(emp.team))result(a.team,'EMP defused');
  else if(now>=ends)result(-1,'Time expired')
  }
- if(a===me&&a.review&&name==='Take EMP')a.review.pickups++;
+ if(name==='Handoff'){
+ target.path=[];target.nextPath=0;emp.takeFrom=null;actionHint='';
+ }
+ if(a===me&&a.review&&(name==='Take EMP'||name==='Handoff'))a.review.pickups++;
  emp.carrier=a;if(phase==='live')announce(a===me?'You have the EMP':a.name+' has the EMP')
  }
  a.action=null
@@ -4540,9 +4680,9 @@ function newRound(){
  }
  units.forEach(a=>{soldier(a);spawn(a)});watch=me
 }
-function start(practice=false,opening=1){
+function start(practice=false,opening=1,testSlot){
  openingSide=practice?1:opening;
- drill=practice?{run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
+ drill=practice?{testSlot,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
@@ -5463,7 +5603,12 @@ function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
 function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>v==null?'':'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
-function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
+// Edits are saved to the selected class. Only Equip changes the lobby loadout.
+let editorSlot=opt.slot;
+function testClass(){
+ if(!playing&&page===1&&!$('menu').hidden)enterMatch(true,1,editorSlot)
+}
+function setStreak(i,v){let s=opt.kits[editorSlot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
 // The Lodestar always has its scope. Show one optic without overwriting a
 // saved reflex choice when the player changes primaries and switches back.
 const lodestarAtt=[null,'Built-in 4×',...att.slice(2)];
@@ -5494,7 +5639,7 @@ function drawPreview(canvas){
  stage.add(key,rim,new T.HemisphereLight(0xe7f3ff,0xb8c7d2,1.45));
  showcase={stage,cam:new T.OrthographicCamera(-1,1,1,-1,.01,6)}
  }
- let {stage,cam,model}=showcase,k=opt.kits[opt.slot];
+ let {stage,cam,model}=showcase,k=opt.kits[editorSlot];
  if(model)stage.remove(model);
  model=showcase.model=buildWeapon(stage,k.w,k.a,true);
  model.rotation.set(.22,pi/2+.35,0);
@@ -5509,9 +5654,11 @@ function drawPreview(canvas){
  renderer.setViewport(0,0,world.width,world.height)
 }
 function loadout(){
- let n=opt.slot,k=opt.kits[n],attachment=attachmentView(k);
- let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k,attachment)+'</div>'
+ let n=editorSlot,k=opt.kits[n],attachment=attachmentView(k);
+ let equip=primary('Equip class','opt.slot=editorSlot;menu(0)');
+ let actions=playing?equip:'<div class="kitActions">'+equip+'<button class="testKit" onclick="testClass()">'+icon('reticle')+'Try in Steel drill</button></div>';
+ let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[editorSlot]."+key+"=+this.value",n<5);
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose(playing?'Active class':'Edit class',classes,n,playing?'editorSlot=opt.slot=+this.value':'editorSlot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<span class="supportNote"><br>Air support kills do not extend streaks.</span></small>'+actions+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
@@ -5606,7 +5753,7 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
 }
-function menu(p=0){
+function menu(p=0,edit){
  stopCombatAudio();
  menuDirty=true;
  // A hidden tab may not receive another animation frame after losing focus.
@@ -5615,14 +5762,20 @@ function menu(p=0){
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
+ if(p===1)editorSlot=edit??(samePage?editorSlot:opt.slot);
+ let testing=drill?.testSlot!=null;
  page=p;paused=true;tab=false;save();$('menu').hidden=false;$('board').hidden=true;$('leave').hidden=!playing;
- $('course').hidden=$('range').hidden=playing;$('leave').textContent=drill?'Leave drill':'Leave match';
+ $('course').hidden=playing;$('range').hidden=playing||p===1;
+ $('leave').textContent=testing?'Back to class':drill?'Leave drill':'Leave match';
  $('nav').innerHTML=['Play','Create-a-Class','Settings'].map((v,i)=>'<button '+(p===i?'class="active" aria-current="page"':'')+' onclick="menu('+i+')">'+v+'</button>').join('');
- $('foot').textContent='LOADOUT  /  '+classes[opt.slot].toUpperCase()+'    •    '+W[opt.kits[opt.slot].w].name.toUpperCase();
+ $('nav').children[1].hidden=testing;
+ let shown=testing?drill.testSlot:opt.slot;
+ $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
  $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
- if(navFocus)$('nav').children[p].focus();
+ if(edit!=null)$('main').querySelector('select').focus();
+ else if(navFocus)$('nav').children[p].focus();
  else if(index>=0)controls()[index]?.focus();
  else if(!samePage||playing)$('main').querySelector('.primary')?.focus({preventScroll:true})
 }
@@ -5719,7 +5872,11 @@ function hideHelp(){
  if($('overlay').hidden)return;
  $('overlay').hidden=true;$('menu').inert=false;guideOpener?.focus()
 }
-function quit(){restorePanes();relay=drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();pouches.length=0;for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);menu()}
+function quit(){
+ let edit=drill?.testSlot;
+ restorePanes();relay=drill=null;playing=finished=false;resetKeys();targeting=-1;dynamic.clear();pouches.length=0;for(let p of Object.values(pools))for(let f of p.list)f.o.visible=false;arc.forEach(o=>o.visible=false);
+ menu(edit!=null?1:0,edit)
+}
 function deploy(){if(first&&!drill)help(true);else enterMatch()}
 function captured(){return document.pointerLockElement===world}
 let captureStatus='',captureTimer=0,tryCanvasClick=false;
@@ -5741,10 +5898,10 @@ world.addEventListener('click',()=>{
  if(!tryCanvasClick||mapPress||paused||targetingActive()||captured())return;
  tryCanvasClick=false;requestCapture()
 });
-function enterMatch(practice=false,opening=1){
+function enterMatch(practice=false,opening=1,testSlot){
  if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
- if(!playing)start(practice,opening);
+ if(!playing)start(practice,opening,testSlot);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
  if(!drill)first=false;
  paused=false;startFPS=performance.now();countFrames=0;
@@ -5752,7 +5909,12 @@ function enterMatch(practice=false,opening=1){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
+function releaseCase(){
+ if(emp)emp.takeFrom=null;
+ if(me?.action?.name==='Handoff')me.action=null
+}
 function resetKeys(){
+ releaseCase();
  for(let k in keys)keys[k]=false;
  fieldHeld=false;
  if(drill)drill.retryAt=0;
@@ -5955,6 +6117,10 @@ onkeydown=e=>{
  }
  return
  }
+ // Holding F for another task must never pull the EMP off a passing ally.
+ if(k==='KeyF'&&emp&&!keys.KeyF){
+ emp.takeFrom=!e.ctrlKey&&!e.altKey&&!e.metaKey&&interaction(me)?.[0]==='Handoff'?emp.carrier:null;
+ }
  if(fieldMapOpen()&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC','KeyZ','ControlLeft','Space'].includes(k)){
  keys.KeyM=false;resetCursor()
  }
@@ -5989,7 +6155,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyF')releaseCase();if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -5998,7 +6164,7 @@ function rematch(change=false){
  if(!finished||graphicsLost)return;
  playing=false;
  if(!drill)enterMatch(false,change?-openingSide:openingSide);
- else enterMatch(drill.run?(change?true:'run'):drill.moving!==change?'swing':true)
+ else enterMatch(drill.run?(change?true:'run'):drill.moving!==change?'swing':true,1,drill.testSlot)
 }
 function recordSummary({mode,value,previous}){
  let best=value>previous,format=n=>mode===2?timeStr(n):n;
@@ -6551,7 +6717,11 @@ function weaponHint(a,x,y){
  paint(x-87,y-16,174,32,ink);
  label(emp.defuser.name.toUpperCase()+'  DEFUSING',x,y-2,15,white,'center','Arial Narrow',162);
  paint(x-87,y+12,174*clamp((now-f.start)/f.time,0,1),4,blue)
- }else label(actionHint,x,y,16,gold);
+ }else{
+ // A yellow case or a bright road can hide the gold interaction hint.
+ paint(x-103,y-14,206,28,ink);
+ label(actionHint,x,y,16,gold,'center','Arial Narrow',194)
+ }
  return
  }
  if(throwing)return;
@@ -6571,6 +6741,21 @@ function weaponHint(a,x,y){
  a.ammo[other]||a.reserve[other]?'['+(i===5?1:2)+']  '+W[other].name.toUpperCase():'NO AMMO';
  if(hint)label(hint,x,y,16,gold);
  if(!drill&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w])label('Walk over pouches',x,y+20,13,white)
+}
+// Show a rescue assignment separately from a started hold. Seeing an
+// opponent can pull the runner away before they reach the casualty.
+function incomingRescue(){
+ if(!me.down||phase!=='live'||!emp||emp.planted&&emp.team!==me.team)return;
+ let time=Math.min(me.dead+C.bleed,emp.planted?emp.end:ends)-now-C.revive;
+ return units.find(a=>a.aid===me&&!a.dead&&!a.target&&!a.action&&a.hide<=now&&time>0&&
+ a.p.distanceTo(me.p)<plantRadius+time*botSpeed(a))
+}
+function approachHud(x,y,helper){
+ let meters=Math.ceil(helper.p.distanceTo(me.p));
+ paint(x-136,y-16,272,32,ink);
+ paint(x-121,y-2,15,4,blue);paint(x-115,y-8,4,16,blue);
+ label(helper.name+' coming to help',x-94,y,15,white,'left','Arial Narrow',164);
+ label(meters+' m',x+121,y,16,blue,'right','Consolas')
 }
 function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
@@ -6742,7 +6927,7 @@ function hudDraw(){
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
  if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
- else if(j<2)label(p.s,x,y+43-j*19,14,gold)
+ else if(!nearby&&j<2)label(p.s,x,y+43-j*19,14,gold)
  });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
  if(!hc&&!drill){
@@ -6771,6 +6956,10 @@ function hudDraw(){
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
  if(helper)rescueHud(x,h-128,helper);
+ else if(!playingBack&&a.down){
+ let runner=incomingRescue();
+ if(runner)approachHud(x,h-122,runner)
+ }
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
@@ -6894,7 +7083,7 @@ function tick(){
  if(drill.shots&&now+1e-6>=ends){finishDrill();return}
  // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
  if(drill.retryAt&&now+1e-6>=drill.retryAt){
- stopCombatAudio();resetKeys();start(drill.run?'run':drill.moving?'swing':true);return
+ stopCombatAudio();resetKeys();start(drill.run?'run':drill.moving?'swing':true,1,drill.testSlot);return
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
@@ -6939,7 +7128,13 @@ function followAlly(step=0){
  let allies=units.filter(a=>a.team===me.team&&!a.dead);
  if(!allies.length||!replay)return me;
  let current=replay.focus;
- if(!current||current.dead)current=rescuer(me)||allies[0];
+ if(!current||current.dead){
+ current=rescuer(me)||incomingRescue();
+ // An indirect hit can end the frame after assignments. Preview a teammate
+ // without committing the spectator choice until the squad can respond.
+ if(!current&&!step&&me.down&&phase==='live'&&!(emp.plannedAt>me.dead))return allies[0];
+ current??=allies[0]
+ }
  replay.focus=step?allies[(allies.indexOf(current)+step+allies.length)%allies.length]:current;
  return replay.focus
 }
