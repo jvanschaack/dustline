@@ -72,12 +72,21 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
+| Hold M in a match | Check the field map. Release to return to your view. |
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
 | Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
 | Left / right arrow while spectating | Follow the previous / next living teammate |
 | P / Home | Request mouse capture / level the view |
 | Hold X / arrow keys | Reposition a free cursor without aiming / aim with the keyboard |
+
+### Reading the field map
+
+Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. The center and west roads cross the dry creek on bridges. On the east road, expect to drop into the creek bed.
+
+![Field map showing a red ring at Bridge and a dashed white ring at Mill Yard for the next Relay rotation](docs/field-map/bridge.jpg)
+
+The clock keeps running and **WASD** still moves you. Incoming damage closes the map. In [Hardcore](docs/field-map/cyber.jpg), objectives remain visible but player contacts stay hidden. You can check the map without earning or spending an airstrike.
 
 ## Build a class
 

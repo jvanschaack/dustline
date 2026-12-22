@@ -1568,7 +1568,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
  if(a&&b!==a)b.taggers[a.id]=now;
  // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
  if(origin&&a.team!==b.team){b.memory=origin.clone();b.memoryAt=now;b.forget=now+3}
- if(b===me){hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
+ if(b===me){keys.KeyM=false;hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
@@ -2730,7 +2730,7 @@ const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
  restorePanes();
  pouches.length=0;
- tap=false;mouse.fill(false);resetCursor();
+ keys.KeyM=tap=false;mouse.fill(false);resetCursor();
  rally=null;nextCall=0;nextPost=[0,0];
  round++;phase=opt.mode===1?'warm':'live';ends=now+(opt.mode===1?(round===1?C.warm:C.ready):C.time);relay=null;uav=[0,0];dynamic.clear();smoke=[];aircraft=[];packages=[];bombs=[];grenades=[];feed=[];messages=[];pops=[];historyFrames=[];replay=null;emp=null;
  for(let list of Object.values(pools))for(let f of list.list)f.o.visible=false;
@@ -3557,8 +3557,8 @@ function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
- let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5','Use streaks'],['Tab / Esc','Scoreboard / menu']];
- list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
+ let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
+ list.push(['Hold M','Field map'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -3644,7 +3644,7 @@ function edgeSpeed(p,size){
  return clamp((p-size+band)/band,0,1)-clamp((band-p)/band,0,1)
 }
 function freeLook(){
- if(keys.KeyX){resetCursor();return}
+ if(keys.KeyX||fieldMapOpen()){resetCursor();return}
  const zoom=mix(1,scoped(me)?.3:.66,ads),rate=clamp(Math.sqrt(opt.sens),.65,1.6)*zoom*dt;
  me.yaw+=edgeX*rate*3.9;
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
@@ -3665,7 +3665,7 @@ function freeCursor(x,y){
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{
- if(paused||!me||me.dead||phase==='result'||tab||!$('board').hidden)return;
+ if(paused||!me||me.dead||phase==='result'||tab||fieldMapOpen()||!$('board').hidden)return;
  if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
  if(captured()){lockedLook(e.movementX,e.movementY,e.timeStamp);return}
  freeCursor(e.clientX,e.clientY)
@@ -3679,6 +3679,7 @@ world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
 window.addEventListener('resize',resetCursor);
 onmousedown=e=>{
  if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
+ if(fieldMapOpen()){keys.KeyM=false;resetCursor();return}
  if(targetingActive()){
  if(tab||!$('board').hidden||captured())return;
  if(e.button===0){
@@ -3708,7 +3709,7 @@ window.addEventListener('wheel',e=>{
  if(list)list.scrollTop+=e.deltaY*(e.deltaMode===2?list.clientHeight:unit);
  return
  }
- if(me.dead||phase!=='live'||targetingActive()||throwing){wheelUsed=true;return}
+ if(me.dead||phase!=='live'||targetingActive()||throwing||fieldMapOpen()){wheelUsed=true;return}
  if(wheelUsed)return;
  wheelX+=e.deltaX*unit;wheelY+=e.deltaY*unit;
  if(Math.max(Math.abs(wheelX),Math.abs(wheelY))<12)return;
@@ -3735,6 +3736,16 @@ onkeydown=e=>{
  if(targetingActive()&&k!=='Escape'){
  if(k==='KeyR')strikeVertical=!strikeVertical;
  return
+ }
+ if(!drill&&k==='KeyM'){
+ if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
+ (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
+ keys.KeyM=true;resetCursor();wheelUsed=true
+ }
+ return
+ }
+ if(fieldMapOpen()&&!['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC','KeyZ','ControlLeft','Space'].includes(k)){
+ keys.KeyM=false;resetCursor()
  }
  keys[k]=true;
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
@@ -3852,29 +3863,143 @@ function strikeMap(w,h){
  paint(left,top+s,s,bar,ink);
  label(compact?'LMB  Mark    R  Rotate    RMB  Cancel':'CLICK  Mark      R  Rotate      RIGHT CLICK  Cancel',x,top+s+bar/2,compact?13:15,white,'center','Arial Narrow',s-12)
 }
-function map(x,y,s,full=false){
+function fieldMapOpen(){
+ return !!keys.KeyM&&!drill&&!me.dead&&!paused&&!tab&&!targetingActive()&&(phase==='live'||phase==='warm')
+}
+// A north-up map for checking routes without issuing a support order.
+function fieldLandmarks(scale){
+ ctx.save();ctx.scale(1/scale,1/scale);
+ let size=clamp(scale*3.3,10,16);
+ const name=(text,x,z,c='#f1ebd8')=>{
+ let width=text.length*size*.56+11;
+ paint(x*scale-width/2,z*scale-size*.72,width,size*1.44,'#101c22db');
+ label(text,x*scale,z*scale+.5,size,c,'center','Arial Narrow',width-7)
+ };
+ for(let [type,x,z] of layout)if(type!=='shed')name(type.toUpperCase(),x,z);
+ if(scale>2.8){
+ name('SILOS',39,-28);name('STATION',44,27);name('WINDMILL',-36,38);
+ name('DRY CREEK',20,0,'#ead1a3')
+ }
+ if(emp)for(let i of [0,1]){
+ let p=sites[i],color=i?red:blue;
+ circle(0,p.z*scale,2.9*scale,color,2);
+ name(i?'ATTACK':'DEFEND',0,p.z-Math.sign(p.z)*8,color)
+ }
+ if(relay){
+ circle(relay.p.x*scale,relay.p.z*scale,relayRadius*scale,relayColor()+'47');
+ if(relay.warned){
+ ctx.setLineDash([4,4]);
+ circle(relay.next.x*scale,relay.next.z*scale,relayRadius*scale,white,1.7)
+ }
+ }
+ ctx.restore()
+}
+function fieldMap(w,h){
+ let bar=h<480?28:39,s=Math.max(1,Math.min(h-2*bar-24,w-28,790));
+ let panel=w-s>=222&&s>=256?clamp(Math.round(w*.26),178,258):0;
+ let l=Math.round((w-s-panel)/2),t=Math.round((h-s)/2),x=l+s/2,y=t+s/2;
+ let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
+ let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
+ let time=timeStr((emp?.planted?emp.end:relay?relay.until:ends)-now);
+ if(phase==='warm')active='SETUP';
+ let tint=relay?relayColor():gold;
+ paint(0,0,w,h,'#091218');
+ paint(l,t-bar,s+panel,s+2*bar,'#162733');
+ paint(l,t-bar,4,bar,gold);
+ label('MILL CREEK',l+13,t-bar/2,bar*.57,white,'left','Impact',s*.48);
+ label('N ↑',l+s-12,t-bar/2,bar*.45,gold,'right','Consolas');
+ map(x,y,s,true,true);
+ let end=t+s+bar/2;
+ label('RELEASE M',l+12,end,13,gold,'left','Consolas',s*.38);
+ label(panel?'CLOSE MAP':active+'   '+time,l+s-12,end,13,panel?white:tint,'right','Arial Narrow',s*.48);
+ if(!panel)return;
+ let a=l+s+19,b=l+s+panel-16,r=b-a;
+ let gap=clamp(s/11,22,34),v=t+gap*.64;
+ label(mode,a,t-bar/2,bar*.42,white,'left','Arial Narrow',r);
+ label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
+ label(time,b,v,16,white,'right','Consolas');
+ v+=gap;
+ let sub=relay?relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION':emp?'ROUND  '+round:'REMAINING';
+ label(sub,a,v,13,'#b7c8ce','left','Consolas',r);
+ if(s>=340){
+ v+=gap;
+ label(score[0],a,v,19,blue,'left','Impact');label(score[1],b,v,19,red,'right','Impact');
+ let limit=relay?relayLimit:emp?C.wins:C.limit;
+ let len=(r-62)/2;
+ for(let i of [0,1]){
+ let x=i?b-28:a+28;
+ paint(x,v-3,i?-len:len,6,'#374a54');
+ paint(x,v-3,(i?-len:len)*Math.min(1,score[i]/limit),6,i?red:blue)
+ }
+ }
+ v+=gap*.87;line(a,v,b,v,'#536671');
+ function item(text,c,shape){
+ v+=gap;
+ if(shape==='self'){
+ ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
+ }else circle(a+6,v,5,c,shape==='ring'?1.8:0);
+ label(text,a+24,v,14,white,'left','Arial Narrow',r-22)
+ }
+ item('Your position',white,'self');
+ if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
+ if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
+ if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}
+ if(rally)item('Rally',blue,'ring');
+ if(v+gap*1.35<t+s&&s/6<r-41){
+ let length=s/6;
+ line(a,t+s-17,a+length,t+s-17,white,2);
+ for(let u of [a,a+length])line(u,t+s-22,u,t+s-12,white,2);
+ label('20 m',a+length+8,t+s-17,12,white,'left','Consolas')
+ }
+ label(opt.hc?'HARDCORE':uav[0]>now?'UAV   '+timeStr(uav[0]-now):'LIVE',a,end,14,gold,'left','Consolas')
+}
+function map(x,y,s,full=false,guide=false){
  ctx.save();ctx.translate(x,y);paint(-s/2,-s/2,s,s,'#0d1b20e8');ctx.beginPath();ctx.rect(-s/2,-s/2,s,s);ctx.clip();
  let scale=full?s/120:s/74;
  ctx.scale(scale,scale);if(!full){ctx.rotate(-me.yaw);ctx.translate(-me.p.x,-me.p.z)}
  paint(-60,-60,120,120,'#38413c');paint(-60,-10,120,20,'#695843');
- for(let x of [-40,0,40])paint(x-4,-60,8,120,'#566059');
+ if(guide){
+ // Creek banks, tree canopies and road markings remain distinct from solid cover.
+ paint(-60,-6,120,12,'#856e4d');
+ for(let b of treeCrowns){
+ circle(b.x,b.z,b.r,'#1b3028');circle(b.x-.3,b.z-.4,b.r*.78,'#485740')
+ }
+ for(let x of [-40,0,40])for(let z of [-60,10])paint(x-4.5,z,9,50,'#747a6b')
+ }
+ for(let x of [-40,0,40])for(let z of [-60,10])paint(x-4,z,8,50,'#566059');
+ for(let x of bridges)paint(x-3.6,-10,7.2,20,'#778079');
+ if(guide){
+ for(let x of [-40,0,40])for(let z=-58;z<60;z+=5)if(Math.abs(z)>10)paint(x-.13,z,.26,2.6,'#c6ba8e');
+ for(let x of bridges)for(let k of [-1,1])paint(x+k*3.44,-10,.19,20,'#eee0b7')
+ }
  for(let i=-60;i<61;i+=10){line(i,-60,i,60,'#ffffff20',.21);line(-60,i,60,i,'#ffffff20',.21)}
  for(let b of buildings)paint(b.x-b.w/2,b.z-b.d/2,b.w,b.d,'#171f22');
  for(let b of solids)if(b.y1>.7&&b.y0<1.7)paint(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0,'#99a096');
- for(let a of units)if(a!==me&&!a.dead){
+ if(guide)fieldLandmarks(scale);
+ if(!guide||!opt.hc)for(let a of units)if(a!==me&&!a.dead){
  let p=!a.team||uav[0]>now&&a.kit.p!==1?a.p:a.loud?.until>now?a.loud.p:null;
  if(p)circle(p.x,p.z,1.3,teamColor(a))
  }
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
  if(relay){
  circle(relay.p.x,relay.p.z,relayRadius,relayColor(),.95);
- if(relay.warned){let [,u,v]=relaySites[(relay.index+1)%relaySites.length];circle(u,v,3,white,.7)}
+ if(!guide&&relay.warned){let [,u,v]=relaySites[(relay.index+1)%relaySites.length];circle(u,v,3,white,.7)}
  }
  if(rally){
  circle(rally.p.x,rally.p.z,3,blue,.65);
- for(let a of rally.goals.keys())circle(a.p.x,a.p.z,2.2,white,.36)
+ if(!guide||!opt.hc)for(let a of rally.goals.keys())circle(a.p.x,a.p.z,2.2,white,.36)
  }
- ctx.translate(me.p.x,me.p.z);ctx.rotate(me.yaw);ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2.3);ctx.lineTo(0,1.3);ctx.lineTo(2,2.3);ctx.fill();ctx.restore();
+ ctx.translate(me.p.x,me.p.z);ctx.rotate(me.yaw);
+ if(guide){
+ let k=clamp(4/scale,.75,1.2);
+ // Keep the contact visible even when the heading arrow covers its center.
+ if(emp){
+ for(let i of [0,1])if(dist(me.p,sites[i])<3.8*k)circle(0,0,5.9*k,i?red:blue,.55*k);
+ if(dist(me.p,emp.p)<3.8*k)circle(0,0,4.9*k,gold,.62*k)
+ }
+ ctx.scale(k,k);circle(0,0,3.8,'#081a24df');circle(0,0,3.8,gold,.38)
+ }
+ ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2.3);ctx.lineTo(0,1.3);ctx.lineTo(2,2.3);ctx.fill();ctx.restore();
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
 function relayHud(x,y){
@@ -4136,6 +4261,8 @@ function hudDraw(){
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  markerSpace.danger=threat&&!hc&&!targetingActive()&&!tab?warningPosition(threat,x,y):null;
  ctx.clearRect(0,0,w,h);
+ if(fieldMapOpen()&&!threat&&me.blind<=now){fieldMap(w,h);return}
+ if(!drill&&(threat||me.blind>now))keys.KeyM=false;
  if(emp&&(phase==='warm'||phase==='result'&&!killcamActive())){
  if(tab)scoreboard();else cyberBreak(w,h);
  return
