@@ -49,6 +49,12 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Hold **Tab** to compare time on the point.
 
+### Personal records
+
+Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
+
+![Team Deathmatch report showing a new 36-kill personal best, the previous mark and both team rosters](docs/records/deathmatch.jpg)
+
 ## Controls
 
 | Input | Action |
@@ -114,11 +120,11 @@ Hit gold for **100 points** or the red center for **150**. Each hit lights the n
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
 | The game does not load | Open the downloaded HTML directly, check WebGL and confirm the browser can reach [Three.js on jsDelivr](https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js). |
 
-Settings, custom classes and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
+Settings, custom classes, match records and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
 
 ## Inside the project
 
-[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted Chrome captures of the game. The opening shot hides the HUD. Frame counters in these software-rendered captures are not performance benchmarks.
+[**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The match report uses a preset previous record. Frame counters in these software-rendered captures are not performance benchmarks.
 
 Run `node --test` from the repository root for the Node regressions. For the optional [browser tests](tests/), install Playwright Core and Chromium separately. For example, in PowerShell with Node.js and npm installed, run the following from the repository root.
 

@@ -65,6 +65,18 @@ test('Cyber defaults to Hardcore unless explicitly disabled', () => {
   for (const hc of [undefined,null,'invalid',false,0])
     assert.equal(!!boot(JSON.stringify({mode:1,hc})).opt.hc, hc!==false && hc!==0);
 });
+test('match records upgrade independently and keep damaged saves recoverable', () => {
+  const legacy=boot(JSON.stringify({drillBest:200,swingBest:320,volume:0}));
+  const values=g=>['tdmBest','cyberBest','relayBest','drillBest','swingBest','volume'].map(k=>g.opt[k]);
+  assert.deepEqual(values(legacy),[0,0,0,200,320,0]);
+  assert.ok(!legacy.entries.has('dustline2.recovery'));
+  const raw=JSON.stringify({...legacy.opt,tdmBest:-2,cyberBest:8,relayBest:91});
+  const repaired=boot(raw);
+  assert.deepEqual(values(repaired),[0,8,0,200,320,0]);
+  assert.equal(repaired.entries.get('dustline2.recovery'),raw);
+  const next=boot(JSON.stringify({...repaired.opt,tdmBest:13,cyberBest:'7',relayBest:90}));
+  assert.deepEqual(values(next),[13,0,90,200,320,0]);
+});
 test('preserve extended kits before trimming to supported slots', () => {
   const {kits} = boot(null).opt;
   const raw = JSON.stringify({kits:[...kits,kits[0]]});
