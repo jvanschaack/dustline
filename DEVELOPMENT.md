@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve first-person firing effects. The drill clip shows large square casings close to the optic.
+1. Fix unintended weapon changes from horizontal scrolling and trackpad bursts.
 2. Review new player movement, shot feedback and class selection.
 3. Check bot lethality again with active human players before changing difficulty.
 
@@ -106,6 +106,12 @@ Work from a clean `main` after merging each focused branch. Check GitHub for ope
 
 ## 13 · Steel drill
 
-On `codex/steel-drill`, the lobby offers a 30-second challenge on the Mill Creek bridge. Try the active class against seven plates with real recoil, reloads, unlimited reserves and a saved personal best. Each hit changes the active plate. The timer waits for the first shot. Changing class while paused takes effect on retry.
+In [PR #16](https://github.com/jvanschaack/dustline/pull/16), the lobby offers a 30-second challenge on the Mill Creek bridge. Try the active class against seven plates with real recoil, reloads, unlimited reserves and a saved personal best. Each hit changes the active plate. The timer waits for the first shot. Changing class while paused takes effect on retry.
 
 All 25 Node tests and nine Chromium suites passed. Independent simulation checked 1,120 sample rays, all six weapons and transitions back to Cyber Attack. Fixed mistaken horizontal cues for targets above or below the scope. [Start](docs/drill/start.jpg) · [Hit](docs/drill/hit.jpg) · [Results](docs/drill/results.jpg) · [Four seconds of scripted aim](docs/drill/run.webm). The scripted player fired five shots, then let the timer run out. Human scoring difficulty remains unmeasured.
+
+## 14 · Firing effects and sight alignment
+
+On `codex/firing-effects`, spent cases tumble away from the aiming point. A shared procedural flash follows the muzzle and stays off for suppressed first-person shots. The iron and reflex sights stay on the camera ray through automatic fire. Swapping weapons no longer carries a flash to the new gun.
+
+[Hip fire before](docs/firing/oldhip.jpg) · [After](docs/firing/newhip.jpg) · [Reflex before](docs/firing/oldsight.jpg) · [After](docs/firing/newsight.jpg). These are scripted Chromium frames at 17 ms after firing. Removing duplicate effects changes the sequence of random samples, including individual shot spread, while preserving the distribution and fire rates. All 25 Node tests and nine Chromium suites passed. The casing pool capped at 56 and cleared on expiry. Independent testing observed stable renderer resource counts over 600 swaps.
