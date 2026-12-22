@@ -2123,8 +2123,12 @@ function weatherMaterial(mat,effect=false){
  fog=creekFog(mat.blending===T.AdditiveBlending);
  shader.fragmentShader=mistShader+'\n'+shader.fragmentShader
  }
- if(!effect&&(opt.weather===1||opt.weather===4||opt.weather===5)&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
+ if(!effect&&mat.isMeshStandardMaterial&&!mat.transparent){
+ // Three reuses a material's uniform table across cached programs.
+ // Keep the sampler available even for daytime and non-instanced
+ // variants or switching back can bind the shadow map as lamp light.
  shader.uniforms.lampPlan={value:duskLight};
+ if(shader.instancing&&(opt.weather===1||opt.weather===4||opt.weather===5))
  shader.fragmentShader='uniform sampler2D lampPlan;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightSpill)
  }
  shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
