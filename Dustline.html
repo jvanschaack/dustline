@@ -278,6 +278,20 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide{padding-block:5px}
  main>.wide h2{display:none}
 }
+.profileLink,#profileClose{color:#e6edf0;font:700 12px "Arial Narrow",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border:1px solid #ffffff54}
+.profileLink:hover,#profileClose:hover{color:var(--gold);border-color:currentColor}
+#profile{width:min(92vw,520px);color:inherit;border:0;border-top:3px solid var(--gold);background:#101b22;padding:clamp(14px,4vh,28px)}
+#profile::backdrop{background:#080e13c7;backdrop-filter:blur(5px)}
+#profile h2{font-size:clamp(25px,5vh,40px);margin:14px 0 10px}
+#profile p{font-size:15px;line-height:1.4;margin-bottom:12px}
+#profileStatus{color:var(--gold);font:14px/1.3 Consolas,monospace}
+#profile .boardActions{margin-top:20px;gap:12px}
+#profile .primary{margin:0;justify-content:center;height:44px;font-size:16px;letter-spacing:1px}
+@media(max-height:479px){
+ .profileLink{padding:3px 7px;font-size:11px}
+ #profile h2{margin-block:6px}#profile p{font-size:14px;margin-bottom:8px}
+ #profile .boardActions{margin-top:12px}#profile .primary{font-size:14px;height:36px}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -285,6 +299,17 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="range" onclick="enterMatch(true)"><kbd>30s</kbd> Steel drill</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
 <div class="veil" hidden id="overlay" role="dialog" aria-modal="true" aria-label="Controls"></div><div class="panel" id="board" hidden></div>
+<dialog class="panel" id="profile" aria-labelledby="profileTitle" aria-describedby="profileInfo profileStatus">
+ <div class="line"><div class="kicker">Offline profile</div><button id="profileClose" onclick="$('profile').close()">Back</button></div>
+ <h2 id="profileTitle"></h2>
+ <p id="profileInfo"></p>
+ <div id="profileStatus" role="status"></div>
+ <input hidden type="file" id="profileInput" accept=".json,application/json" aria-label="Choose Dustline profile">
+ <div class="boardActions">
+  <button class="primary" id="profileLeft"></button>
+  <button class="primary" id="profileRight"></button>
+ </div>
+</dialog>
 <!-- Three.js 0.160.0 from npm, package/build/three.min.js (unmodified).
 The MIT License
 
@@ -344,13 +369,14 @@ defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]})
 let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
 const relayLimit=90;
+const bestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
 let canSave=true;
 function saveNotice(message){
  sessionTag.textContent=message;sessionTag.classList.add('warning')
 }
-function restoreOptions(data){
+function restoreOptions(data,target=opt){
  let repaired=false;
  if(!data||typeof data!=='object'||Array.isArray(data))return false;
  function field(src,dest,key,valid){
@@ -358,17 +384,17 @@ function restoreOptions(data){
  if(valid(src[key]))dest[key]=src[key];else repaired=true
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
- for(let [key,,min,max] of sliders)field(data,opt,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
+ for(let [key,,min,max] of sliders)field(data,target,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
  for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
- field(data,opt,key,index(count,key==='enemies'?1:0));
- for(let key of ['drillBest','swingBest','tdmBest','cyberBest','relayBest'])
- field(data,opt,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
- opt.hc=opt.mode===1;
- for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,opt,key,v=>typeof v==='boolean'||v===0||v===1);
+ field(data,target,key,index(count,key==='enemies'?1:0));
+ for(let key of bestKeys)
+ field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit));
+ target.hc=target.mode===1;
+ for(let key of ['hc','shadows','darkFlash','toggleAim','reduceMotion'])field(data,target,key,v=>typeof v==='boolean'||v===0||v===1);
  if(Object.hasOwn(data,'kits')){
  if(!Array.isArray(data.kits))return false;
- if(data.kits.length>opt.kits.length)repaired=true;
- for(let [i,kit] of opt.kits.entries()){
+ if(data.kits.length>target.kits.length)repaired=true;
+ for(let [i,kit] of target.kits.entries()){
  let src=data.kits[i];
  if(!src||typeof src!=='object'||Array.isArray(src)){repaired=true;continue}
  for(let [key,count] of Object.entries({w:W.length-1,a:att.length,l:2,t:2,p:perks[0].length,q:perks[1].length,r:perks[2].length}))
@@ -4122,8 +4148,89 @@ function loadout(){
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
 icons.still='M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M1 12h9m4 0h9';
+// Portable profiles contain only playable choices. Presets expose streaks alone.
+const profileSettings=['sens','fov','volume','scale','shadows','darkFlash','toggleAim','reduceMotion','slot','weather','diff','mode','hc','allies','enemies'];
+const kitKeys=Object.keys(defaults(0));
+const sliderStep=(n,step)=>+(Math.round(n/step)*step).toFixed(2);
+function profileData(){
+ const fields=(src,keys)=>Object.fromEntries(keys.map(k=>[k,src[k]]));
+ const settings=fields(opt,profileSettings);
+ // Older saves accept intermediate values. Match the slider's visible step.
+ for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
+ return {format:'dustline',version:1,settings,records:fields(opt,bestKeys),
+ presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
+}
+function readProfile(data){
+ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||data.version!==1)return;
+ const {settings,records,presetStreaks,kits}=data;
+ if(!exact(settings,profileSettings)||!exact(records,bestKeys)||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
+ !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
+ // Use the save reader's range checks on a separate copy. Reject any repair.
+ const next={kits:classes.map((_,i)=>defaults(i))};
+ if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
+ if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
+ // A final blast can beat the team limit by up to nine extra kills. Cyber
+ // allows any number of drawn rounds. Drills award at most 150 per trigger.
+ const ceiling=150*(1+Math.ceil(drillSeconds*Math.max(...W.map(w=>w.rpm))/60));
+ if(next.tdmBest>=C.limit+10||next.drillBest>ceiling||next.swingBest>ceiling)return;
+ return next
+}
+const profileDialog=$('profile'),profileInput=$('profileInput');
+function profileAllowed(){return !playing&&page===2&&!$('menu').hidden&&$('overlay').hidden}
+function openProfile(){
+ if(!profileAllowed())return;
+ profileView();profileDialog.showModal()
+}
+function exportProfile(){
+ if(!profileAllowed()||!profileDialog.open)return;
+ const a=document.createElement('a');
+ a.download='Dustline-profile.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(profileData())],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+function profileView(next,message){
+ profileInput.value='';
+ const left=$('profileLeft'),right=$('profileRight');
+ $('profileTitle').textContent=next?'Import profile?':'Move your profile';
+ $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ 'Take your settings, classes and personal bests to another browser or copy of Dustline.';
+ const improved=next&&bestKeys.filter(k=>next[k]>opt[k]).length;
+ $('profileStatus').textContent=message||(next?
+ classes[next.slot]+' / '+W[next.kits[next.slot].w].name+' · '+(improved||'No')+' new best'+(improved===1?'':'s'):
+ canSave?'Local JSON file · No uploads':'Session only · Export before closing');
+ left.textContent=next?'Cancel':'Export file';
+ right.textContent=next?'Replace':'Import file';
+ left.onclick=next?()=>{profileView();right.focus()}:exportProfile;
+ right.onclick=next?()=>{
+ if(!profileAllowed()||!profileDialog.open)return;
+ for(const k of bestKeys)next[k]=Math.max(next[k],opt[k]);
+ Object.assign(opt,next);lighting();resize();menu(2);
+ profileView(null,canSave?'Profile imported · Best scores kept':'Imported for this session only');
+ $('profileClose').focus()
+ }:()=>profileInput.click();
+ if(next)left.focus()
+}
+profileDialog.onclose=()=>{
+ if(profileDialog.open)return;
+ profileView();
+ // Applying a profile redraws Settings, replacing the original opener.
+ if(profileAllowed())document.querySelector('.profileLink').focus()
+};
+profileInput.onchange=async()=>{
+ const file=profileInput.files[0];
+ if(!file||!profileAllowed()||!profileDialog.open)return;
+ let next;
+ if(file.size>0&&file.size<=16384&&/\.json$/i.test(file.name)&&(!file.type||file.type==='application/json')){
+ try{next=readProfile(JSON.parse(await file.text()))}catch{}
+ }
+ // Closing or picking another file while the browser reads cancels this request.
+ if(!profileAllowed()||!profileDialog.open||file!==profileInput.files[0])return;
+ if(next)profileView(next);
+ else profileView(null,'Invalid Dustline JSON file · Nothing changed')
+};
 function settings(){
- let s='<section class="wide"><div class="kicker">System</div><h2>Settings</h2>';
+ let s='<section class="wide"><div class="kicker">System</div><div class="line"><h2>Settings</h2>'+(playing?'':'<button class="profileLink" aria-haspopup="dialog" onclick="openProfile()">Offline profile</button>')+'</div>';
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+primary('Done','menu(0)')+'</section>'
 }
@@ -4337,6 +4444,13 @@ window.addEventListener('wheel',e=>{
  if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
+ if(profileDialog.open){
+ if(e.code==='Tab'){
+ const controls=[...profileDialog.querySelectorAll('button')],i=controls.indexOf(document.activeElement);
+ e.preventDefault();controls[(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus()
+ }
+ return
+ }
  let k=e.code;
  if(drill&&k==='KeyT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
  if(e.repeat||keys.KeyT)return;

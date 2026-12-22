@@ -618,6 +618,12 @@ Sending allies to a crossing gives their movement a purpose. Losing sight of the
 
 ## 81 · Dust and debris
 
-On `codex/blast-effects`, a short burst of sparks and hot fragments kicks up ground dust. Soot fades within 1.38 seconds. Reduced motion roughly halves the spread and dark flashbangs leave 38% of the glow. Bot muzzle smoke shares the translucent material. Damage and visibility rules stay the same.
+In [#88](https://github.com/jvanschaack/dustline/pull/88), a short burst of sparks and hot fragments kicks up ground dust. Soot fades within 1.38 seconds. Reduced motion roughly halves the spread and dark flashbangs leave 38% of the glow. Bot muzzle smoke shares the translucent material. Damage and visibility rules stay the same.
 
 Six matched blasts kept the same random sequence. Four draws hold up to 56 instances each. In a 500-blast stress run beside the farmhouse wall, CPU time per burst including effect updates rose from about 0.03 to 0.13 ms on this machine. Passed 27 Node checks and 14 focused Chromium tests, including hit direction. [Before and after at 30 fps](docs/blasts/compare.webm) · [First 100 ms](docs/blasts/after.jpg) · [400 ms](docs/blasts/dust.jpg) · [Both comfort settings](docs/blasts/comfort.jpg) · [Dusk airstrike](docs/blasts/air.jpg)
+
+## 82 · Portable profiles
+
+On `codex/offline-profile`, players can move their kits, streak choices, match setup, preferences and five records between standalone files. The lobby previews the incoming class and counts improvements. Cancel has focus. Applying retains the better score in each category. The version 1 JSON file is limited to 16 KiB. Older slider values round to the nearest visible step. Preset weapons stay fixed. Both copies need an export or import button.
+
+Two isolated Chromium contexts exchanged a real download without network requests. Cancel, stale reads, malformed files, blocked storage, menu focus and small windows passed along with 27 Node checks and eight browser tests. [Settings](docs/profile/settings.jpg) · [640×360 confirmation](docs/profile/preview.jpg) · [Result](docs/profile/success.jpg)
