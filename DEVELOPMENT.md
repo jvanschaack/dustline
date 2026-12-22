@@ -750,10 +750,18 @@ In 49 matched first opportunities, recoveries within 8.5 s rose from 12 to 29 an
 
 ## 100 · Sprint between firing rings
 
-On `codex/creek-run`, Creek run starts on the first shot and gives you 30 seconds to clear eight plates from four positions. Sprint, slide or take your time lining up center hits. The report separates time at each ring from the finish bonus. A run record upgrades the exported profile to version 2. The game accepts older profiles. Versions without Creek run cannot import version 2.
+In [#107](https://github.com/jvanschaack/dustline/pull/107), Creek run starts on the first shot and gives you 30 seconds to clear eight plates from four positions. Sprint, slide or take your time lining up center hits. The report separates time at each ring from the finish bonus. A run record upgrades the exported profile to version 2. The game accepts older profiles. Versions without Creek run cannot import version 2.
 
 Checked 14,960 standing sightlines and direct runs between rings at 30, 60 and 144 Hz. A scripted route with movement and firing inputs covered 38 m, hit eight centers and scored 1,410 in 8.65 seconds. Independent review caught a leftover ring in a new session and ambiguous directions beneath the bridge. Both have regression checks. Passed 27 Node tests and all 68 Chromium suites. The portable file passed course, profile and mouse checks in offline Chrome 159. [Opening ring](docs/course/start.jpg) · [Crossing](docs/course/move.jpg) · [Bridge](docs/course/bridge.jpg) · [Split times](docs/course/report.jpg) · [Scripted run](docs/course/run.webm)
 
 ### Design review
 
 Players can now practice the same sprint, brake and fire sequence they need to cross Mill Creek under pressure. Three short drills cover stationary aim, tracking and movement. Leave the lobby at that until players have tried them. More important in matches is learning how to survive a gunship. Check whether players can locate one, tell when a shot connects and see why returning fire is worth the risk. Keep watching rescue duration and small-team Relay travel before adjusting match balance.
+
+## 101 · Return fire at a gunship
+
+On `codex/anti-air`, hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
+
+Independent review reproduced an old hull percentage returning when a second aircraft crossed the sight and went down. The latest hit now replaces the first, including on destruction. Passed 27 Node checks and nine Chromium suites.
+
+A scripted burst tracked a gunship with return fire held for the test. The Rampart needed 19 direct hits, about 1.7 seconds at full cadence. A gunship can kill an exposed soldier sooner. Try breaking cover while it engages another target. [Before](docs/counter/before.jpg) · [Scoped hit](docs/counter/hull.jpg) · [Compact](docs/counter/compact.jpg) · [Burst](docs/counter/burst.jpg) · [Destroyed](docs/counter/down.jpg)
