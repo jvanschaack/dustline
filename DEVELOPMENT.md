@@ -834,8 +834,14 @@ The new briefing and visible combat cues reward observation without adding keys.
 
 ## 111 · Recognize an opponent's weapon
 
-On `codex/silhouettes`, the six weapons have distinct outlines on both teams. Look for the Flicker's extended magazine, Rampart belt box, long Lodestar barrel, wooden Bracken pump or a short Skiff. Reloads and replays follow the equipped weapon. The flash, smoke and tracer begin at the firing pose, with a wall check. Hit detection still starts at the eye.
+In [#118](https://github.com/jvanschaack/dustline/pull/118), the six weapons have distinct outlines on both teams. Look for the Flicker's extended magazine, Rampart belt box, long Lodestar barrel, wooden Bracken pump or a short Skiff. Reloads and replays follow the equipped weapon. The flash, smoke and tracer begin at the firing pose, with a wall check. Hit detection still starts at the eye.
 
 In a frozen 960 × 540 view of all 19 other soldiers cycling through six weapon types, the ready view rose from 113 to 123 draws and added 2,780 triangles. Chrome medians across 28 warmed redraws per case on an RX 7900 XTX changed from 1.95 to 2.20 ms ready and 1.90 to 2.00 ms with six reloading. Shared-machine timing varied. These exclude simulation. Repeated swaps reused the same batches. Passed 27 Node checks and 16 Chromium suites, including 288 muzzle alignments, a near-wall test and 10,800 reload poses.
 
 [Former Skiff](docs/silhouettes/before.jpg) · [Sidearm](docs/silhouettes/skiff.jpg) · [Sniper shot](docs/silhouettes/fire.jpg) · [Scripted comparison](docs/silhouettes/compare.webm)
+
+## 112 · Enter beside the stairs
+
+On `codex/west-door`, the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
+
+From three metres outside, routes to the foot of the stairs went from 20–23 grid steps to 5–6. Passed 27 Node checks and all 81 browser suites using isolated pages in shared Chromium processes. An offline Chrome Relay run included a two-ally rally, stable aim after closing the map, firing, reloading and throwing. All 24 standing crossings and four upper-floor rallies passed. In eight seeded 90-second Deathmatch openings, combined scores changed from 163–156 to 156–161. That sample cannot establish balance. [Before](docs/west-door/before.jpg) · [After](docs/west-door/after.jpg) · [Steps](docs/west-door/steps.jpg) · [Scripted walk upstairs](docs/west-door/walk.webm)
