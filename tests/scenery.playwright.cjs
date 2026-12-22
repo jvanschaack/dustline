@@ -72,6 +72,17 @@ async function run(){
         check(spawn.calls<155,'outdoor draw count');
         samples.push([weather,shadows,scope.calls,scope.triangles,full.triangles]);
       }
+      // Level views over a terrain seam used to draw the creek bed over the bridge
+      // on SwiftShader. Read the actual framebuffer, including the foreground.
+      Object.assign(opt,{slot:0,weather:0,shadows:1});
+      lighting();start(true);me.pitch=0;
+      for(const [x,z,yaw] of [[0,6,0],[0,10,0],[0,26,0],[4,15,-pi/2]]){
+        me.p.set(x,0,z);me.yaw=yaw;
+        const {pixels}=draw();
+        let black=0;
+        for(let i=0;i<pixels.length;i+=4)if(!(pixels[i]||pixels[i+1]||pixels[i+2]))black++;
+        check(black<100,'black terrain at '+[x,z,yaw]+' covered '+black+' pixels');
+      }
       check(!gl.getError(),'WebGL error');
       return samples;
     });
