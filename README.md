@@ -47,7 +47,7 @@ The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/int
 
 Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
 
-Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Hold **Tab** to compare time on the point.
+Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
 ### Personal records
 
@@ -96,6 +96,10 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 ### Squad tactics and resupply
 
+![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
+
+Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
+
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
@@ -107,7 +111,9 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 Choose **Steel drill** in the lobby to practice with your active kit. Press **M** before firing to switch between fixed and swinging plates. The first shot starts a 30-second run.
 
-Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time. **Try again** repeats the same drill. The middle results button switches drills. The browser keeps separate personal bests.
+Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
+
+To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 
 ## Mouse and performance
 

@@ -108,6 +108,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 #board .boardActions button{margin:0}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
+.drillActions kbd{margin:0;border-color:currentColor;color:inherit}
 .boardActions button:first-child{background:#27343c;color:white}
 .boardActions button:first-child:focus-visible,.boardActions button:first-child:hover{outline:2px solid white;outline-offset:-4px}
 @media(max-width:900px),(max-height:610px){
@@ -122,6 +123,10 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-width:620px){
  .rosters{grid-template-columns:1fr}.report{flex-wrap:wrap}.boardActions button{font-size:12px;padding:0 8px}
+ .drillActions{display:grid;grid-template-columns:.8fr 1fr 1.15fr;gap:8px}
+ .drillActions button{width:auto;padding:0 5px;letter-spacing:.4px;justify-content:center;gap:5px}
+ .drillActions svg{display:none}
+ .drillActions kbd{min-width:17px;padding:1px 2px}
  #board .resultLine{grid-template-columns:1fr auto}
  .resultLine>h2{grid-column:2}
  .personalBest{grid-column:1/-1;grid-row:2;display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -420,7 +425,7 @@ function batch(){
  for(let {m,geo,list} of batches.values()){
  let g=geo;
  if(M[m].map&&geo===cube){g=cube.clone();let uv=g.attributes.uv;for(let i=0;i<uv.count;i++){let side=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(side<2?1.7:2),uv.getY(i)*1.4)}}
- let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
+ let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=geo!==decking&&!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
  if(m==='weed'||m==='straw'){
  o.instanceMatrix.setUsage(T.DynamicDrawUsage);
  grassCells.push({mesh:o,source:o.instanceMatrix.array.slice()})
@@ -475,8 +480,73 @@ function box(m,x,y,z,w,h,d,thin=false){part(m,x,y,z,w,h,d);collider(m,x,y,z,w,h,
 // Mill Creek • layout and landmarks
 const layout=[['barn',19,-24,15,20,'red'],['farm',-21,22,15,17,'white'],['mill',-20,-25,16,19,'brick'],['depot',22,25,14,17,'stucco'],['shed',-47,-37,13,10,'tin'],['shed',46,37,12,11,'red']];
 const bridges=[0,-39],bank=z=>-2.4*clamp((10-Math.abs(z))/4,0,1),ground=(x,z)=>bridges.some(t=>Math.abs(x-t)<3.6)?0:bank(z);
+// A floor sits on the existing terrain plane. The same room boundary
+// selects the surface for footfalls, debris and bullet strikes.
+function roomSurface(p,fallback){
+ if(Math.abs(p.y)<.01)for(let b of buildings){
+ if(Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2)return b.surface
+ }
+ return fallback
+}
+const decking=new T.PlaneGeometry().rotateX(-pi/2);
+function finishFloor(type,x,z,w,d){
+ const home=type==='farm',boards=home||type==='barn',bay=type==='depot'||type==='mill';
+ const key=home?'parlor':boards?'threshing':bay?'loading':'workshop';
+ if(!M[key]){
+ let canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=canvas.height=768;
+ // Keep texture variation independent of both the layout and the match.
+ let n=529;
+ const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ function rect(a,b,u,v,color){c.fillStyle=color;c.fillRect(a,b,u,v)}
+ rect(0,0,768,768,boards?'#553925':'#625f57');
+ if(boards){
+ let colors=home?['#bc8856','#b78454','#b88050','#ab734b']:['#856846','#88674c','#866549','#896d53'];
+ for(let i=0;i<48;i++)for(let j=0;j<5;j++){
+ let a=i*16,b=(j-1)*192+i*64%192;
+ rect(a,b,15,191,colors[Math.floor(next()*4)]);
+ for(let t of [2,12])for(let end of [5,186])rect(a+t,b+end,1.3,1.6,'#573f2a');
+ for(let k=0;k<14;k++)rect(a+next()*15,b+next()*115,1,75*next(),next()<.5?'#fff3bd16':'#35150623')
+ }
+ }else{
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+ let a=i*128,b=j*128;
+ rect(a,b,127,127,['#9c998d','#a29e94','#a5a195','#a19f95'][Math.floor(next()*4)]);
+ rect(a,b,126,1,'#ffffff40')
+ }
+ }
+ if(home){
+ // Woven runner between the two crates.
+ for(let [pad,col] of [[0,'#59312a'],[3,'#963725'],[6,'#f4cd87'],[9,'#234849'],[19,'#daa164'],[22,'#842e22']])
+ rect(324+pad,148+pad,120-2*pad,472-2*pad,col);
+ for(let i=0;i<7;i++){
+ c.save();c.translate(384,204+i*60);c.rotate(pi/4);
+ for(let [r,col] of [[18,'#edb561'],[14,'#1f4344'],[8,'#dd9147'],[4,'#8d3b29']])rect(-r,-r,2*r,2*r,col);
+ c.restore()
+ }
+ for(let i=0;i<40;i++)for(let b of [141,620])rect(324+i*3,b,1.7,7,'#f4cf93')
+ }else if(bay){
+ for(let a of [300,463]){
+ rect(a,0,5,768,'#f5b52a');
+ for(let b of [0,680])for(let i=0;i<6;i++)rect(a+(a===300?-10:8),b+i*15,7,8,'#ffc441')
+ }
+ for(let b of [19,746])for(let a=325;a<456;a+=21)rect(a,b,13,4,'#efe4b2')
+ }
+ for(let i=0;i<38500;i++)rect(next()*768,next()*768,1+next()*2,boards?next()*7:2,i%2?'#36190020':'#fff5c61d');
+ // Baked contact shading near the walls.
+ for(let i=0;i<4;i++){
+ let g=c.createLinearGradient(0,0,0,55);
+ g.addColorStop(0,'#1b0e066b');g.addColorStop(1,'#1b0e0600');
+ rect(0,0,768,55,g);c.translate(768,0);c.rotate(pi/2)
+ }
+ let map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ M[key]=new T.MeshStandardMaterial({map,roughness:.92,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+ }
+ part(key,x,0,z,w,1,d,0,0,0,decking);
+ return boards?'wood':'cement'
+}
 function building([type,x,z,w,d,m]){
- const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d});
+ const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
  let l=side?d:w,offset=(side?w:d)/2*s;
  function segment(a,b,y,h,mat=m,solid=true,thick=.28){
@@ -496,6 +566,25 @@ function building([type,x,z,w,d,m]){
  }
  }
  segment(last,l/2,base,3.3);
+ // Extend the interior baseboard only as far as each jamb.
+ if(!level){
+ let opening=barn&&!side?2.35:1.28;
+ for(let k of [-1,1]){
+ let mid=k*(l/2+opening)/2,length=l/2-opening;
+ function rail(mat,height,size,depth){
+ let f=offset-s*(.137+depth/2);
+ part(mat,x+(side?f:mid),height,z+(side?mid:f),side?depth:length,size,side?length:depth)
+ }
+ if(type==='farm'){
+ rail('truck',.41,.82,.014);
+ rail('trim',.84,.067,.05);
+ rail('wood',.07,.14,.048)
+ }else{
+ rail(barn?'wood':'slate',.16,.32,.022);
+ if(two)rail(barn?'trim':'ochre',.32,.045,.027)
+ }
+ }
+ }
  }
  for(let t of [-1,1])segment(t*l/2-.13,t*l/2+.13,0,H,'trim',false,.41);
  segment(-l/2,l/2,H-.21,.21,'trim',false,.4);
@@ -511,6 +600,11 @@ function building([type,x,z,w,d,m]){
  for(let i=0;i<16;i++){let h=(i+1)*3.3/16;box('wood',sx,h/2,z+3-(i+.5)*.375,2.4,h,.375)}
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});part('wood',sx+1.18,2.6,z,.11,.13,6.9,.5);
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
+ for(let k of [-1,1]){
+ let ax=x+k*2.55;
+ part('dark',ax,3.04,z,1.6,.13,.53);
+ part('lamp',ax,2.965,z,1.47,.05,.42)
+ }
  if(type==='farm'){box('brick',x+w*.32,4.8,z-2,1,9.6,1);part('dark',x+w*.32,9.65,z-2,1.3,.26,1.3)}
  }
  if(type==='mill'||type==='depot'){box('cement',x,H+.08,z,w+.6,.25,d+.6);for(let k of [-1,1]){part('brick',x,H+.55,z+k*d/2,w,.84,.38);part('brick',x+k*w/2,H+.55,z,.38,.84,d)}part('tin',x+3,H+1,z,3,1.7,4)}
@@ -790,6 +884,105 @@ function prairieTuft(){
  for(let m of [M.weed,M.straw]){m.side=T.DoubleSide;m.vertexColors=true;m.onBeforeCompile=grassShader}
  return g
 }
+// The same atlas supplies the canopy lettering and the four mechanical meters.
+function fuelStation(){
+ const art=document.createElement('canvas'),g=art.getContext('2d');
+ art.width=1024;art.height=768;
+ const bar=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const text=(s,x,y,size,c,font='Impact, sans-serif')=>{
+ g.textAlign='center';g.font='bold '+size+'px '+font;g.fillStyle=c;g.fillText(s,x,y)
+ };
+ const ivory='#ffefc6',navy='#143441',amber='#ffb844',oxide='#bd402b';
+ bar(0,0,1024,512,navy);
+ // Winged prairie sun and speed stripes.
+ for(let i=0;i<3;i++)for(let side of [0,1]){
+ let w=136-i*36;bar(side?843:181-w,49+32*i,w,18,i?oxide:amber)
+ }
+ g.beginPath();g.arc(267,92,68,0,pi*2);g.fillStyle=amber;g.fill();
+ for(let j=0;j<4;j++)bar(192,88+j*19,150,6+j*2,navy);
+ g.save();g.translate(580,0);g.transform(1,0,-.14,1,14,0);
+ text('MILL CREEK',0,126,101,ivory);g.restore();
+ bar(0,190,1024,322,ivory);
+ bar(21,205,982,280,navy);
+ for(let j=0;j<2;j++){
+ let y=222+120*j;
+ text(j?'GALLONS':'SALE   $',244,y+69,52,ivory,'Arial Narrow');
+ bar(422,y,544,98,'#d7ddbd');
+ text(j?'006.42':'024.33',689,y+80,91,'#1b3130','Consolas')
+ }
+ for(let i=0;i<4;i++){
+ bar(256*i,512,256,256,navy);
+ text('0'+(i+1),256*i+128,684,146,ivory);
+ bar(256*i+51,704,154,11,amber)
+ }
+ let map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ M.sign=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.22});
+ // Bake all twenty faces into one draw.
+ const positions=[],uv=[];
+ function sign(x,y,z,angle,w,h,top,height,left=0,width=1024){
+ for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+ let d=(u-.5)*w;
+ positions.push(x+d*Math.cos(angle),y+(v-.5)*h,z-d*Math.sin(angle));
+ uv.push((left+u*width)/art.width,1-(top+(1-v)*height)/art.height)
+ }
+ }
+ let number=0;
+ const cream=0xffe8ba,red=0xb83521,blue=0x123342,black=0x23292b;
+ // Hold the gameplay footprint constant. The cream pump body remains penetrable.
+ M.pump=fieldGear.clone();
+ const pump=rigidPart(b=>{
+ b(black,0,.08,0,1.12,.16,.78);
+ b(red,0,.56,0,1.07,.83,.73);
+ b(cream,0,1.46,0,1.10,1.04,.75);
+ b(blue,0,1.02,0,1.12,.09,.77);
+ b(red,0,1.965,0,1.12,.095,.77);
+ for(let s of [-1,1]){
+ b(blue,0,1.48,.38*s,.93,.6,.042);
+ b(black,.33,1.13,.38*s,.19,.068,.038);
+ for(let j=0;j<3;j++)b([0x4b9167,0xffbb38,red][j],-.34+j*.14,1.13,.38*s,.1,.067,.04);
+ for(let j=0;j<3;j++)b(blue,0,.27+j*.05,.369*s,.69,.018,.012);
+ b(cream,0,.81,.369*s,1.07,.055,.015)
+ }
+ // A looped black hose, handle and trigger guard on the aisle side.
+ b(black,.57,1.24,0,.065,.36,.16);
+ b(0xebaa30,.606,1.24,.034,.084,.26,.073,cube,.24);
+ const path=[[1.61,-.18],[1.66,-.28],[1.59,-.36],[.43,-.36],[.25,-.28],[.19,-.1],[.25,.09],[.43,.18],[1.06,.1]];
+ for(let j=1;j<path.length;j++){
+ let [y,z]=path[j-1],[u,v]=path[j];
+ b(black,.613,(y+u)/2,(z+v)/2,.055,Math.hypot(u-y,v-z)+.025,.055,cube,Math.atan2(v-z,u-y))
+ }
+ }).children[0].geometry;
+ box('stucco',44,4.73,18,17,.44,13);
+ part('rust',44,4.86,18,17.15,.24,13.15);
+ part('trim',44,4.55,18,17.1,.12,13.1);
+ for(let s of [-1,1]){
+ sign(44,4.77,18+s*6.59,s<0?pi:0,4.9,.82,3,178);
+ sign(44+s*8.59,4.77,18,s*pi/2,4.9,.82,3,178);
+ part('dark',44,4.43,18+4*s,16.56,.13,.22);
+ part('dark',44+s*5,4.41,18,.22,.18,12.7);
+ for(let dx of [-3.7,3.7]){
+ part('dark',44+dx,4.455,18+s*2.7,1.73,.14,.44);
+ part('lamp',44+dx,4.37,18+s*2.7,1.56,.05,.33)
+ }
+ }
+ for(let x of [39,49])for(let z of [14,22]){
+ box('rust',x,2.2,z,.48,4.6,.48);
+ collider('tin',x,1,z+1,1.1,2,.75,true);
+ part('pump',x,0,z+1,1,1,1,0,x===39?0:pi,0,pump);
+ for(let s of [-1,1]){
+ sign(x,1.48,z+1+s*.404,s<0?pi:0,.89,.552,191,315);
+ sign(x+s*.555,1.51,z+1,s*pi/2,.4,.4,516,248,number*256+4,248)
+ }
+ number++;
+ part('trim',x,3.42,z,.51,.22,.51);
+ part('dark',x,.36,z,.52,.72,.52)
+ }
+ const labels=new T.BufferGeometry();
+ labels.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ labels.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ labels.computeVertexNormals();
+ part('sign',0,0,0,1,1,1,0,0,0,labels)
+}
 function makeMap(){
  for(let s of [-1,1]){
  for(let i=-7;i<8;i++)for(let j=0;j<7;j++)part(Math.abs(i)%5===0?'road':rng()>.23?'grass':'dirt',i*8,-.13,s*(14+j*8),8,.26,8);
@@ -800,9 +993,7 @@ function makeMap(){
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
  for(let x of bridges){box('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
  layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
- // Service station
- box('stucco',44,4.73,18,17,.44,13);part('rust',44,4.62,18,17.1,.38,13.1);
- for(let x of [39,49])for(let z of [14,22]){box('rust',x,2.2,z,.48,4.6,.48);box('white',x,1,z+1,1.1,2,.75,true);part('dark',x,1.43,z+1,.94,.54,.84);part('rust',x,.44,z+1,1.17,.9,.84)}
+ fuelStation();
  for(let s of [-1,1]){
  for(let i=0;i<9;i++){let x=(i-4)*12;box(i%2?'brick':'cement',x,1.42,48*s,7,2.84,1);crate(x+3,46*s,1.52)}
  for(let [x,z] of [[-52,17],[-34,14],[-9,36],[31,39],[54,29],[8,23],[48,49],[-29,42],[52,12],[-43,25],[-55,43],[24,45],[-36,38]])tree(x*s,z*s,.87+rng()*.62,rng()<.36);
@@ -1169,7 +1360,7 @@ function movement(a,v,speed){
  let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,a.h))a.vy=0;else p.y=next}
- if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||'grass';sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
+ if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
 }
 function mantleClear(from,to,h){
  // Sweep the full standing, crouched or prone body up and then over the ledge.
@@ -1325,7 +1516,8 @@ function fire(a){
  let t=(lo+hi)*.5;
  if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
  }
- p.addScaledVector(ray,lo-hitInfo.t)
+ p.addScaledVector(ray,lo-hitInfo.t);
+ hitInfo.obj.m=roomSurface(p,hitInfo.obj.m)
  }
  if(!contact&&(hitInfo.entry||hitInfo.obj)){
  let e=hitInfo.entry;
@@ -2054,7 +2246,7 @@ function equipment(){
  }}
 }
 // A fixed firing line gives every loadout the same seven clear sight lines.
-const plateRadius=.55,bullRadius=.18,drillSeconds=30;
+const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
 // Travel limits keep each target clear of both the scenery and its neighbors.
 const swingArcs=[[-.78,.54],[-.17,.65],[-.72,.78],[-.76,.37],[-.49,.25],[-.74,.76],[-.78,.78]];
 function setupDrill(){
@@ -2122,7 +2314,12 @@ function drillHud(x,y){
  paint(x-161,20,322,55,ink);paint(x-161,73,322*clamp(remaining/drillSeconds,0,1),3,gold);
  label(drill.moving?'SWING DRILL':'STEEL DRILL',x-145,36,13,gold,'left');
  label(me.score+' PTS',x-145,57,18,white,'left','Consolas');
- label(timeStr(remaining),x,48,23,remaining<6?red:white,'center','Consolas');
+ let best=drill.moving?opt.swingBest:opt.drillBest;
+ label(timeStr(remaining),x,drill.shots||best?38:48,23,remaining<6?red:white,'center','Consolas');
+ if(drill.retryAt){
+ label('RELEASE TO CANCEL',x,57,11,gold);
+ paint(x-46,65,92,3,'#65727c');paint(x-46,65,92*clamp(1-(drill.retryAt-now)/retryHold,0,1),3,gold)
+ }else if(drill.shots||best)label(drill.shots?'HOLD T TO RETRY':'BEST  '+best,x,60,12,gold);
  label('HITS',x+145,36,13,gold,'right');
  label(drill.hits+' / '+drill.shots,x+145,57,17,white,'right','Consolas');
  let p=drill.plates[drill.active].p,v=p.clone().project(camera);
@@ -2159,7 +2356,8 @@ function finishDrill(){
  let board=$('board');
  board.innerHTML='<div class="line"><div><div class="kicker">'+(drill.moving?'Swing drill':'Steel drill')+' &nbsp; / &nbsp; 30s</div><h2>'+(record?'New best':'Drill complete')+'</h2></div><h2 style="color:'+gold+'">'+me.score+' PTS</h2></div>'+
  '<div class="report">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
- '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+primary('Try again','rematch()')+'</div>';
+ '<div class="boardActions drillActions">'+primary('Lobby','quit()')+primary(drill.moving?'Fixed plates':'Swing plates','rematch(true)')+
+ '<button class="primary" aria-keyshortcuts="T" onclick="rematch()">Try again <kbd aria-hidden="true">T</kbd></button></div>';
  board.hidden=false;board.querySelector('button:last-child').focus({preventScroll:true})
 }
 // Cyber equipment shares rigid geometry across carriers, rounds and side changes.
@@ -2393,14 +2591,25 @@ function moveRelay(){
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
  r.next=V(nx,0,nz);r.scouts=[];
- // Spread arrivals across clear ground inside the perimeter.
+ // Reserve a separate spot for each of the 19 possible bots, skipping blocked or repeated cells.
  r.spots=[];
- for(let i=0;i<20;i++){
+ for(let i=0;i<60&&r.spots.length<19;i++){
  let theta=i*2.4,d=1+3.4*(i%5)/4,u=x+Math.round(Math.sin(theta)*d),v=z+Math.round(Math.cos(theta)*d);
- if(grid[node(u,v)]&&ground(u,v)===0&&!r.spots.some(p=>p.x===u&&p.z===v))r.spots.push(V(u,0,v))
+ let p=V(u,0,v);
+ if(grid[node(u,v)]&&ground(u,v)===0&&inZone({p})&&!r.spots.some(q=>q.x===u&&q.z===v))r.spots.push(p)
  }
  for(let a of units){a.path=[];a.nextPath=0}
  if(now>1){sound(640,.32,.34);sound(960,.19,.22)}
+}
+// Near the point, plan around teammates who have settled on the approach.
+// Only mask their cells on a local copy of the ground grid.
+function relayRoute(a,g){
+ if(a.p.y>0||a.p.distanceTo(relay.p)>12)return route(a.p,g);
+ let free;
+ for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&inZone(u)){
+ free??=grid.slice();free[node(u.p.x,u.p.z)]=0
+ }
+ return free?floorRoute(a.p,g,free):route(a.p,g)
 }
 function relayLogic(){
  let r=relay,end=Math.min(now,ends);
@@ -2653,10 +2862,11 @@ const guardOffsets=[[4,9],[0,3],[-6,0],[6,0],[-4,6],[4,6],[-2,7],[2,7],[-4,9],[0
 function guardPost(a){
  let posts=emp.posts??=guardOffsets.map(([x,z])=>emp.p.clone().add(V(x,0,z*side(a.team))));
  let i=a.id%posts.length;
- // Give the squad room to fan out first. Accept a tighter fallback once
- // the entrance has cleared so a stranded guard can still cover the device.
- let spacing=emp.end-now>C.fuse-3?2:.75;
- if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<11&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
+ // Fan out and keep the approach truck clear in the first wave.
+ // Late arrivals can cover from the truck if a standing teammate fits.
+ let elapsed=now-(emp.end-C.fuse),late=elapsed>=6;
+ let spacing=elapsed<3?2:late?.61:.75;
+ if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<(late?12:10.5)&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }
@@ -2832,18 +3042,22 @@ function bot(a){
  let guard=emp&&a.guard?.down&&a.guard;
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
- if(posted||holding||guard||covering||protecting||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
+ let toZone=relay?.spots.includes(g);
+ a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
+ if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
- if(pathBudget&&now>a.nextPath){a.path=route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
+ if(pathBudget&&now>a.nextPath){a.path=toZone?relayRoute(a,g):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
  let dest=a.path.at(-1)||g;v=dest.clone().sub(a.p);v.y=0;
  if(v.length()>.2){v.normalize();speed=botSpeed(a);
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
- v.addScaledVector(dir(a.yaw+pi/2),headingToPost?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
- if(headingToPost)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
+ let crowded=headingToPost||toZone;
+ v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
+ if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
  }
@@ -3292,7 +3506,13 @@ function enterMatch(practice=false){
  tryCanvasClick=true;requestCapture();
  try{audioOn()}catch{audio=null}
 }
-function resetKeys(){for(let k in keys)keys[k]=false;if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()}
+function resetKeys(){
+ for(let k in keys)keys[k]=false;
+ if(drill)drill.retryAt=0;
+ if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;
+ // Ignore the tail of a trackpad gesture that began before a reset.
+ wheelUsed=true;mouse.fill(false);tap=tab=false;lastShift=-9;resetCursor()
+}
 document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();
@@ -3404,7 +3624,14 @@ window.addEventListener('wheel',e=>{
  if(Math.abs(wheelY)>Math.abs(wheelX))swap(me.weapon===5?me.kit.w:5)
 },{passive:false});
 onkeydown=e=>{
- let k=e.code;if(paused){
+ let k=e.code;
+ if(drill&&k==='KeyT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if(e.repeat||keys.KeyT)return;
+ if(finished){rematch();return}
+ if(!paused&&drill.shots){keys.KeyT=true;drill.retryAt=now+retryHold}
+ return
+ }
+ if(paused){
  if(k==='KeyH'&&!finished)help(false);
  if(k==='Escape')hideHelp();
  if(k==='Tab'&&!$('overlay').hidden){
@@ -3445,7 +3672,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -3662,8 +3889,23 @@ function grenadeWarning(g,{u,v,angleTo}){
  circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
  line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
 }
+// The opaque scope surround hides most of a wide framebuffer. Clip only the
+// color pass, with a two-pixel HUD margin for antialiasing and render scaling.
+const scopeRadius=h=>h*.438;
+function scopeVisible(){
+ return !paused&&!me.dead&&scoped(me)&&ads>.88&&!(emp&&(phase==='warm'||phase==='result'))
+}
+function drawThroughScope(){
+ let r=scopeRadius(hud.height)+2;
+ let x=Math.max(0,Math.floor(world.width*(.5-r/hud.width)));
+ let y=Math.max(0,Math.floor(world.height*(.5-r/hud.height)));
+ renderer.setScissor(x,y,world.width-2*x,world.height-2*y);
+ renderer.setScissorTest(true);
+ try{renderer.render(scene,camera)}
+ finally{renderer.setScissorTest(false)}
+}
 function drawScope(x,y,h){
- const r=h*.438,step=r/17;
+ const r=scopeRadius(h),step=r/17;
  ctx.save();ctx.translate(x,y);
  ctx.beginPath();ctx.rect(-x,-y,x*2,h);ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#090b0c';ctx.fill('evenodd');
  circle(0,0,r,ink,6);circle(0,0,r+5,'#3a4144',1);
@@ -3787,7 +4029,7 @@ function cyberBreak(w,h){
 }
 function hudDraw(){
  markerBoxes.length=nameBoxes.length=0;
- let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
+ let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scopeVisible();
  let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
@@ -4000,7 +4242,11 @@ function sampleReplay(){
 function tick(){
  now+=dt;frame++;pathBudget=1;arc.forEach(o=>o.visible=false);
  if(drill){
- if(drill.shots&&now>=ends){finishDrill();return}
+ if(drill.shots&&now+1e-6>=ends){finishDrill();return}
+ // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
+ if(drill.retryAt&&now+1e-6>=drill.retryAt){
+ stopImpacts();resetKeys();start(drill.moving?'swing':true);return
+ }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
  if(paused&&impactSources.size)stopImpacts();
@@ -4083,7 +4329,8 @@ function loop(ms){
  for(let o of hidden)o.visible=false;
  renderer.render(scene,camera);
  for(let o of hidden)o.visible=true
- }else renderer.render(scene,camera);
+ }else if(scopeVisible()&&!(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate))drawThroughScope();
+ else renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}
  hudDraw()
