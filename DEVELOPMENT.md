@@ -980,10 +980,16 @@ Passed 27 Node checks and 14 Chromium suites, including 10,800 reload poses, rep
 
 ## 133 · Where the sight was when you fired
 
-On `codex/shot-group`, Steel and Swing plot one mark per trigger pull against the gold plate at firing time. Cycle through distances to check whether a correction holds at longer ranges. A consistent direction across at least three misses can prompt a tip. The report lasts for this round only. Scores and hit rules are unchanged. Two identical Swing sequences scored 2,550 points with 20 hits in 25 shots. The report now shows that four misses started to the right.
+In [#140](https://github.com/jvanschaack/dustline/pull/140), Steel and Swing plot one mark per trigger pull against the gold plate at firing time. Cycle through distances to check whether a correction holds at longer ranges. A consistent direction across at least three misses can prompt a tip. The report lasts for this round only. Scores and hit rules are unchanged. Two identical Swing sequences scored 2,550 points with 20 hits in 25 shots. The report now shows that four misses started to the right.
 
 Passed 27 Node checks and 93 Chromium suites. Verified keyboard focus, a single mark for a shotgun shell, facing away, ten layouts and a nine-hit scripted offline Chrome round with mouse input. [Before](docs/shot-group/before.jpg) · [After](docs/shot-group/after.jpg) · [One distance](docs/shot-group/filter.jpg) · [Compact](docs/shot-group/compact.jpg)
 
 ### Design review
 
 A visible rifle over a rail, a second hit bearing and the drill plot give the player a chance to learn from an exchange. The next gap is squad trust. A defender can still spend a short fuse behind a wall, and the map cannot express a flanking order below the deck. Address both before adding more commands. Give Station a silhouette and sign players can recognize from the road. Keep watching actual match feedback before tuning the side switch.
+
+## 134 · Reach the device before the fuse runs out
+
+On `codex/site-run`, defenders with six seconds left account for a short detour around the terminal wall. A clear approach can beat a Technician behind cover. A viable hold keeps priority. Blocked ground routes share an estimate by starting cell for the current plant.
+
+With 3.43 seconds remaining, a pair just outside the ring went from 0 to 56 successful defuses across 56 staged cases at both sites, 45 and 60 Hz. The open teammate began at 0.183 s and finished at 3.183 s in a 60 Hz example. An open lane still favored the Technician. Passed 27 Node checks and 14 Chromium suites including 120 previous defuse attempts. These are simulations of short approaches. [Before](docs/site-run/before.jpg) · [After](docs/site-run/after.jpg)

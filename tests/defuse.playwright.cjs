@@ -23,10 +23,10 @@ async function run(){
           check(holds().length<=1,'duplicate defuse');
         }
       };
-      function setup(n=1,friendly=false,hc=false){
+      function setup(n=1,friendly=false,hc=false,opening=1){
         resetKeys();
         Object.assign(opt,{mode:1,hc,diff:1,allies:friendly?n:0,enemies:friendly?1:n});
-        start();now=50;phase='live';ends=170;dt=1/60;
+        start(false,opening);now=50;phase='live';ends=170;dt=1/60;
         Object.assign(emp,{planted:true,team:+friendly,end:now+8,beep:now});
         emp.p.copy(sites[+!friendly]);me.p.set(0,0,50);me.yaw=0;me.kit.r=0;
         if(friendly)units.at(-1).p.set(-50,0,-50);
@@ -63,6 +63,37 @@ async function run(){
       a.p.set(-1,0,-42);b.p.set(0,0,-49);b.kit.r=1;emp.end=now+3.35;
       advance(1);check(holds()[0]===a,'relied on a route through the wall');
       advance(201);check(a.defuses===1&&emp.carrier===a,'missed guaranteed finish');
+      // Both defenders are still outside the ring. The same seven-metre run
+      // beats a nearby regular on open ground but loses behind the site wall.
+      for(const side of [1,-1])for(const blocked of [true,false])for(const visibleAttack of [false,true]){
+        const [tech,regular]=setup(2,false,false,side);
+        tech.kit.r=1;emp.end=now+3.43;
+        tech.p.set(blocked?0:-7*side,0,(blocked?-49:-42)*side);
+        regular.p.set(3.4*side,0,-42*side);
+        me.p.set(0,0,(visibleAttack?-39:50)*side);
+        regular.yaw=angle(regular.p,emp.p);
+        check(inReach(tech,emp.p)!==blocked&&inReach(regular,emp.p),'site wall setup');
+        check(visible(eye(regular),eye(me))===visibleAttack,'attacker sightline');
+        const runner=blocked?regular:tech;
+        advance(1);
+        check(emp.defuser===runner&&!holds().length,'wrong approach at '+emp.p.z);
+        if(visibleAttack)check(regular.target===me,'attacker never seen');
+        advance(206);
+        check(runner.defuses===1&&!emp.planted,'lost urgent run at '+emp.p.z);
+      }
+      // Reconsider the runners every tick without searching again from
+      // the same cell. A fresh plant needs no route estimates yet.
+      [a,b]=setup(2);
+      a.p.set(0,0,-49);a.kit.r=1;b.p.set(3.4,0,-42);
+      const findRoute=route;
+      let searches=0;
+      route=(...args)=>{searches++;return findRoute(...args)};
+      planDefuse();
+      check(!searches,'early route estimate');
+      emp.end=now+3.43;
+      for(let j=0;j<12;j++){now+=dt;planDefuse()}
+      route=findRoute;
+      check(emp.defuser===b&&searches===1,'repeated detour searches');
       [a,b]=setup(2);
       a.p.set(1,0,-42);b.p.set(-15,0,-42);b.kit.r=1;
       advance(165);
