@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Correct free-cursor pitch at high sensitivity and tall resolutions. Test first-person grenade handling, steel practice feedback and retreats under fire.
+1. Test first-person grenade handling, steel practice feedback and retreats under fire. Investigate a black bridge surface in software rendering.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -522,10 +522,16 @@ Renderer allocations stabilized after warm-up over 80 class previews, 48 match s
 
 ## 68 · Live field map cost
 
-On `codex/map-render`, holding M skips world and weapon draws behind the opaque map. Movement, clock, weather, sound and weapon motion stay live. Damage, flash and lethal grenade threats reveal the scene immediately.
+In [#75](https://github.com/jvanschaack/dustline/pull/75), holding M skips world and weapon draws behind the opaque map. Movement, clock, weather, sound and weapon motion stay live. Damage, flash and lethal grenade threats reveal the scene immediately.
 
 A frozen 20-player Relay frame at 960×540 dropped from 95 WebGL draws and 66,068 triangles to zero. Median redraw plus readback fell from 82.8 ms to 1.1 ms across 17 warmed Chromium SwiftShader samples. This measures redraw cost only. Map and release-frame JPEGs matched byte for byte. 27 Node tests and all 48 browser suites passed, including live movement and immediate hazard interrupts.
 
 ### Design review
 
 The map and late Relay cue help players decide when to leave cover. The next gap is control over the view itself. A Chrome test at 1080p and sensitivity 2 overshot the horizon by 37° on return from the top edge. Address that first. Improve the feel of equipment already in the game, make steel practice more useful and measure whether bots actually reach cover before adding any new mode.
+
+## 69 · Recovering from vertical mouse overshoot
+
+On `codex/pitch-return`, a free cursor keeps precise movement near the starting position and scales long vertical strokes to fit the available angle. This prevents the camera from reaching its stop too early and counting excess travel on the way back. Reentry at the stop responds immediately. Captured input and horizontal turning are unchanged.
+
+Chrome 159 offline, from the middle to two pixels below the top and back at fixed zoom. At 1080p and sensitivity 2 the return changed from −36.78° to 0°. At 2160p and sensitivity 2 or 3 it changed from −86.52° to 0°. 27 Node tests, 11 focused Chromium suites, the Chrome mouse suite and 36 independently scripted top-edge returns passed. No physical mouse retest yet. [Comparison, old left](docs/pitch/compare.webm) · [Before](docs/pitch/before.jpg) · [After](docs/pitch/after.jpg)
