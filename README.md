@@ -159,7 +159,7 @@ To export for an older copy, change unsupported settings first. A record still n
 | Shift / double-tap Shift | Sprint / tactical sprint |
 | Shift while scoped | Steady aim for up to four seconds |
 | Space | Jump or mantle |
-| C or left Ctrl | Crouch, or slide while sprinting forward |
+| C or left Ctrl | Crouch. To slide, keep W and Shift held while sprinting forward. [Release Shift first](docs/slide-entry/brake.webm) to crouch without sliding. |
 | Z | Go prone, or queue a prone exit during a slide |
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
