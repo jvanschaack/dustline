@@ -2084,7 +2084,9 @@ function makeMap(){
  x*=s;z*=s;collider('wood',x,.61,z,8,1.22,.23,true);for(let i=-4;i<=4;i+=2)part('wood',x+i,.68,z,.18,1.36,.18);for(let i of [.48,1.03])part('crate',x,i,z,8,.18,.13)}
  }
  for(let x of [-8,42])for(let z=-48;z<=48;z+=24){
- box('wood',x,4,z,.25,8,.25,true);part('wood',x,7.6,z,2.8,.17,.21);
+ // Seat the two creek spans on the bed while keeping the wires level.
+ const base=ground(x,z);
+ box('wood',x,(base+8)/2,z,.25,8-base,.25,true);part('wood',x,7.6,z,2.8,.17,.21);
  for(let k of [-1,1]){part('dark',x+k,7.78,z,.16,.3,.16);if(z<48)for(let i=0;i<8;i++)part('dark',x+k,7.84-1.35*Math.sin((i+.5)*pi/8),z+1.5+i*3,.044,.044,3.06,.175*Math.cos((i+.5)*pi/8))}
  }
  let tuft=prairieTuft();
