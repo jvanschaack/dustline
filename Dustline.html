@@ -7736,7 +7736,7 @@ function warningPosition(g,x,y,returning){
  // Compress the orbit vertically rather than placing rear threats on the ammo strip.
  u=clamp(u,32,2*x-32);
  v=y-Math.cos(angleTo)*Math.min(r,Math.max(38,y-(shortField()?117:127)));
- if((me.action||returning||throwing?.i===0)&&v>y+12&&Math.abs(u-x)<120)u=x+(u<x?-120:120);
+ if((me.action||returning||me.reload||me.reloadQueued||throwing?.i===0)&&v>y+12&&Math.abs(u-x)<120)u=x+(u<x?-120:120);
  return {u,v,angleTo}
  }
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
@@ -8068,6 +8068,7 @@ function hudDraw(){
  if(narrow)m=Math.min(m,w-242,Math.round(w/4));
  let boardX=narrow&&!hc?Math.max(x,pad+m+115):x;
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
+ if(narrow&&hc)top=relay?132:emp?94:76;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
  let row=small?22:26,limit=small?clamp(Math.floor((h-300)/row),2,5):6;
  // If the score leaves no room at the right, put the latest elimination above it.
@@ -8161,7 +8162,12 @@ function hudDraw(){
  }else if(offer){
  let k=offer.primary,{names,id}=attachmentView(k);
  let width=Math.min(w-(tightOffer||h>=560?16:360),330),cy=Math.min(y+64,h-112);
- if(a.reload||a.reloadQueued)weaponHint(a,x,h>=424?cy+34:h>=340?cy-34:y-36);
+ if(a.reload||a.reloadQueued){
+ // The compact ammo strip leaves space below the offer for a reload.
+ // The area above the sight may already show a rotation and its target.
+ if(strip)cy=Math.min(cy,h-116);
+ weaponHint(a,!strip&&h<350?104:x,strip?cy+32:h>=424?cy+34:h>=350?cy-34:y)
+ }
  paint(x-width/2,cy-14,width,28,ink);
  paint(x-width/2+4,cy-10,20,20,gold);
  label('Y',x-width/2+14,cy,15,'#111a1d');

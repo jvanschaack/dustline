@@ -59,6 +59,17 @@ async function run(){
               check(labels.filter(b=>/^\[[345]\]/.test(b.text)).length===3,'missing streaks');
               if(w>=600)check(radar.right===103&&Math.abs(find('5:11').l+find('5:11').r-w)<1,'wide layout');
             }
+            if(relay&&h<365&&w<600){
+              enemy.p.set(0,0,17.6);enemy.safe=0;
+              issueKit(enemy,{...enemy.kit,w:2,a:3});dropAmmo(enemy,me.team);
+              const f=pouches[0];me.yaw=angle(me.p,f.p);me.pitch=Math.atan2(f.p.y+.3-eye(me).y,dist(me.p,f.p));
+              me.ammo[0]=3;reload(me);pov();draw();
+              const hint=labels.find(b=>b.text.startsWith('RELOAD '));
+              const take=labels.find(b=>b.text.startsWith('TAKE'));
+              check(take&&take.y<y&&find('Y').y>y,'lost point or pickup during reload');
+              check(hint&&hint.y-find('Y').y>=28&&find('RIFT 30').y-hint.y>=31,'reload needs a separate row');
+              me.reload=0;me.ammo[0]=30;me.yaw=0;me.pitch=-.06;f.until=now;enemy.p.set(23,0,55);pov()
+            }
             if(w<600&&(mode===0||mode===2)){
               launch(enemy,0,V(),now+1.25);
               for(const dz of [-3,3]){
@@ -70,6 +81,8 @@ async function run(){
                 grenades.length=0;me.ammo[0]=4;reload(me);draw();
                 const progress=labels.find(b=>b.text.startsWith('RELOAD '));
                 check(progress&&find('RIFT 30').y-progress.y>=31,'ammo covered reload');
+                launch(enemy,0,V(),now+1);grenades[0].p.set(0,.08,23);draw();
+                check(Math.abs(markerSpace.danger.u-x)>=115,'rear warning overlaps reload');
               }
             }
           }

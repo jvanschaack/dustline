@@ -17,11 +17,11 @@
 
 To practice first, press **Tab** twice from Deploy and **Enter** to start Steel. Leaving a drill returns the keyboard to Deploy.
 
-You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
+You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**. On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score. In a [short window](docs/small-field/after.jpg), health and ammo share a row so you can see [grenade warnings](docs/small-field/frag.jpg) and [pickup prompts](docs/small-field/swap.jpg) around the sight.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
 
