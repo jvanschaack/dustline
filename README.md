@@ -84,6 +84,7 @@ You keep the higher score for each match mode and each drill. Profiles stay on y
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
+| E | Grab a nearby enemy frag after it bounces. Release to throw it back. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
 | Hold M in a match | Check the field map. Point and tap T to send allies. Release M to return to your view. |
@@ -98,6 +99,10 @@ You keep the higher score for each match mode and each drill. Profiles stay on y
 ### Reading the field map
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
+
+![View along the dry creek toward the striped concrete supports of the center bridge](docs/passage/bank.jpg)
+
+**Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route.
 
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
@@ -134,6 +139,8 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
 The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. **Dark flashbangs** also dims the glow of [explosions](docs/blasts/compare.webm).
+
+**Throw it back.** Once an enemy frag has bounced, get within 1.65 m with a clear path to it. Tap **E** to send it where you're looking, or hold **E** to aim and release to throw. **The fuse keeps running.** The [warning](docs/throw-back/warning.jpg) and [remaining time](docs/throw-back/held.jpg) help you decide whether to risk it. In Hardcore the pickup prompt is hidden. You can return a frag even with an empty grenade slot. Stickies and friendly grenades stay put. [Watch a return on the bridge](docs/throw-back/return.webm).
 
 ### Squad tactics and resupply
 
