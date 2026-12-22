@@ -1257,8 +1257,12 @@ A compact ammo count keeps the scope and reload prompts clear on narrow drill sc
 
 ## 169 · Keep the last attacker near an armed EMP
 
-On `codex/hold-emp`, the last attacking bot skips new rescue assignments more than eight metres from an armed EMP. A nearby teammate can still get help, a revive already under way can finish, and a human player can choose any reachable rescue. A second surviving attacker frees the first to leave again.
+In [#177](https://github.com/jvanschaack/dustline/pull/177), the last attacking bot skips new rescue assignments more than eight metres from an armed EMP. A nearby teammate can still get help, a revive already under way can finish, and a human player can choose any reachable rescue. A second surviving attacker frees the first to leave again.
 
 In 24 staged late plants, a downed ally 16 m away drew the guard as far as 14.86 m from the site. The scripted defender defused 18 times, turning those rounds into draws. Within the same setup, the new guard stayed within 3.36 m and stopped all 24 attempts, matching the no-casualty control. Tested both ends and both approaches with two defender kits over three seeds. In a separate sample of 36 automated rounds only three reached a plant. The staged results say little about typical round outcomes.
 
 Passed 27 Node checks and 21 Chromium suites. [Before](docs/hold-emp/before.jpg) · [After](docs/hold-emp/after.jpg)
+
+### Field guide refresh
+
+On `codex/mill-creek-guide`, the public [README](README.md) shows five new scripted Chrome views from `9501450`. [Dusk](docs/mill-creek-guide/dusk.jpg) has the HUD hidden. [Lobby](docs/mill-creek-guide/lobby.jpg), [Cyber](docs/mill-creek-guide/cyber.jpg), [Relay](docs/mill-creek-guide/relay.jpg) and [Swing](docs/mill-creek-guide/swing.jpg) show the current controls and map. These replace [earlier captures](docs/readme/dusk.jpg) in the guide. The single-file download, mouse recovery and profile transfer are up front. Checked all 222 media references and 13 section links. No game code changed.
