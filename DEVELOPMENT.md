@@ -968,6 +968,12 @@ Passed 27 Node checks, 18 Chromium suites and 676/676 controlled encounters, up 
 
 ## 131 · Read crossfire
 
-On `codex/crossfire`, a pointed arc marks the most recent hit. Two thinner arcs keep other bearings for up to 1.5 seconds. They rotate with the view and stay tied to the original hit directions. Multiple pellets from one direction share the indicator. Hits without a horizontal bearing clear it. Review caught overlaps with grenade prompts and the Relay countdown. The compact layout now leaves space beside the pointer for an objective.
+In [#138](https://github.com/jvanschaack/dustline/pull/138), a pointed arc marks the most recent hit. Two thinner arcs keep other bearings for up to 1.5 seconds. They rotate with the view and stay tied to the original hit directions. Multiple pellets from one direction share the indicator. Hits without a horizontal bearing clear it. Review caught overlaps with grenade prompts and the Relay countdown. The compact layout now leaves space beside the pointer for an objective.
 
 Passed 27 Node checks and 14 Chromium suites. Tested turning, damage immunity, respawns, expiration, repeated hits across the angle boundary and pixels at 640×320. [Before](docs/crossfire/before.jpg) · [After](docs/crossfire/after.jpg) · [Turning](docs/crossfire/turn.jpg) · [Relay](docs/crossfire/small.jpg) · [Frag](docs/crossfire/frag.jpg) · [Comparison](docs/crossfire/compare.webm)
+
+## 132 · See a rifle over the rail
+
+On `codex/field-pose`, crouching soldiers raise the stock, lean toward the sight and stagger their feet. From across the rail a player can see the rifle that fired. A muzzle flash previously fell 59 cm short of the barrel. The bore now clears the 1.03 m rail in 24 tested bridge, side and weapon combinations. Reloads and falls use the same pose. Prone limbs stay tucked near the existing hit volume. Other close walls can still clip the gun.
+
+Passed 27 Node checks and 14 Chromium suites, including 10,800 reload poses, replay, squad batching and fallen silhouettes. Hit volumes and firing rules are unchanged. [Before](docs/field-pose/before.jpg) · [Firing](docs/field-pose/after.jpg) · [Far side before](docs/field-pose/helmet.jpg) · [Far side after](docs/field-pose/opposite.jpg)
