@@ -60,6 +60,16 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 ![Team Deathmatch report showing a new 36-kill personal best, the previous mark and both team rosters](docs/records/deathmatch.jpg)
 
+### Move your profile between copies
+
+1. In the lobby, open **Settings → [Offline profile](docs/profile/settings.jpg) → Export file**. Save `Dustline-profile.json`. Both copies need the Offline profile option.
+2. Open the other copy or browser. Choose **Settings → Offline profile → Import file** and select the JSON file.
+3. Check the class, primary weapon and number of improved records in the preview. **Replace** applies the settings, match setup, custom classes and streak selections. **Cancel** leaves everything as it was.
+
+![Profile confirmation showing Custom 04 with the Lodestar and three improved records](docs/profile/preview.jpg)
+
+You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+
 ## Controls
 
 | Input | Action |
