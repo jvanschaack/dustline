@@ -4,11 +4,11 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize. Players can reduce camera motion, recover ammunition in the field and read combat notices on smaller displays. Moving steel gives marksmen a second drill. Bots seek ammunition, the EMP has distinct site markings and supply parachutes land on open ground. Air support has distinct silhouettes and cannot renew itself. R rotates airstrikes. Chrome players can recover their view with Home.
 
 ## Current priorities
 
-1. Prevent accidental airstrike calls through overlays and show the three impact areas on the tactical map.
+1. Integrate `codex/defuse-clock` from `dustline-defuse` and check player feedback near a contested EMP.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -292,8 +292,32 @@ A ship follows exposed targets, skips protected opponents and rotates away from 
 
 ## 38 · Aircraft silhouettes
 
-On `codex/airframes`, original procedural hulls distinguish ochre supplies, a green gunship and swept-wing strike jets. Rigid parts share geometry. A jet takes one draw instead of five, each helicopter three instead of five. Banking moves gunship hit areas with the cockpit, pods and tail. Rotors are cosmetic. Bomb release now uses the selected north–south coordinate even on a late tick.
+In [PR #44](https://github.com/jvanschaack/dustline/pull/44), original procedural hulls distinguish ochre supplies, a green gunship and swept-wing strike jets. Rigid parts share geometry. A jet takes one draw instead of five, each helicopter three instead of five. Banking moves gunship hit areas with the cockpit, pods and tail. Rotors are cosmetic. Bomb release now uses the selected north–south coordinate even on a late tick.
 
 [Gunship before](docs/air/airoldpatrol.jpg) · [After](docs/air/airnewpatrol.jpg) · [Transport before](docs/air/airoldcargo.jpg) · [After](docs/air/airnewcargo.jpg) · [Jet before](docs/air/airoldstrike.jpg) · [After](docs/air/airnewstrike.jpg) · [Formation before](docs/air/airoldtrail.jpg) · [After](docs/air/airnewtrail.jpg) · [Scripted flyover and tracking](docs/air/patrol.webm).
 
 25 Node tests and 26 browser suites passed. Review caught a reversed quarter-turn in an early prototype. The final model retains the original yaw. Checked flight tangents, bank direction, live scoped fire and three impacts at 30, 48, 60 and 144 simulation Hz. Independent probes matched eight angled ground shots to the hull and verified click coordinates at two viewport sizes.
+
+## 39 · Mark and rotate an airstrike
+
+In [PR #45](https://github.com/jvanschaack/dustline/pull/45), R rotates three impact zones before committing the call. Warnings flag nearby self damage, Hardcore teammates or an off-map impact. Rings show maximum blast radius. Roofs, walls and movement can change actual damage. Tab and the map are mutually exclusive. Off-map and middle clicks leave the call pending. Right-click cancels. A restored cursor that has not moved needs one click to reveal the preview. Death and round transitions dismiss targeting without pausing. Press P to return to mouse lock if a transition interrupts targeting.
+
+25 Node checks and 27 Chromium suites passed. Actual pointer lock, deferred unlock, stationary clicks and the free cursor fallback were tested independently. Verified map coordinates against live impacts at 1280×720, 640×360 and 390×650. [Before](docs/strike/mapoldaim.jpg) · [Across](docs/strike/mapnewaim.jpg) · [Rotated](docs/strike/mapnewrotate.jpg) · [Danger close](docs/strike/mapnewdanger.jpg) · [Edge](docs/strike/mapnewedge.jpg) · [Scripted preview](docs/strike/rotate.webm).
+
+## 40 · Mouse recovery in Chrome
+
+In [PR #46](https://github.com/jvanschaack/dustline/pull/46), a player report of sudden sky and ground flips prompted a Chrome reproduction. In a 1280×720 free-cursor test, moving from the center to y=2, waiting one second, then returning left pitch at +77.35°. Pitch now stays at +41.02° during the wait and returns to 0°. Vertical edge scrolling and suppressed return strokes are gone. Tab, dragging off the canvas and resizing no longer feed stale positions into aim. Locked input rejects isolated jumps per axis and caps a single vertical update at about 19°. Home levels the view without turning sideways.
+
+25 Node and 28 browser suites passed. Chrome 159 verified pointer lock and a simulated 1080-pixel spike in the offline copy. The same physical mouse has not been tested by the developer. Extremely fast single-event swipes can be limited. [Before](docs/mouse/mouseold047.jpg) · [After](docs/mouse/mousenew047.jpg) · [Same scripted path, original left](docs/mouse/return.webm).
+
+### Design review after cycle 40
+
+Shorter gunship patrols and previewing strikes give more control over the outcome of fights. The mouse report shows that aiming failures can overshadow those improvements. Keep responsive controls, fair sight lines and objective timing ahead of more equipment. Validate the new aim behavior on physical hardware and revisit the small-screen free-cursor experience.
+
+## 41 · Smoke screens
+
+On `codex/smoke-screen`, a procedural noise tile and a single animated shell replace 19 solid shapes per grenade. The core follows the same center, radius and lifetime as bot sight checks. Foreground objects stay visible, even on entry, and inside views keep the weapon in sight on hardware with fragment depth. WebGL 1 without that extension uses a simpler opaque interior overlay.
+
+Four active clouds added 4 draws instead of 76. Geometry increased from 684 to 1,088 triangles per grenade. Timings varied with machine load so there is no hardware FPS claim. Independent tests found one-way visibility at the boundary. Rendered regressions now check targets behind, in front, inside, prone, looking away and grazing the core. 25 Node and 29 browser suites passed. The smoke checks also passed in WebGL 1 with and without fragment depth.
+
+[Original](docs/smoke/smokeoldfront.jpg) · [Day](docs/smoke/smokenewfront.jpg) · [Dusk](docs/smoke/smokenewsunset.jpg) · [Inside before](docs/smoke/smokeoldinside.jpg) · [After](docs/smoke/smokenewinside.jpg) · [Scripted entry](docs/smoke/screen.webm).

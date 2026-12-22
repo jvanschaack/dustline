@@ -1,0 +1,69 @@
+const {chromium}=require('playwright-core');
+const {join}=require('node:path');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+
+async function run(){
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
+    await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
+    await page.evaluate(()=>{
+      Object.assign(opt,{mode:0,sens:1,allies:0,enemies:1});
+      start();paused=false;phase='live';$('menu').hidden=true;
+      now=6;dt=1/60;me.yaw=me.pitch=ads=0;resetKeys()
+    });
+    const orientation=()=>page.evaluate(()=>[me.yaw,me.pitch]);
+    const dwell=()=>page.evaluate(()=>{for(let i=0;i<60;i++)freeLook()});
+    const neutral=async()=>assert.ok((await orientation()).every(x=>Math.abs(x)<1e-6));
+    for(const edge of [2,718]){
+      await page.mouse.move(640,360);
+      await page.mouse.move(640,edge,{steps:16});
+      const before=await orientation();
+      assert.ok(Math.abs(before[1]-(360-edge)*.002)<1e-6);
+      await dwell();assert.deepEqual(await orientation(),before);
+      await page.mouse.move(640,360,{steps:18});await neutral();
+    }
+    await page.mouse.move(640,130);await page.mouse.down();
+    const before=await orientation();
+    await page.mouse.move(640,-30);await page.mouse.move(640,-90);await page.mouse.up();
+    await dwell();await page.mouse.move(640,360);
+    assert.deepEqual(await orientation(),before);
+    await page.keyboard.press('Home');await neutral();
+    await page.keyboard.down('Tab');await page.evaluate(()=>loop(last));
+    await page.mouse.move(640,10);await page.mouse.move(640,710);
+    await page.keyboard.up('Tab');await page.mouse.move(300,300);await neutral();
+    await page.setViewportSize({width:800,height:480});
+    await page.waitForFunction(()=>hud.width===800,null,{polling:20});
+    await page.mouse.move(410,2);await neutral();
+    await page.mouse.move(798,2);await dwell();
+    assert.ok((await orientation())[0]>4,'horizontal edge turning lost');
+    await page.mouse.move(400,240);await page.keyboard.press('Home');
+    const heading=(await orientation())[0];
+    await page.keyboard.down('x');await page.mouse.move(680,100);await dwell();
+    await page.keyboard.up('x');await page.mouse.move(400,240);
+    assert.deepEqual(await orientation(),[heading,0]);
+    await page.evaluate(()=>{
+      // Replay both signs at each sensitivity without relying on host pointer-lock permissions.
+      for(const sens of [.2,1,3])for(const side of [-1,1]){
+        opt.sens=sens;resetCursor();me.pitch=me.yaw=0;
+        lockedLook(4,-3,1);lockedLook(2,side*1080,2);lockedLook(0,2,3);
+        if(Math.abs(me.pitch-.002*sens)>1e-6||Math.abs(me.yaw-.012*sens)>1e-6)
+          throw Error('spike affected aim or swallowed orthogonal motion');
+        lockedLook(-1920,side*900,90);
+        if(Math.abs(me.pitch-.002*sens)>1e-6||Math.abs(me.yaw-.012*sens)>1e-6)
+          throw Error('screen-sized displacement');
+      }
+      opt.sens=1;me.yaw=me.pitch=0;resetCursor();
+      for(let i=0;i<12;i++)lockedLook(140,12,100+i*4);
+      if(Math.abs(me.yaw-3.36)>1e-6||Math.abs(me.pitch+.288)>1e-6)throw Error('fast sustained turn');
+      resetCursor();lockedLook(0,-900,200);
+      if(Math.abs(me.pitch+.288)>1e-6)throw Error('lock transition');
+    });
+    assert.deepEqual(errors,[]);
+    console.log('Mouse edge dwell, full return, drag, resize, Tab, level view, locked jumps and fast turns passed');
+  }finally{await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

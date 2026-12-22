@@ -1123,7 +1123,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead){
  }
  }
  feed.unshift({a,b,weapon,head,time:now});feed.length=Math.min(feed.length,6);
- if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;if(targetingActive()){targeting=-1;menu()}throwing=null;beginReplay(a,weapon,head)}
+ if(b===me){mouse.fill(false);tap=me.aiming=me.runTap=false;targeting=-1;throwing=null;beginReplay(a,weapon,head)}
 }
 // First person weapon assemblies (shared geometries and materials)
 let gun,magazine,bolt,muzzle,arms,blade;
@@ -1507,6 +1507,93 @@ function grenadeThreat(){
  }
  return threat
 }
+// Render one shell per grenade. Use the length through the cloud for
+// opacity and the entry point for depth, including views inside the shell.
+function smokeModel(){
+ // A repeatable noise tile, independent of the simulation's random stream.
+ const size=128,pixels=new Uint8Array(size*size);
+ let state=931;
+ const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+ for(let n=4,weight=116;n<=64;n*=2,weight*=.58){
+ let grid=Float32Array.from({length:n*n},random);
+ let sample=(x,y)=>grid[x%n+y%n*n],smooth=t=>t*t*(3-2*t);
+ for(let i=0;i<pixels.length;i++){
+ let x=i%size*n/size,y=Math.floor(i/size)*n/size;
+ let u=Math.floor(x),v=Math.floor(y),a=smooth(x-u);
+ pixels[i]+=mix(mix(sample(u,v),sample(u+1,v),a),mix(sample(u,v+1),sample(u+1,v+1),a),smooth(y-v))*weight
+ }
+ }
+ let modern=renderer.capabilities.isWebGL2;
+ let depth=modern||renderer.extensions.has('EXT_frag_depth');
+ let tile=new T.DataTexture(pixels,size,size,modern?T.RedFormat:T.LuminanceFormat);
+ tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.generateMipmaps=true;
+ tile.minFilter=T.LinearMipmapLinearFilter;tile.magFilter=T.LinearFilter;tile.needsUpdate=true;
+ let mat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:depth?T.BackSide:T.FrontSide,
+ extensions:{fragDepth:depth},
+ uniforms:{clouds:{value:tile},time:windTime,sunDir:atmosphere.sunDir,base:atmosphere.base,light:{value:sun.color}},
+ vertexShader:`
+ varying vec3 localEye,ray;
+ varying float radius;
+ void main(){
+   radius=length(modelMatrix[0].xyz);
+   localEye=(cameraPosition-modelMatrix[3].xyz)/radius;
+   ray=position-localEye;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 localEye,ray;
+ varying float radius;
+ uniform sampler2D clouds;
+ uniform float time;
+ uniform vec3 sunDir,base,light;
+ uniform mat4 projectionMatrix;
+ void main(){
+   vec3 d=normalize(ray);
+   float mid=-dot(localEye,d);
+   vec3 closest=localEye+mid*d;
+   float radial2=dot(closest,closest);
+   float chord=sqrt(max(0.,1.24*1.24-radial2));
+   float entry=max(0.,mid-chord);
+   float path=mid+chord-entry;
+   vec3 p=localEye+entry*d;
+   vec3 sampleAt=p+min(.55,.42*path)*d;
+   vec2 uv=vec2(sampleAt.x+.52*sampleAt.z,sampleAt.y-.42*sampleAt.z);
+   float t=mod(time,256.)/256.;
+   vec2 flow=uv*.65-vec2(t*7.,t*13.);
+   float a=texture2D(clouds,flow).r;
+   float b=texture2D(clouds,uv*1.32+vec2(a*.51-t*4.,-t*31.)).r;
+   float c=texture2D(clouds,uv*3.1+vec2(b*.34-t*13.,-t*44.)).r;
+   float billow=(a*.48+b*.34+c*.18-.48);
+   float density=smoothstep(.82,1.86,path+billow*4.6);
+   float inside=1.-smoothstep(1.,1.12,length(localEye));
+   if(d.y<0.&&localEye.y*radius>-.95)
+     density*=smoothstep(-.04,.17,p.y+1.08/radius+billow*.24);
+   // Even a grazing ray through the AI sight volume needs a dense core.
+   if(mid>0.){
+     float radial=sqrt(radial2);
+     float core=1.-smoothstep(1.,1.06+clamp(billow*.27,-.045,.07),radial);
+     density=mix(min(density,.43),1.,core);
+   }
+   density*=smoothstep(0.,.36,path);
+   density=mix(density,1.,inside);
+   if(mid<=0.&&length(localEye)>1.)density=0.;
+   vec3 normal=mix(p,-d,inside);
+   float shade=clamp(.47+.18*dot(normal,sunDir)+.14*normal.y+billow*1.42,0.,1.);
+   vec3 color=mix(vec3(.067,.077,.084),vec3(.57,.59,.6)*mix(vec3(1.),light,.39),shade);
+   // The outer wisps soften the silhouette. Depth must follow the
+   // unit sphere used by visible(), or nearby opponents disappear.
+   float depth=max(0.,mid-sqrt(max(0.,1.-radial2)))*radius;
+   color=mix(color,base,1.-exp(-.00012*depth*depth));
+   vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*(d*max(.001,depth)),1.);
+   ${depth?'gl_FragDepthEXT=clamp(.5+.5*clip.z/clip.w,0.,1.);':''}
+   gl_FragColor=vec4(color,density);
+   #include <colorspace_fragment>
+ }`
+ });
+ return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
+}
+const screeningCloud=smokeModel();
 function equipment(){
  for(let g of grenades){
  if(!g.stuck){
@@ -1518,7 +1605,10 @@ function equipment(){
  if(now<g.end)continue;dynamic.remove(g.o);
  if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag',g.life);
  else if(g.i===2){for(let a of units)if(!a.dead&&dist(a.p,g.p)<17&&visible(g.p,eye(a))){a.blind=now+3.7*(1-dist(a.p,g.p)/19);if(a===me)sound(2820,2.7,.32)}sound(690,.29,.66,g.p,1)}
- else{let o=group(dynamic);o.position.copy(g.p);for(let i=0;i<19;i++)mesh(o,'slate',rand()-.5,rand()*.45,rand()-.5,1.35,1.25,1.35,ball,rand(),rand());smoke.push({o,p:g.p.clone().add(V(0,1,0)),r:0,end:now+C.smoke})}
+ else{
+ let o=screeningCloud.clone();o.position.copy(g.p);o.position.y+=1;dynamic.add(o);
+ smoke.push({o,p:o.position,r:0,end:now+C.smoke})
+ }
  }
  grenades=grenades.filter(g=>now<g.end);
  smoke=smoke.filter(f=>{if(now>=f.end){dynamic.remove(f.o);return false}f.r=4.8*clamp(Math.min(C.smoke-f.end+now,f.end-now),.04,1);f.o.scale.setScalar(f.r);return true});
@@ -1939,11 +2029,11 @@ function start(practice=false){
  newRound()
 }
 function finish(){
- menuDirty=true;
+ menuDirty=true;targeting=-1;
  finished=true;paused=true;phase='over';winner=score[0]===score[1]?'Draw':score[0]>score[1]?'Blue victory':'Red victory';document.exitPointerLock?.();scoreboard(true)
 }
 function result(t,reason){
- if(phase!=='live')return;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
+ if(phase!=='live')return;targeting=-1;if(t>=0)score[t]++;phase='result';ends=now+C.result;winner=(t===0?'Round won':t===1?'Round lost':'Draw')+' · '+reason
 }
 function standing(team){return units.some(a=>a.team===team&&!a.dead)}
 function roundLogic(){
@@ -2464,13 +2554,24 @@ function gunshipHit(origin,ray,f){
  slab(o,d,-.24,.3,4.4,.24,.81,6.34),
  slab(o,d,-.13,.81,5.9,.13,1.45,6.56))
 }
-function activate(a,j,p){
+const strikeSpacing=7,strikeRadius=9;
+let strikeCursor=null,strikeVertical=false,mapUnlock=false;
+function strikeOffset(n,vertical){
+ let v=(n-1)*strikeSpacing;
+ return vertical?V(0,0,v):V(v,0,0)
+}
+function activate(a,j,p,vertical=false){
  let k=a.awards.indexOf(j);if(k<0)return;
  if(j===0&&uav[a.team]>now){
  if(a===me)announce('UAV active · '+Math.ceil(uav[a.team]-now)+'s');
  return
  }
- if(j===2&&!p){if(throwing)return;me.aiming=me.reloadQueued=me.shellTap=false;targeting=j;document.exitPointerLock?.();return}
+ if(j===2&&!p){
+ if(throwing||tab||!$('board').hidden)return;
+ resetKeys();targeting=j;strikeCursor=null;strikeVertical=false;
+ mapUnlock=hadLock||captured();if(captured())document.exitPointerLock?.();
+ return
+ }
  let center=j===1?supplyLanding(a):(p||V()).clone();
  if(!center){if(a===me)announce('Move to open ground');return}
  a.awards.splice(k,1);if(a.bonus===j&&!a.awards.includes(j))a.bonus=null;announce((a.team?'Enemy ':'Friendly ')+streak[j]);
@@ -2483,7 +2584,8 @@ function activate(a,j,p){
  o.add(rotor,tail)
  }
  o.visible=false;dynamic.add(o);
- aircraft.push({o,rotor,tail,p:o.position,center,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
+ let drop=j===2?center.clone().add(strikeOffset(n,vertical)):center;
+ aircraft.push({o,rotor,tail,p:o.position,center:drop,vertical,owner:a,kind:j,start:now+n*.38,next:now,hp:620,n,dropped:false})
  }
 }
 function gunshipTarget(f){
@@ -2525,9 +2627,11 @@ function air(){
  f.next=now+(b?.dead?1.65:.24)
  }
  }else{
- p.copy(f.center).add(V(j===2?(f.n-1)*7:0,24,(2.5-t)*(j===2?37:18)));f.o.rotation.y=0;
+ let travel=(2.5-t)*(j===2?37:18);
+ p.copy(f.center);p.y+=24;
+ if(f.vertical){p.x-=travel;f.o.rotation.y=-pi/2}else p.z+=travel;
  if(t>=2.5&&!f.dropped){f.dropped=true;let pack=j===1;
- let o=pack?cargo.clone():mesh(dynamic,'dark',p.x,p.y,f.center.z,.26,.66,.26);
+ let o=pack?cargo.clone():mesh(dynamic,'dark',f.center.x,p.y,f.center.z,.26,.66,.26);
  let chute=null;
  if(pack){
  o.position.copy(f.center);o.position.y+=24;
@@ -2552,7 +2656,7 @@ function air(){
  let shadow=new T.Mesh(tube,contactMat);
  shadow.position.y=-.548;shadow.scale.set(1.89,.012,1.65);b.o.add(shadow);
  packages.push({o:b.o,p,chute:b.chute,landed:now});sound(91,.37,.6,p,.75);announce('Supply crate landed')
- }else{blast(p,b.owner,9,'Airstrike');dynamic.remove(b.o)}return false})
+ }else{blast(p,b.owner,strikeRadius,'Airstrike');dynamic.remove(b.o)}return false})
 }
 
 // Front end and input
@@ -2640,7 +2744,7 @@ function help(deploying){
  guideOpener=document.activeElement;
  $('menu').inert=true;
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5','Use streaks'],['Tab / Esc','Scoreboard / menu']];
- list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally']);
+ list.push(['T','Rally allies here / cancel'],['6','Use bonus streak'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -2684,8 +2788,9 @@ document.addEventListener('pointerlockchange',()=>{
  resetCursor();clearTimeout(captureTimer);captureStatus='';
  const lost=hadLock&&!captured();hadLock=captured();
  if(hadLock)tryCanvasClick=false;
- if(hadLock&&(paused||targetingActive()))document.exitPointerLock?.();
- if(lost){resetKeys();if(!paused&&!finished&&!targetingActive())menu()}
+ if(hadLock&&(paused||targetingActive())){mapUnlock=targetingActive();document.exitPointerLock?.()}
+ if(lost){resetKeys();if(!mapUnlock&&!paused&&!finished&&!targetingActive())menu()}
+ if(!captured())mapUnlock=false;
 });
 onblur=()=>{resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}};
 oncontextmenu=e=>e.preventDefault();
@@ -2693,59 +2798,78 @@ function turn(dx,dy){
  let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
  me.yaw+=dx*k;me.pitch=clamp(me.pitch-dy*k,-1.51,1.51);aim=clamp(aim-dx*.0001,-.032,.032)
 }
-// Free mouse mode integrates edge speed on simulation ticks, including ticks
-// with no mousemove because the OS cursor has reached the display boundary.
-let edgeX=0,edgeY=0,returnX=0,returnY=0,leaveUntil=0;
+// Some pointer-lock transitions report a screen-sized delta. Reject an
+// isolated jump per axis, keeping small adjustments on the other axis.
+let lastDX=0,lastDY=0,lastMouseAt=-Infinity;
+function lockedLook(dx,dy,time){
+ if(time-lastMouseAt>75){lastDX=lastDY=0}
+ lastMouseAt=time;
+ if(!Number.isFinite(dx)||Math.abs(dx)>Math.max(480,5*Math.abs(lastDX)))dx=0;
+ if(!Number.isFinite(dy)||Math.abs(dy)>Math.max(180,5*Math.abs(lastDY)))dy=0;
+ lastDX=dx;lastDY=dy;
+ // Preserve the original gain for ordinary motion and sustained swipes.
+ // A single report cannot drive the view straight up or down.
+ let limit=165/opt.sens;
+ turn(dx,clamp(dy,-limit,limit))
+}
+// Horizontal edge turning lets a free cursor turn all the way around.
+// Pitch is always direct, including the first movement away from an edge.
+let edgeX=0,returnX=0;
 function resetCursor(){
- cursorPoint=null;edgeX=edgeY=returnX=returnY=leaveUntil=0
+ cursorPoint=null;edgeX=returnX=lastDX=lastDY=0;lastMouseAt=-Infinity
 }
 function edgeSpeed(p,size){
  const band=clamp(size*.065,28,90);
  return clamp((p-size+band)/band,0,1)-clamp((band-p)/band,0,1)
 }
 function freeLook(){
- if(leaveUntil&&performance.now()>leaveUntil)resetCursor();
  if(keys.KeyX){resetCursor();return}
  const zoom=mix(1,scoped(me)?.3:.66,ads),rate=clamp(Math.sqrt(opt.sens),.65,1.6)*zoom*dt;
  me.yaw+=edgeX*rate*3.9;
- me.pitch=clamp(me.pitch-edgeY*rate*2.25,-1.51,1.51);
  turn((!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1250,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*850)
 }
 function freeCursor(x,y){
+ if(x<0||x>=innerWidth||y<0||y>=innerHeight){resetCursor();return}
  const old=cursorPoint,t=performance.now(),dx=old?x-old.x:0,dy=old?y-old.y:0;
- cursorPoint={x,y};leaveUntil=0;
- if(keys.KeyX){edgeX=edgeY=returnX=returnY=0;return}
+ cursorPoint={x,y};
+ if(keys.KeyX||!old){edgeX=returnX=0;return}
  // Pulling back from an edge stops the spin. Ignore that return stroke
  // until the cursor reaches the middle or the user stops moving it.
  if(dx*edgeX<0)returnX=t+120;
- if(dy*edgeY<0)returnY=t+120;
- const nextX=edgeSpeed(x,innerWidth),nextY=edgeSpeed(y,innerHeight);
+ const nextX=edgeSpeed(x,innerWidth);
  if(dx*nextX>0)returnX=0;
- if(dy*nextY>0)returnY=0;
- const backX=t<returnX,backY=t<returnY;
+ const backX=t<returnX;
  if(backX&&dx)returnX=Math.abs(x-innerWidth/2)<innerWidth*.12?0:t+120;
- if(backY&&dy)returnY=Math.abs(y-innerHeight/2)<innerHeight*.12?0:t+120;
- turn(backX?0:dx,backY?0:dy);
- edgeX=backX?0:nextX;
- edgeY=backY?0:nextY
+ turn(backX?0:dx,dy);
+ edgeX=backX?0:nextX
 }
 onmousemove=e=>{
- if(paused||targetingActive()||!me||me.dead)return;
- if(captured()){turn(e.movementX,e.movementY);return}
+ if(paused||!me||me.dead||tab||!$('board').hidden)return;
+ if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
+ if(captured()){lockedLook(e.movementX,e.movementY,e.timeStamp);return}
  freeCursor(e.clientX,e.clientY)
 };
 world.addEventListener('mouseleave',e=>{
+ strikeCursor=null;
  if(captured()||paused||targetingActive())return;
- mouse.fill(false);
- if(e.clientX<=1||e.clientX>=innerWidth-1){
-  edgeX=e.clientX<=1?-1:1;edgeY=0;leaveUntil=performance.now()+2000
- }else resetCursor()
+ mouse.fill(false);resetCursor()
 });
-world.addEventListener('mouseenter',()=>{if(leaveUntil)resetCursor()});
+world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
+window.addEventListener('resize',resetCursor);
 onmousedown=e=>{
- if(paused||!me||me.dead||phase!=='live')return;
- if(targetingActive()){let {x,y,s}=tacticalMap(),u=(e.clientX-x)/s,v=(e.clientY-y)/s;
- if(e.button===0&&Math.abs(u)<.5&&Math.abs(v)<.5)activate(me,targeting,V(u*120,0,v*120));targeting=-1;requestCapture();return}
+ if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
+ if(targetingActive()){
+ if(tab||!$('board').hidden||captured())return;
+ if(e.button===0){
+ let p=strikePoint(e.clientX,e.clientY);
+ if(!p)return;
+ // Unlock can restore a stationary OS cursor without a mousemove.
+ // Establish the preview on that first click instead of calling a blind strike.
+ if(!strikeCursor){strikeCursor={x:e.clientX,y:e.clientY};return}
+ activate(me,targeting,p,strikeVertical)
+ }else if(e.button!==2)return;
+ targeting=-1;resetKeys();requestCapture();return
+ }
  if(e.button===2&&opt.toggleAim&&!me.dead&&phase==='live'&&!throwing&&!me.reload&&me.knife<=now)me.aiming=!me.aiming;
  mouse[e.button]=true;if(!e.button)tap=true
 };
@@ -2779,9 +2903,15 @@ onkeydown=e=>{
  }
  return
  }
- if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys[k]=true;
+ if(['Tab','Space','ControlLeft'].includes(k)||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
+ if(targetingActive()&&k!=='Escape'){
+ if(k==='KeyR')strikeVertical=!strikeVertical;
+ return
+ }
+ keys[k]=true;
  if(k==='KeyP'&&!targetingActive()&&!captured())requestCapture();
- if(k==='Tab'&&!drill)tab=true;if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
+ if(k==='Tab'&&!drill){tab=true;resetCursor()}
+ if(k==='Escape'){targeting=-1;document.exitPointerLock?.();menu();return}
  if(k==='Space'&&killcamActive()){replay.duration=0;return}
  if(me.dead&&(k==='ArrowLeft'||k==='ArrowRight')){
  keys[k]=false;
@@ -2789,6 +2919,7 @@ onkeydown=e=>{
  return
  }
  if(me.dead||phase!=='live'||targetingActive())return;
+ if(k==='Home'){e.preventDefault();me.pitch=0;resetCursor();return}
  if(drill&&k==='KeyM'){switchPlates();return}
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k))return;
  if(k==='Space')jump();
@@ -2800,7 +2931,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -2843,6 +2974,44 @@ function label(s,x,y,size=15,c=white,align='center',font='Arial Narrow',maxWidth
 }
 function timeStr(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function tacticalMap(){return {x:innerWidth/2,y:innerHeight/2,s:Math.min(innerHeight*.74,innerWidth*.78)}}
+function strikePoint(px,py){
+ let {x,y,s}=tacticalMap(),u=(px-x)*120/s,v=(py-y)*120/s;
+ return Math.abs(u)<60&&Math.abs(v)<60?V(u,0,v):null
+}
+function strikeMap(w,h){
+ let {x,y,s}=tacticalMap(),scale=s/120,left=x-s/2,top=y-s/2;
+ let p=strikeCursor&&strikePoint(strikeCursor.x,strikeCursor.y);
+ let status=strikeVertical?'N–S':'W–E',warning='';
+ paint(0,0,w,h,'#071015e6');
+ map(x,y,s,true);
+ if(p){
+ let centers=[0,1,2].map(i=>strikeOffset(i,strikeVertical).add(p));
+ let atRisk=a=>centers.some(q=>dist(a.p,q)<strikeRadius);
+ if(atRisk(me))warning='DANGER CLOSE';
+ else if(opt.hc&&units.some(a=>!a.dead&&a.team===me.team&&atRisk(a)))warning='ALLY IN AREA';
+ else if(centers.some(q=>Math.max(Math.abs(q.x),Math.abs(q.z))>60))warning='1 OFF MAP';
+ let tint=warning?red:gold;
+ ctx.save();ctx.beginPath();ctx.rect(left,top,s,s);ctx.clip();
+ let cx=x+p.x*scale,cy=y+p.z*scale;
+ ctx.setLineDash([5,5]);
+ line(left,cy,left+s,cy,'#ffffff70');line(cx,top,cx,top+s,'#ffffff70');
+ ctx.setLineDash([]);
+ for(let q of centers){
+ let u=x+q.x*scale,v=y+q.z*scale;
+ circle(u,v,strikeRadius*scale,tint+'20');
+ circle(u,v,strikeRadius*scale,'#071015b0',3);
+ circle(u,v,strikeRadius*scale,tint,1.4);
+ circle(u,v,3.6,'#11191d');circle(u,v,2.1,white)
+ }
+ ctx.restore()
+ }
+ let compact=h<460||s<325,bar=compact?29:36;
+ paint(left,top-bar,s,bar,ink);paint(left,top-bar,3,bar,gold);
+ label('AIRSTRIKE',left+12,top-bar/2,compact?16:20,white,'left','Impact',s*.45);
+ label(warning||status,left+s-10,top-bar/2,compact?12:14,warning?red:gold,'right','Consolas',s*.46);
+ paint(left,top+s,s,bar,ink);
+ label(compact?'LMB  Mark    R  Rotate    RMB  Cancel':'CLICK  Mark      R  Rotate      RIGHT CLICK  Cancel',x,top+s+bar/2,compact?13:15,white,'center','Arial Narrow',s-12)
+}
 function map(x,y,s,full=false){
  ctx.save();ctx.translate(x,y);paint(-s/2,-s/2,s,s,'#0d1b20e8');ctx.beginPath();ctx.rect(-s/2,-s/2,s,s);ctx.clip();
  let scale=full?s/120:s/74;
@@ -3048,7 +3217,7 @@ function hudDraw(){
  ctx.clearRect(0,0,w,h);
  if(scoping)drawScope(x,y,h);
  if(!me.dead){
- if(smoke.some(f=>eye(me).distanceTo(f.p)<f.r*1.04))paint(0,0,w,h,'#697070ed');
+ if(screeningCloud.material.side===T.FrontSide&&smoke.some(f=>camera.position.distanceTo(f.p)<f.r))paint(0,0,w,h,'#697070');
  let pain=Math.max(0,1-(now-a.lastHit)/2.6);
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
@@ -3168,10 +3337,10 @@ function hudDraw(){
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
  if(phase!=='live'){paint(x-225,y-43,450,86,ink);label(phase==='warm'?'ROUND '+round+' STARTS IN '+Math.ceil(ends-now):winner.toUpperCase(),x,y-8,29,white,'center','Impact');label(phase==='warm'?'SECURE THE EMP  /  FIRST TO SIX':'NEXT ROUND  '+timeStr(ends-now),x,y+22,14,gold)}
- if(targetingActive()){paint(0,0,w,h,'#071015dc');let {s}=tacticalMap();map(x,y,s,true);label('MARK AIRSTRIKE  /  RIGHT CLICK TO CANCEL',x,y-s/2-28,21,gold)}
+ if(targetingActive())strikeMap(w,h);
  }
  if(!captured()&&!targetingActive()&&!a.dead){
- let hint=w<700?'Aim at edges to turn   •   P to lock':(captureStatus||'Free mouse')+'    /    Move to edge to turn    •    Hold X to reposition    •    P to retry';
+ let hint=w<700?'P  Lock mouse   •   Home  Level view':(captureStatus||'Free mouse')+'    /    Sides to turn    •    Hold X to reposition    •    Home to level    •    P to lock';
  paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
@@ -3238,7 +3407,8 @@ function tick(){
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
  updateRally();
- if(!me.dead&&!targetingActive()&&!captured())freeLook();else resetCursor();
+ if(!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
+ else if(!captured())resetCursor();
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){
