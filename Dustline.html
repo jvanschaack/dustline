@@ -760,12 +760,34 @@ const uniforms=[0,1].map(team=>{
  b(black,.133,0,-.874,.047,.214,.047,bevel,pi/2);
  b(black,.133,.092,-.375,.065,.072,.128)
  });
- return {body,leg,rifle}
+ let upper=rigidPart(b=>{
+ b(dye,0,0,-.15,.17,.17,.35,bevel,pi/2);
+ b(vest,0,0,-.3,.17,.16,.105,bevel,pi/2)
+ });
+ let forearm=rigidPart(b=>{
+ b(dye,0,0,-.13,.143,.145,.27,bevel,pi/2);
+ b(vest,0,0,-.25,.15,.15,.065,bevel,pi/2);
+ b(belt,0,0,-.327,.14,.16,.16,bevel,pi/2)
+ });
+ return {body,leg,rifle,upper,forearm}
+});
+const fieldKnife=rigidPart(b=>{
+ b(0x17212a,0,0,-.33,.073,.074,.25,bevel,pi/2);
+ b(0x737f8a,0,0,-.43,.073,.168,.036);
+ b(0xd1dadc,0,0,-.557,.028,.071,.23);
+ b(0xc2ced1,0,0,-.70,.028,.07,.102,cone,-pi/2)
 });
 function soldier(a){
  contact(a);let kit=uniforms[a.team],g=a.body=kit.body.clone();
  a.legs=[-1,1].map(s=>{let leg=kit.leg.clone();leg.position.set(.137*s,.81,0);g.add(leg);return leg});
  let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
+ a.fists=[-1,1].map(side=>{
+ let arm=kit.upper.clone(),elbow=kit.forearm.clone();
+ arm.position.set(.31*side,1.31,0);elbow.position.z=-.3;
+ if(side>0)elbow.add(fieldKnife.clone());
+ arm.add(elbow);g.add(arm);
+ return {arm,elbow,side}
+ });
  a.glint=mesh(gun,'lamp',.133,.088,-.455,.092,.092,.092,ball)
 }
 // Keep the articulated hierarchy for animation, then instance its parts by material.
@@ -804,7 +826,19 @@ function animateUnit(a,p=a,time=now){
  l.rotation.x=side*(.08+Math.sin(p.walk)*Math.min(.6,p.speed*.1))
  });
  a.rifle.rotation.x=clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,-.95,.95);
- a.glint.visible=p.weapon===3&&p.scoped&&!p.dead
+ let strike=clamp((p.knife-time)/.4,0,1);
+ let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
+ a.rifle.visible=!unarmed;
+ for(let {arm,elbow,side} of a.fists){
+ arm.visible=!!unarmed;
+ if(!unarmed)continue;
+ let reach=side>0?T.MathUtils.smoothstep(strike,0,.88):0;
+ let swing=Math.sin(p.walk)*Math.min(.24,p.speed*.04)*side;
+ arm.rotation.order='YXZ';
+ arm.rotation.set(mix(-1.13+swing,clamp(p.pitch,-.85,.85)-.08,reach),side*(.08+reach*.18),0);
+ elbow.rotation.set(mix(side>0?1.55:1.98,.18,reach),side*(.34-.25*reach),0)
+ }
+ a.glint.visible=!unarmed&&p.weapon===3&&p.scoped&&!p.dead
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
@@ -821,6 +855,7 @@ function spawn(a){
  }
  let w=a.kit.w;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
+ a.recoveryGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=false}
  Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},weapon:w,ammo:{[w]:mag(a,w),5:12},reserve:{[w]:reserveCap(a,w),5:reserveCap(a,5)},lethal:1+(a.kit.p===2),tactical:1,ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:-10,loud:-10,foot:-10,path:[],target:null,memory:null,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
@@ -1015,14 +1050,14 @@ function fire(a){
  if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
 }
-function melee(){
- if(weaponReadyAt(me)>now||me.dead)return;me.aiming=false;me.ready=now+.55;cancelReload(me);me.knife=now+.4;sound(150,.22,.25,me.p,.77);
- let o=eye(me),d=look(me);
+function melee(a=me){
+ if(weaponReadyAt(a)>now||a.dead)return;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
+ let o=eye(a),d=look(a);
  for(let b of units){
- if(b===me||b.dead||(!opt.hc&&!b.team))continue;
+ if(b===a||b.dead||(!opt.hc&&a.team===b.team)||a!==me&&b!==a.target)continue;
  let p=eye(b),v=p.clone().sub(o),length=v.length();
  if(length<C.melee&&v.normalize().dot(d)>.56&&visible(o,p)){
- breakAlong(o,v,length);me.move.addScaledVector(v,9);damage(b,me,180,'Knife');return
+ breakAlong(o,v,length);a.move.addScaledVector(v,9);damage(b,a,180,'Knife');return
  }
  }
  breakAlong(o,d,trace(o,d,C.melee).t)
@@ -1594,10 +1629,17 @@ function interaction(a,assigned){
  }
  let pack=packages.find(b=>!b.taken&&nearPoint(b.p));if(pack)return ['Capture',pack,C.capture];return null
 }
+function outOfAmmo(a){
+ return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
+}
 function interact(a,assigned){
  let task=interaction(a,assigned);if(a===me)actionHint=task?'[F]  '+task[0].toUpperCase():'';
- if(!task||(a===me?!keys.KeyF:a.target&&(task[0]==='Revive'||task[0]==='Capture'))){a.action=null;return false}
+ if(!task||a===me&&!keys.KeyF){a.action=null;return false}
  let [name,target,time]=task;
+ // A distant target cannot be engaged without ammunition. Finish resupplying.
+ if(a!==me&&a.target&&(name==='Revive'||name==='Capture'&&(!outOfAmmo(a)||a.p.distanceTo(a.target.p)<3.5))){
+ a.action=null;return false
+ }
  if(!a.action||a.action.name!==name||a.action.target!==target)a.action={name,target,time,start:now,from:a.p.clone(),beep:0};
  let f=a.action;
  if(dist(a.p,f.from)>1.5){a.action=null;return false}
@@ -1782,7 +1824,7 @@ function assignPost(team){
  if(squad.length<3||squad.some(a=>a.post))return;
  let best=Infinity,guard,point;
  for(let a of squad){
- if(a===me||![0,2,3].includes(a.weapon)||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
+ if(a===me||![0,2,3].includes(a.weapon)||!a.ammo[a.weapon]&&!a.reserve[a.weapon]||a.target||a.hide>now||now-a.lastHit<3||rally?.goals.has(a))continue;
  if(!a.grounded||a.p.y>.5||a.p.z*side(team)<28)continue;
  for(let p of windowsByTeam[team]){
  let cost=dist(a.p,p)-(a.weapon===3?8:0);
@@ -1939,6 +1981,24 @@ function perceive(a){
  if(found){a.cover=found.clone().addScaledVector(dir(angle(best.p,found)),1.5);a.hide=now+1.28;a.peek=now+3.6}}
  }
 }
+// A dry bot can still fight at arm's length while carrying out a critical order.
+function recoveryGoal(a,b){
+ if(a.blind>now||a.hide>now||a.aid?.down||a.guard?.down||rally?.goals.has(a))return null;
+ if(emp&&(emp.planted||emp.carrier===a||!emp.carrier&&dist(a.p,emp.p)<8))return null;
+ let holding=relay&&inZone(a),enemy=b&&a.p.distanceTo(b.p)<10&&Math.abs(a.p.y-b.p.y)<1.5&&(!holding||inZone(b));
+ if(enemy&&dist(a.p,b.p)<3.5)return b;
+ // A route around cover can temporarily hide the pouch. Check expiry in case its slot was reused.
+ let known=a.recoveryGoal;
+ if(known?.until>now&&known.team===a.team&&known.until===a.pouchExpiry&&now<a.seekUntil&&(!holding||inZone(known)))return known;
+ let best=null,range=14;
+ for(let f of pouches){
+ if(f.team!==a.team||f.until<=now||Math.abs(a.p.y-f.p.y)>1.5||holding&&!inZone(f))continue;
+ let d=dist(a.p,f.p);
+ if(d<range&&visible(eye(a),f.p.clone().add(V(0,.3,0)))){best=f;range=d}
+ }
+ if(best){a.pouchExpiry=best.until;a.seekUntil=now+5}
+ return best||(enemy?b:null)
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -1954,8 +2014,17 @@ function bot(a){
  }
  if(a.awards.length&&rand()<dt*.52)activate(a,a.awards[0],b?.p||a.memory||pick(foes(a))?.p||V());
  if(!b&&a.weapon===5&&a.reserve[a.kit.w])equipWeapon(a,a.kit.w);
+ let dry=outOfAmmo(a);
+ if(dry&&(a.post||a.withdraw)){a.post=a.withdraw=null;a.path=[];a.nextPath=0}
  let v=V(),speed=0,posted=holdPost(a),retreat=a.hide>now||a.withdraw;
- if(b&&!retreat&&a.blind<now){
+ let goal=dry?recoveryGoal(a,b):null;
+ if(goal!==a.recoveryGoal){a.recoveryGoal=goal;a.path=[];a.nextPath=0}
+ if(dry&&b&&a.blind<now&&eye(a).distanceTo(eye(b))<C.melee&&visible(eye(a),eye(b))){
+ let err=wrap(angle(a.p,b.p)-a.yaw);
+ a.scoped=false;a.stance=0;a.yaw+=clamp(err,-dt*6,dt*6);
+ a.pitch=Math.atan2(eye(b).y-eye(a).y,dist(a.p,b.p));
+ if(now>a.react&&Math.abs(err)<.3)melee(a)
+ }else if(!dry&&b&&!retreat&&a.blind<now){
  let l=dist(a.p,b.p),yaw=angle(a.p,b.p),err=wrap(yaw-a.yaw);
  a.yaw+=clamp(err,-dt*6,dt*6);a.pitch=Math.atan2(b.p.y+b.h*.66-eye(a).y,l);a.scoped=true;
  if(posted)a.stance=0;
@@ -1980,9 +2049,9 @@ function bot(a){
  }
  }else{
  a.scoped=false;a.stance=0;a.pitch*=.88;
- let g=orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
+ let g=goal?.p||orders(a),holding=g===rally?.goals.get(a)&&atRally(a,g);
  let guard=emp&&a.guard?.down&&a.guard;
- if(posted||holding||guard||relay&&inZone(a)&&dist(a.p,g)<1){
+ if(posted||holding||guard||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
@@ -1995,9 +2064,8 @@ function bot(a){
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
  }
  if(!a.ammo[a.weapon]){
- if(!a.reserve[a.weapon])equipWeapon(a,a.weapon===5&&a.reserve[a.kit.w]?a.kit.w:5);
- // Last resort for bots stranded without either weapon.
- if(a.weapon===5&&!a.ammo[5]&&!a.reserve[5])a.reserve[5]=12;
+ let other=a.weapon===5?a.kit.w:5;
+ if(!a.reserve[a.weapon]&&(a.ammo[other]||a.reserve[other]))equipWeapon(a,other);
  reload(a)
  }
  movement(a,v,speed);a.stuck=speed>2&&a.speed<.7?a.stuck+dt:Math.max(0,a.stuck-dt*.5);
@@ -2675,7 +2743,8 @@ replayTrace.visible=false;scene.add(replayTrace);
 function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
- grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon
+ grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
+ knife:a.knife,dry:a!==me&&outOfAmmo(a)
  }))}
 }
 function beginReplay(killer,weapon,head){
