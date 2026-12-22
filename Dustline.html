@@ -3850,6 +3850,24 @@ function friendlyInLine(a,b){
  }
  return false
 }
+function botGrenade(a,yaw,l){
+ let i=a.lethal?a.kit.l:2+a.kit.t,v=dir(yaw).multiplyScalar(l/1.42);v.y=9.45;
+ if(i<2){
+ // Check only the first impact of the usual lob. Don't predict rebounds
+ // or where anyone will be at detonation, and never break glass in a preview.
+ let p=eye(a),w=v.clone();
+ for(let left=grenadeFuses[i];left>0;left-=.035){
+ if(!grenadeStep(p,w,Math.min(.035,left),false))continue;
+ if(blastDamage(p,a,grenadeRadius)||opt.hc&&units.some(b=>b!==a&&!b.dead&&b.team===a.team&&
+ blastDamage(p,b,grenadeRadius)&&visible(eye(a),eye(b)))){
+ a.grenTime=now+1;return false
+ }
+ break
+ }
+ }
+ launch(a,i,v);a.grenTime=now+15;a.ready=now+.46;
+ return true
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -3906,9 +3924,8 @@ function bot(a){
  }
  }
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
- if(!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
- let vv=dir(yaw).multiplyScalar(l/1.42);vv.y=9.45;launch(a,a.lethal?a.kit.l:2+a.kit.t,vv);a.grenTime=now+15;a.ready=now+.46
- }else if(!opt.hc||!friendlyInLine(a,b)){
+ let threw=!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)&&botGrenade(a,yaw,l);
+ if(!threw&&(!opt.hc||!friendlyInLine(a,b))){
  fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}
  }
  }

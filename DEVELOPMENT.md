@@ -642,10 +642,16 @@ In 6,400 staged returns across both teams and modes, overlaps fell from 400 to z
 
 ## 85 · Footsteps through the farmhouse
 
-On `codex/footstep-cues`, a sprint fades by 20 m in the open or 10 m behind cover. A wall at 2 m now reduces footsteps by 9.4 dB versus an open doorway, previously identical. Soft step remains about 8 dB quieter. A standing jump has distinct takeoff and landing sounds. Stair edges use the full support radius. Asphalt now sounds hard underfoot and on bullet strikes.
+In [#92](https://github.com/jvanschaack/dustline/pull/92), a sprint fades by 20 m in the open or 10 m behind cover. A wall at 2 m now reduces footsteps by 9.4 dB versus an open doorway, previously identical. Soft step remains about 8 dB quieter. A standing jump has distinct takeoff and landing sounds. Stair edges use the full support radius. Asphalt now sounds hard underfoot and on bullet strikes.
 
 Four cached materials and eight voices share the existing mixer. A direct trace checks nearby cover without modelling diffraction. Bot hearing, movement and random draws stay unchanged. Passed 27 Node checks and 12 browser tests. Stereo Web Audio clips [before](docs/steps/before.mp3) and [after](docs/steps/after.mp3) both use +20 dB for comparison. Sprint starts at 0 s, Soft step at 2.1, the wall and doorway at 4.2 and a jump at 6.3.
 
 ### Design review
 
 Mill Creek now gives players more information about their route through lane paint, surface sounds and nearby movement. The same information should be useful when defending a doorway. Returning an enemy grenade could give a trapped player a choice between risking the remaining fuse and leaving cover. Test that tradeoff, keep the warning compact and check for conflicts with revives and the field map. Avoid adding more permanent HUD elements.
+
+## 86 · Check the lob
+
+On `codex/bot-grenades`, bots check where a lethal grenade would first strike. If the throw threatens the thrower or a visible teammate in Hardcore, the bot keeps the grenade and can try again a second later. The check runs only on eligible throws. It uses the existing trajectory and cover rules. Movement and ricochets can still cause friendly fire.
+
+Across 18 seeded Regular simulations at 60 Hz with an idle player, each ending by 155 s, lethal throws fell from 493 to 416. Self hits fell from 39 to 9, suicides from 16 to 3 and friendly kills from 8 to 1. Enemy grenade kills fell from 129 to 123. These are simulation results, with no human balance verdict. Passed 27 Node checks and 11 focused Chromium tests. [Sticky on the ceiling](docs/lob/ceiling.jpg) · [Before](docs/lob/before.jpg) · [After](docs/lob/after.jpg)
