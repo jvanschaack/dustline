@@ -883,6 +883,36 @@ function barnLoft(x,z){
  patch('trim',.79,9.71,pi/4);
  patch('red',.45,9.69)
 }
+function millFloor(x,z){
+ // Short end decks meet the long planks on either side of the stairwell.
+ part('threshing',x+1.5,3.3,z,13,1,19,0,0,0,decking);
+ const axle=x+2.64;
+ part('slate',axle,6.32,z,.14,18.6,.14,pi/2,0,0,tube);
+ for(let s of [-1,1]){
+ part('threshing',x-6.5,3.3,z+s*6.25,6.5,1,3,0,pi/2,0,decking);
+ // Steel bents carry the line shaft above a standing jump.
+ const beam=z+s*3.135,face=z+s*9.325;
+ part('slate',x,6.49,beam,15.68,.16,.13);
+ part('dark',x,6.409,beam,15.68,.047,.35);
+ part('ochre',axle,6.32,beam,.34,.26,.27);
+ for(let t of [-1,1]){
+ part('slate',x+t*7.82,4.88,beam,.09,3.16,.32);
+ part('ochre',x+t*7.81,3.94,beam,.1,.18,.33);
+ part('slate',x+t*7.45,6.36,beam,.84,.1,.17,0,0,-t*.26)
+ }
+ for(let [m,y,h] of [['slate',3.46,.32],['ochre',3.63,.045]]){
+ part(m,x,y,face,15.7,h,.09);
+ part(m,x+s*7.825,y,z,.09,h,18.6)
+ }
+ // Belt drives sit against the brick piers between window bays.
+ part('slate',axle,4.77,face,1.8,.09,1.8,pi/2,0,0,tube);
+ part('slate',axle,6.32,face,.32,.09,.32,pi/2,0,0,tube);
+ for(let t of [-1,1])part('dark',axle+t*.466,5.8,face,.084,1.39,.112,0,0,t*.497);
+ for(let i=0;i<3;i++)part('ochre',axle,4.77,face-s*.05,1.53,.12,.03,0,0,i*pi/3);
+ part('dark',axle,4.77,face-s*.068,.38,.38,.036,0,0,pi/4);
+ part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -943,6 +973,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
+ if(type==='mill')millFloor(x,z);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
