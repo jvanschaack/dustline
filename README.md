@@ -104,6 +104,8 @@ Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
+[Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
+
 ### Squad tactics and resupply
 
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
