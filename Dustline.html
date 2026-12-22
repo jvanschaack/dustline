@@ -4,6 +4,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f8f7ef;background:#141c21;font:16px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;--gold:#ffbd32;--edge:clamp(28px,5vw,110px);--label:Impact,"Arial Narrow",sans-serif}
 canvas,#menu,.veil{position:absolute;inset:0;width:100%;height:100%}#hud{pointer-events:none}button,select,input{cursor:pointer;color:inherit;font:inherit;border:0}button{background:none;padding:0}button:hover{color:var(--gold)}button:focus-visible,select:focus-visible{outline:2px solid white}svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#recovery{position:fixed;inset:0 0 auto;background:#10191e;color:var(--gold);font:600 13px/22px "Segoe UI",sans-serif;text-align:center;z-index:4}
+#recovery:not([hidden])~#world{visibility:hidden}
+#recovery:not([hidden])~#menu,#recovery:not([hidden])~#overlay{padding-top:22px}
 #menu{background:linear-gradient(90deg,rgba(9,15,20,.96),rgba(10,16,21,.82) 24%,rgba(15,20,23,.32) 47%,transparent 72%),linear-gradient(0deg,rgba(6,12,14,.8),transparent 25%,transparent 75%,#0a141ab3);display:flex;flex-direction:column}
 header,footer,nav,.line,.row,.brand,.tag,.arrows,.primary{display:flex;align-items:center}
 header,footer{padding:0 var(--edge);flex-shrink:0}header{height:clamp(62px,10vh,104px);border-bottom:1px solid #ffffff30;background:#0b12162e}
@@ -249,7 +252,8 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  main>.wide h2{display:none}
 }
 </style></head>
-<body><canvas id="world"></canvas><canvas id="hud"></canvas>
+<body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
+<canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="menu"><header><div class="brand"><svg viewBox="0 0 52 40"><path d="M1 36 17 4h22l-4 8H22L10 36zm14 0 10-20h8l-6 12h7L46 4l5 8-12 24z"/></svg>DUSTLINE</div><nav id="nav"></nav><div class="tag">Local session</div></header>
 <main id="main">Loading Mill Creek…</main><aside id="place"></aside>
 <footer><button onclick="help(false)"><kbd>H</kbd> Controls</button><button id="range" onclick="enterMatch(true)"><kbd>30s</kbd> Steel drill</button><button id="leave" hidden onclick="quit()">Leave match</button><small style="margin-left:auto" id="foot"></small></footer></div>
@@ -399,7 +403,7 @@ const skies=[
  {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0},
  {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032}
 ];
-let menuDirty=true;
+let menuDirty=true,graphicsLost=false;
 function lighting(){
  menuDirty=true;
  const s=skies[opt.weather];
@@ -420,7 +424,14 @@ function lighting(){
  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
 function resize(){menuDirty=true;hud.width=innerWidth;hud.height=innerHeight;renderer.setSize(Math.round(innerWidth*opt.scale/100),Math.round(innerHeight*opt.scale/100),false);for(let c of [camera,handCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}}
+// Animation frames and input can keep arriving while the world is blank.
+world.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ graphicsLost=true;$('recovery').hidden=false;
+ pauseSession();ctx.clearRect(0,0,hud.width,hud.height)
+});
 world.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false;$('recovery').hidden=true;
  renderer.shadowMap.needsUpdate=true;menuDirty=true
 });
 onresize=resize;resize();
@@ -3806,6 +3817,7 @@ world.addEventListener('click',()=>{
  tryCanvasClick=false;requestCapture()
 });
 function enterMatch(practice=false){
+ if(graphicsLost)return;
  resetKeys();hideHelp();$('menu').hidden=true;$('board').hidden=true;
  if(!playing)start(practice);
  else if(emp&&phase==='warm'&&JSON.stringify(me.kit)!==JSON.stringify(opt.kits[opt.slot])){issueKit(me);makeGun()}
@@ -3830,7 +3842,10 @@ document.addEventListener('pointerlockchange',()=>{
  if(lost){resetKeys();if(!mapUnlock&&!paused&&!finished&&!targetingActive())menu()}
  if(!captured())mapUnlock=false;
 });
-onblur=()=>{resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}};
+function pauseSession(){
+ resetKeys();if(playing&&!paused){targeting=-1;document.exitPointerLock?.();menu()}
+}
+onblur=pauseSession;
 oncontextmenu=e=>e.preventDefault();
 function turn(dx,dy){
  let k=.002*opt.sens*mix(1,scoped(me)?.22:.67,ads);
@@ -3998,7 +4013,7 @@ onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.co
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
 let boardRefresh=0;
 function rematch(changePlates=false){
- if(!finished)return;
+ if(!finished||graphicsLost)return;
  playing=false;enterMatch(drill?(drill.moving!==changePlates?'swing':true):false)
 }
 function recordSummary({mode,value,previous}){
@@ -4746,7 +4761,8 @@ let last=0,countFrames=0,startFPS=0;
 function loop(ms){
  let elapsed=clamp((ms-last)/1000,0,.09);last=ms;
  if(ms-startFPS>=1000){fps=Math.round(countFrames*1000/(ms-startFPS));countFrames=0;startFPS=ms}countFrames++;
- if(paused&&!menuDirty){requestAnimationFrame(loop);return}
+ // The context can go away one frame before the loss event is delivered.
+ if(graphicsLost||paused&&!menuDirty||renderer.getContext().isContextLost()){requestAnimationFrame(loop);return}
  menuDirty=false;
  if(!paused){
  // A repeated animation timestamp should redraw without a zero-length physics step.

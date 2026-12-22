@@ -510,6 +510,12 @@ In [#72](https://github.com/jvanschaack/dustline/pull/72), first-person magazine
 
 ## 66 · Last-second Relay contests
 
-On `codex/relay-contests`, both teams keep their runners on the current fight if either could win before rotation. A winning hold shows the seconds left to contest it on the HUD and field map. The final zone no longer announces a rotation. [Before](docs/relay-close/before.jpg) · [After](docs/relay-close/after.jpg)
+In [#73](https://github.com/jvanschaack/dustline/pull/73), both teams keep their runners on the current fight if either could win before rotation. A winning hold shows the seconds left to contest it on the HUD and field map. The final zone no longer announces a rotation. [Before](docs/relay-close/before.jpg) · [After](docs/relay-close/after.jpg)
 
 In five seeded 60 Hz Regular simulations with an idle player, scores and durations were unchanged. In the 6v6 match with seed 111, blue scout time leaving a decisive enemy hold dropped from 9.78 seconds to zero. An eight-second hold on the rotation boundary wins, while a hold 0.01 seconds short rotates. 27 Node tests and eight Chromium suites passed after integration. Human small-team balance remains open in #30.
+
+## 67 · Graphics recovery
+
+On `codex/late-session`, losing the WebGL context pauses the round, clears held controls and [shows a recovery notice](docs/recovery/paused.png). Players choose when to resume once the browser restores graphics. During a simulated 900 ms outage with fire held, the old build spent 12 rounds and advanced 1.02 seconds. The new one spent zero and preserved the clock.
+
+Renderer allocations stabilized after warm-up over 80 class previews, 48 match starts or rematches and 64 drill retries. 27 Node tests and 11 Chromium suites passed, including a queued frame during loss, resize to 640×360, retry and results. Recovery depends on the browser restoring WebGL.
