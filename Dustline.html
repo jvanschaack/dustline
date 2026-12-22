@@ -728,6 +728,36 @@ function workLight(x,y,z,w,d,channel){
  g.addColorStop(1,'#000000');
  c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
 }
+function staircase(type,sx,z){
+ const home=type==='farm',shop=type==='mill'||type==='depot';
+ const frame=home?'trim':shop?'slate':'bark',rail=shop?'ochre':home?'wood':'crate';
+ const rise=3.3/16,run=.375,slope=rise/run;
+ // Only the original wood steps collide. The trim shares existing scenery batches.
+ for(let i=0;i<16;i++){
+ let h=(i+1)*rise,front=z+3-i*run,end=i===0||i===15;
+ box('wood',sx,h/2,front-run/2,2.4,h,run);
+ if(home||shop)part(frame,sx,h-rise/2,front,2.39,rise,.014);
+ // The loading bays reserve safety yellow for the first and last step.
+ let edge=shop&&!end?'cement':rail;
+ part(edge,sx,h-.014,front-.019,2.4,.04,.07)
+ }
+ // Sloped stringer and a handrail on the open side, with each upright
+ // planted on a tread. The farmhouse has painted posts and capped ends.
+ const x=sx+1.15,pitch=Math.atan(slope),span=Math.hypot(6,3.3);
+ part(frame,sx+1.2,1.61,z,.068,.18,span,pitch);
+ part(rail,x,2.6,z,.104,.11,span,pitch);
+ for(let i of home?[0,3,6,9,12,15]:[0,5,10,15]){
+ let end=i===0||i===15,v=(7.5-i)*run,base=(i+1)*rise,top=2.6-slope*v;
+ let size=end?.125:home?.062:.081;
+ part(frame,x,(base+top)/2,z+v,size,top-base+.02,size);
+ if(end)part(frame,x,base+.048,z+v,.17,.1,.17);
+ if(end&&home)part('trim',x,top-.1,z+v,.155,.06,.155)
+ }
+ // Frame the two exposed edges of the stairwell from the floor above.
+ let lip=shop?'ochre':home?'trim':'crate';
+ part(lip,sx+1.44,3.284,z,.09,.046,6);
+ part(lip,sx,3.284,z+3.04,2.8,.046,.09)
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -787,8 +817,8 @@ function building([type,x,z,w,d,m]){
  if(two){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
- for(let i=0;i<16;i++){let h=(i+1)*3.3/16;box('wood',sx,h/2,z+3-(i+.5)*.375,2.4,h,.375)}
- stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});part('wood',sx+1.18,2.6,z,.11,.13,6.9,.5);
+ staircase(type,sx,z);
+ stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
  let ax=x+k*2.55;
@@ -2376,7 +2406,12 @@ function fire(a){
  start=o.clone().addScaledVector(d,.78);start.y-=.13;start.addScaledVector(dir(a.yaw+pi/2),.21*(1-ads))
  }else start=fieldOrigin(a,o);
  // The player's flash is attached to the view model. Keep world effects out of the optic.
- if(!player){fx('fire',start,V(),.054,quiet?.064:.18);fx('smog',start,V(0,.7,0),.29,.085)}
+ if(!player){
+ // Keep the same pool allocation and random draws before shot spread.
+ let flare=fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42);
+ flare.visible=!quiet;Object.assign(flare.userData,{shooter:a.id,shot:now,weapon:i});
+ fx('smog',start,V(0,.7,0),.29,.085)
+ }
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));
  port.y-=.12;
  fx('brass',port,right.multiplyScalar(2.4).add(V(0,1.35,0)),.58,i===5?.022:i===4?.059:.04);
@@ -2918,7 +2953,7 @@ function viewModel(){
  muzzle.visible=flash>0&&(i===5||a.kit.a!==2);
  if(muzzle.visible){
  muzzle.scale.setScalar((i===5?.16:i===4?.42:.32)*(.6+.4*flash));
- flashMaterial.rotation=a.count*2.4;flashMaterial.opacity=flash*(1-ads*.5)
+ flashMaterial.rotation=a.count*2.4;flashMaterial.opacity=flash*(1-ads*.5)*(opt.darkFlash?.38:1)
  }
 }
 // Web Audio and transient effects
@@ -3373,10 +3408,11 @@ function fx(type,p,v,life,size,layer=''){
  let brass=type==='brass',cap=type==='hole'?145:56,f;
  let tinted=type==='fire'||type==='smog'||type==='ember';
  let pool=pools[type]??={list:[],i:0,tinted,mat:brass?brassMaterial:type==='shard'?shardMat:
+ type==='flash'?new T.MeshBasicMaterial({map:flashMaterial.map,blending:T.AdditiveBlending,transparent:true,depthWrite:false}):
  type==='smog'?new T.MeshLambertMaterial({transparent:true,opacity:.24,depthWrite:false}):
  new T.MeshBasicMaterial({color:tinted?0xffffff:fxColors[type]})};
  if(pool.list.length<cap){
- let geo=brass?casing:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
+ let geo=brass?casing:type==='flash'?shadePlane:type==='shard'?shard:['fire','smog','dust','blood','hole','ember'].includes(type)?ball:cube;
  if(!pool.batch){
  if(type==='fire')pool.mat.onBeforeCompile=shadeFlame;
  pool.batch=new T.InstancedMesh(geo,pool.mat,cap);pool.batch.frustumCulled=false;scene.add(pool.batch)}
@@ -3386,6 +3422,7 @@ function fx(type,p,v,life,size,layer=''){
  if(brass)o.scale.x=o.scale.z=size>.05?.019:.011;
  if(type==='shard')o.rotation.set(v.x,v.y,v.z);
  else o.rotation.set(rand(),rand(),rand());
+ if(type==='flash'){f.spin=o.rotation.x*TAU;o.userData.shooter=-1}
  if(tinted)(f.tint??=new T.Color()).setHex(fxColors[type]);
  if(layer){
  (f.origin??=V()).copy(p);f.variation=o.rotation.y;
@@ -3477,8 +3514,21 @@ function flushEffects(){
  replayTrace.visible=playback&&now<replay.traceUntil;
  for(let pool of Object.values(pools)){
  if(playback){pool.batch.visible=false;continue}
+ if(pool===pools.flash)pool.mat.opacity=opt.darkFlash?.38:1;
  let batch=pool.batch,n=0;
  for(let f of pool.list){let o=f.o;if(!o.visible)continue;
+ // Face the current camera even if a render occurs without a simulation tick.
+ if(pool===pools.flash){
+ // A strafe can carry the muzzle past the glow before it expires.
+ // Keep only the light attached. Smoke and tracer retain their origins.
+ let source=o.userData,a=units[source.shooter];
+ if(a){
+ if(a.dead||a.weapon!==source.weapon||a.shot!==source.shot||a.reload){o.visible=false;continue}
+ o.position.copy(fieldOrigin(a,eye(a)))
+ }
+ o.quaternion.copy(camera.quaternion);o.rotateZ(f.spin);
+ o.scale.setScalar(f.size*Math.sqrt(Math.max(0,(f.end-now)/f.life)))
+ }
  if(pool.tinted)batch.setColorAt(n,f.tint);
  o.updateMatrix();batch.setMatrixAt(n++,o.matrix)}
  if(n&&pool.tinted)batch.instanceColor.needsUpdate=true;
