@@ -86,7 +86,7 @@ A kill earns personal points and builds your streak. To put a point on the team 
 
 Radios replace ammo pouches. Up to 24 stay in play for 30 seconds each. Lower your sights for the nearest marker of each kind within 30 m. **Above** or **Below** means you may need stairs or a ramp. Hold **M** for the [field map](docs/salvage/map.jpg). The squares show loose radios. If a squadmate is already running for one, cover the approach.
 
-Both teams [switch ends](docs/salvage/halftime.jpg) when either reaches 12 points or five minutes have elapsed, whichever comes first. The match clock stops for five seconds. The field clears and both squads rearm. Living players keep their current kit, streak and unused rewards. Hold **Tab** to compare takes and saves, or see the [final report](docs/salvage/report.jpg).
+Both teams [switch ends](docs/salvage/halftime.jpg) when either reaches 14 points or five minutes have elapsed, whichever comes first. The match clock stops for five seconds. The field clears and both squads rearm. Living players keep their current kit, streak and unused rewards. Hold **Tab** to compare takes and saves, or see the [final report](docs/salvage/report.jpg).
 
 ### Switch ends
 
@@ -294,5 +294,7 @@ foreach ($test in Get-ChildItem tests/*.playwright.cjs) {
     if ($LASTEXITCODE) { throw $test.Name }
 }
 ```
+
+To compare starting ends, run `node tests/salvage-balance.cjs 4` with the same browser dependencies. Each seed runs from both ends in 6v6 and 10v10 with bots in every slot. The CSV shows halftime and final scores by starting end. Use larger samples to investigate balance.
 
 See the [development log](DEVELOPMENT.md) for gameplay changes, measurements and recordings. To [report a bug](https://github.com/jvanschaack/dustline/issues/new), include your browser, mode, bot counts, steps to reproduce and what you saw. For aiming issues, mention whether the cursor was visible.

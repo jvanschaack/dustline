@@ -112,11 +112,11 @@ async function run(){
       const weapon=me.kit,award=weapon.s[0],deadline=ends;
       me.awards.push(award);me.streak=3;me.saved=2;me.taken=4;
       now=121;blue.awards.push(0);kill(blue,red);
-      score=[9,11];red.p.copy(pouches[0].p);collectAmmo();
-      check(score[1]===12,'opening score');
+      score=[9,salvageSwitch-1];red.p.copy(pouches[0].p);collectAmmo();
+      check(score[1]===salvageSwitch,'opening score');
       keys.KeyM=tab=mouse[0]=true;uav[1]=now+20;dropAmmo(blue,1);
       roundLogic();loop(last);
-      check(phase==='warm'&&round===2&&score.join()==='9,12'&&side(0)===-1&&openingSide===1,'side switch');
+      check(phase==='warm'&&round===2&&score[0]===9&&score[1]===salvageSwitch&&side(0)===-1&&openingSide===1,'side switch');
       check(units.every(a=>!a.dead&&a.p.z*side(a.team)>50)&&!tab&&!keys.KeyM&&!mouse[0]&&!uav[1]&&!pouches.length,'dirty half');
       check(me.kit===weapon&&me.streak===3&&me.awards[0]===award&&me.saved===2&&me.taken===4&&!blue.awards.length,'rewards');
       const old=me.p.clone();

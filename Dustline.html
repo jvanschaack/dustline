@@ -446,7 +446,7 @@ att=['Reflex sight','4× scope','Suppressor','Extended mag','Foregrip'],perks=[[
 defaults=i=>({w:i%5,a:[0,2,4,1,3][i%5],l:i%2,t:i%2,p:i%3,q:i%3,r:i%2,s:[0,1,2]});
 let opt={sens:1,fov:82,volume:45,shadows:1,darkFlash:0,toggleAim:0,reduceMotion:+(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches),scale:100,slot:0,weather:0,diff:1,mode:0,hc:false,allies:5,enemies:6,drillBest:0,swingBest:0,tdmBest:0,cyberBest:0,relayBest:0,kits:classes.map((_,i)=>defaults(i))};
 const sliders=[['sens','Mouse sensitivity',.2,3,.05],['fov','Field of view',60,110,1],['volume','Volume',0,100,1],['scale','Render scale',50,150,5]];
-const relayLimit=90,salvageLimit=25,salvageSwitch=12;
+const relayLimit=90,salvageLimit=25,salvageSwitch=14;
 let salvageRemaining=0;
 opt.runBest=opt.salvageBest=0;
 const oldBestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
