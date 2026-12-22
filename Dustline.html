@@ -576,12 +576,15 @@ function box(m,x,y,z,w,h,d,thin=false){part(m,x,y,z,w,h,d);collider(m,x,y,z,w,h,
 // Mill Creek • layout and landmarks
 const layout=[['barn',19,-24,15,20,'red'],['farm',-21,22,15,17,'white'],['mill',-20,-25,16,19,'brick'],['depot',22,25,14,17,'stucco'],['shed',-47,-37,13,10,'tin'],['shed',46,37,12,11,'red']];
 const bridges=[0,-39],bank=z=>-2.4*clamp((10-Math.abs(z))/4,0,1),ground=(x,z)=>bridges.some(t=>Math.abs(x-t)<3.6)?0:bank(z);
-// A floor sits on the existing terrain plane. The same room boundary
-// selects the surface for footfalls, debris and bullet strikes.
+// Footfalls and bullet strikes share the same terrain. Interior floors
+// take precedence where a shed overlaps an eight-meter road tile.
 function roomSurface(p,fallback){
- if(Math.abs(p.y)<.01)for(let b of buildings){
+ if(Math.abs(p.y)>=.01)return fallback;
+ for(let b of buildings){
  if(Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2)return b.surface
  }
+ let x=Math.abs(p.x);
+ if(Math.abs(p.z)>=10&&(x<4||Math.abs(x-40)<4))return 'road';
  return fallback
 }
 const decking=new T.PlaneGeometry().rotateX(-pi/2);
@@ -1589,15 +1592,33 @@ function issueKit(a){
 }
 function spawn(a){
  issueKit(a);a.post=null;a.withdraw=null;a.shotLine=null;a.aid=a.guard=null;let s=side(a.team),best=-1e6;
+ // A pressured lane can outweigh any fixed spacing penalty. On redeploy,
+ // prefer an empty, sheltered spot and try the other end of each wall if needed.
+ let returning=a.deaths>0&&opt.mode!==1,bestRank=-1,exit=1;
+ for(let lane of [1,-1]){
+ if(lane<0&&(!returning||bestRank===3))break;
  for(let i=-4;i<=4;i++)for(let j of [52,56]){
- let p=V(12*i-2.8*s,0,s*j),value=rand()*8-(a===me&&round===1&&a.deaths===0?Math.abs(i)*10:0);
- for(let b of units)if(a!==b&&!b.dead){let l=dist(p,b.p);if(l<3)value-=200;if(a.team!==b.team&&l<62)value-=(65-l)*(visible(p.clone().add(V(0,1.6,0)),eye(b))?4:.55)}
- if(value>best){best=value;a.p=p}
+ let p=V(12*i-2.8*s*lane,0,s*j),value=rand()*8-(a===me&&round===1&&a.deaths===0?Math.abs(i)*10:0);
+ // Rank occupied, close and exposed, other threatened, then clear.
+ // The usual spacing and distance score breaks ties within a rank.
+ let rank=3;
+ for(let b of units)if(a!==b&&!b.dead){
+ let l=dist(p,b.p);
+ if(l<3)value-=200;
+ if(returning&&l<2*C.radius){rank=0;break}
+ if(a.team!==b.team&&l<62){
+ let seen=visible(p.clone().add(V(0,returning?C.height[0]*.9:1.6,0)),eye(b));
+ value-=(65-l)*(seen?4:.55);
+ if(returning&&(l<10||seen&&l<=C.botSight))rank=Math.min(rank,l<10&&seen?1:2)
+ }
+ }
+ if(rank>bestRank||rank===bestRank&&value>best){bestRank=rank;best=value;a.p=p;exit=lane}
+ }
  }
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
- Object.assign(a,{yaw:(s===1?0:pi)-.48,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
+ Object.assign(a,{yaw:(s===1?0:pi)-.48*exit,pitch:0,h:1.8,stance:0,hp:opt.hc?C.hc:C.hp,vy:0,grounded:true,dead:0,down:false,fall:1,lastHit:-9,taggers:{},ready:now+.24,nextShot:[],knife:0,cycle:0,reload:0,shot:-10,count:0,run:0,slide:0,tac:0,move:V(),speed:0,walk:0,streak:0,awards:[],bonus:null,noise:null,loud:null,foot:-10,path:[],target:null,memory:null,memoryAt:-10,goal:null,nextPath:0,nextThink:now+rand()*.2,react:0,burst:0,pause:0,action:null,blind:0,scoped:false,out:0,mantle:null,safe:now+1,flank:pick([-40,-21,0,0,20,40]),checkpoint:false,grenTime:now+6+rand()*10,stuck:0,hide:0,cover:null});
  if(a===me){a.aiming=a.steady=a.recovering=false;killed=hit=0;actionHint="";breath=0;throwing=null;targeting=-1;watch=me;ads=kick=drift=shake=ring=0;replay=null;makeGun()}
 }
 function moving(a,v,h){
@@ -1626,14 +1647,20 @@ function movement(a,v,speed){
  if(!moving(a,step,height)){moving(a,V(step.x,0,0),height);moving(a,V(0,0,step.z),height)}
  if(a===me){a.travel.copy(p).sub(old).multiplyScalar(1/dt);a.travel.y=0}
  a.speed=dist(old,p)/dt;a.walk+=a.speed*dt*2.1;
- let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let lift=a.vy===C.jump,y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
+ let land=!a.grounded&&next<=y&&a.vy< -4.5;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,height))a.vy=0;else p.y=next}
- if(a.grounded&&a.speed>1&&now>a.foot){
+ let stride=a.grounded&&a.speed>1&&now>a.foot;
+ if(stride){
  a.foot=now+clamp(2.1/a.speed,.25,.58);
- let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');
- sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);
  if(a.kit.r)a.noise={at:now,until:now+.32,p:p.clone()}
+ }
+ // Vertical contacts are audio only. Bot hearing stays on the existing stride clock.
+ if(!a.dead&&(stride||land||lift&&a.vy>0)){
+ let at=lift?old:p;
+ let m=near(at.x,at.z).find(b=>Math.abs(b.y1-at.y)<.03&&inside(at.x,at.z,b,C.radius))?.m||roomSurface(at,'grass');
+ footstep(a,impactMaterial(m),land?'land':lift?'lift':'',at)
  }
 }
 function mantleClear(from,to,h){
@@ -2230,7 +2257,7 @@ let audio,master,noise;
 const reports=new Map(),impactClips=new Map(),impactSources=new Set(),impactNext=[0,0];
 function audioOn(){
  if(!audio){
- stopCombatAudio();impactClips.clear();cueClips.clear();
+ stopCombatAudio();impactClips.clear();cueClips.clear();stepClips.clear();
  audio=new AudioContext();master=audio.createGain();
  // Keep the normal mix linear. Round off peaks when a squad fires together.
  let trim=audio.createGain(),limit=audio.createWaveShaper(),curve=new Float32Array(4097);
@@ -2417,7 +2444,7 @@ function flyby(o,ray,length){
 function impactMaterial(m){
  if(['gun','tin','truck','steel','rust','slate'].includes(m))return 'metal';
  if(['wood','red','crate','white'].includes(m))return 'wood';
- if(['brick','cement','stucco'].includes(m))return 'stone';
+ if(['brick','cement','stucco','road'].includes(m))return 'stone';
  return 'soil'
 }
 // Four short mono samples share the deterministic noise used by weapon reports.
@@ -2445,8 +2472,70 @@ function impactClip(kind){
  }
  impactClips.set(kind,clip);return clip
 }
+// A short heel impact followed by a quieter sole scuff. Takeoffs use only
+// the scuff. Landings play the full contact slower and with more weight.
+const stepClips=new Map(),stepVoices=new Map();
+function stepClip(kind){
+ if(stepClips.has(kind))return stepClips.get(kind);
+ let [base,hz,grit,ring]={soil:[76,1800,.58,0],wood:[109,2600,.41,315],
+ stone:[95,4600,.42,630],metal:[103,5000,.38,1190]}[kind];
+ let rate=audio.sampleRate,white=noise.getChannelData(0);
+ let clip=audio.createBuffer(1,Math.ceil(.17*rate),rate),data=clip.getChannelData(0);
+ let body=1-Math.exp(-TAU*330/rate),edge=1-Math.exp(-TAU*hz/rate),low=0,mid=0;
+ for(let i=0;i<data.length;i++){
+ let t=i/rate,n=white[i],w=TAU*t;
+ low+=(n-low)*body;mid+=(n-mid)*edge;
+ let heel=Math.exp(-t*44),toe=Math.exp(-Math.abs(t-.052)*59);
+ let thud=Math.sin(w*base*(.73+.52*Math.exp(-t*48)))*.52;
+ let texture=(mid-low)*grit+low*1.25;
+ let tap=ring?Math.sin(w*ring)*.16*Math.exp(-t*(kind==='metal'?32:78)):0;
+ data[i]=Math.tanh(thud*heel+texture*(heel+.58*toe)+tap)*Math.min(1,t*900,(data.length-i)/96)
+ }
+ stepClips.set(kind,clip);return clip
+}
+function footstep(a,kind,contact,p=a.p){
+ if(!audio||audio.state==='closed'||!playing||paused||!opt.volume||killcamActive())return;
+ let listener=watch||me,local=a===listener,range=listener.p.distanceTo(p);
+ if(range>=20)return;
+ let level=(contact==='land'?.235:contact==='lift'?.15:a.speed>6?.19:.105)*(a.kit.r?.95:.38);
+ if(!contact)level*=[1,.78,.53][a.stance];
+ let bearing=0,blocked=false;
+ if(!local){
+ let ear=eye(listener),ray=p.clone().sub(ear);ray.y+=.28;
+ let distance=ray.length();blocked=distance>.3&&trace(ear,ray.normalize(),distance-.12).obj;
+ bearing=angle(listener.p,p)-listener.yaw;
+ level*=(blocked?.36*clamp((10-range)/4,0,1):clamp((20-range)/8,0,1))/(1+range*.12);
+ if(!level)return
+ }
+ // When a squad starts together, keep nearby steps and the listener's own feet.
+ let priority=local?1:level;
+ if(stepVoices.size>=8){
+ let drop,lowest=priority;
+ for(let [voice,rank] of stepVoices)if(rank<lowest){drop=voice;lowest=rank}
+ if(!drop)return;
+ drop.stop();stepVoices.delete(drop)
+ }
+ let s=audio.createBufferSource(),gain=audio.createGain();
+ s.buffer=stepClip(kind);
+ s.playbackRate.value=(contact==='land'?.78:contact==='lift'?1.08:1)+.05*Math.sin(now*31+p.z);
+ let t=audio.currentTime;
+ if(contact==='lift')gain.gain.setValueAtTime(0,t).linearRampToValueAtTime(level,t+.004);
+ else gain.gain.value=level;
+ if(local)s.connect(gain);
+ else{
+ let tone=audio.createBiquadFilter(),pan=audio.createStereoPanner();
+ tone.type='lowpass';tone.Q.value=-3;
+ tone.frequency.value=blocked?500:9500+6650*Math.min(0,Math.cos(bearing));
+ pan.pan.value=Math.sin(bearing)*.84*Math.min(1,dist(listener.p,p));
+ s.connect(tone).connect(pan).connect(gain)
+ }
+ gain.connect(master);stepVoices.set(s,priority);s.onended=()=>stepVoices.delete(s);
+ s.start(t,contact==='lift'?.032:0)
+}
 function stopCombatAudio(){
  stopWeaponCues();
+ for(let s of stepVoices.keys())s.stop();
+ stepVoices.clear();
  for(let s of impactSources)s.stop();
  impactSources.clear();impactNext.fill(0)
 }
@@ -3380,7 +3469,7 @@ function relayLogic(){
 }
 const roundStats=['kills','assists','revives','plants','defuses','score'];
 function newRound(){
- stopWeaponCues();
+ stopCombatAudio();
  restorePanes();
  pouches.length=0;
  keys.KeyM=tap=false;mouse.fill(false);resetCursor();
@@ -3793,6 +3882,24 @@ function friendlyInLine(a,b){
  }
  return false
 }
+function botGrenade(a,yaw,l){
+ let i=a.lethal?a.kit.l:2+a.kit.t,v=dir(yaw).multiplyScalar(l/1.42);v.y=9.45;
+ if(i<2){
+ // Check only the first impact of the usual lob. Don't predict rebounds
+ // or where anyone will be at detonation, and never break glass in a preview.
+ let p=eye(a),w=v.clone();
+ for(let left=grenadeFuses[i];left>0;left-=.035){
+ if(!grenadeStep(p,w,Math.min(.035,left),false))continue;
+ if(blastDamage(p,a,grenadeRadius)||opt.hc&&units.some(b=>b!==a&&!b.dead&&b.team===a.team&&
+ blastDamage(p,b,grenadeRadius)&&visible(eye(a),eye(b)))){
+ a.grenTime=now+1;return false
+ }
+ break
+ }
+ }
+ launch(a,i,v);a.grenTime=now+15;a.ready=now+.46;
+ return true
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -3849,9 +3956,8 @@ function bot(a){
  }
  }
  if(now>a.react&&Math.abs(err)<.14&&now>a.pause&&now+shotEpsilon>=weaponReadyAt(a)&&visible(eye(a),eye(b))){
- if(!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)){
- let vv=dir(yaw).multiplyScalar(l/1.42);vv.y=9.45;launch(a,a.lethal?a.kit.l:2+a.kit.t,vv);a.grenTime=now+15;a.ready=now+.46
- }else if(!opt.hc||!friendlyInLine(a,b)){
+ let threw=!runner&&!posted&&a.grenTime<now&&l>9&&l<25&&(a.lethal||a.tactical)&&botGrenade(a,yaw,l);
+ if(!threw&&(!opt.hc||!friendlyInLine(a,b))){
  fire(a);if(++a.burst>3+opt.diff+rand()*3){a.burst=0;a.pause=now+.16+rand()*.24}
  }
  }
@@ -5441,7 +5547,7 @@ function tick(){
  }
  me.reserve[me.weapon]=mag(me,me.weapon);
  }else roundLogic();
- if(paused&&(impactSources.size||cueSources.size))stopCombatAudio();
+ if(paused&&(impactSources.size||cueSources.size||stepVoices.size))stopCombatAudio();
  updateRally();
  if(phase!=='result'&&!me.dead&&!targetingActive()&&!captured()&&!tab)freeLook();
  else if(!captured())resetCursor();
