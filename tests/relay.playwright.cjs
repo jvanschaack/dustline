@@ -184,7 +184,8 @@ async function run(){
       sound=soundFn;
     });
     // Let one squad at a time advance without combat hiding congestion at the point.
-    await page.evaluate(()=>{
+    for(const creek of [false,true])await page.evaluate(creek=>{
+      creekRoute=creek;
       for(const team of [0,1]){
         Object.assign(opt,{mode:2,hc:false,diff:1,allies:9,enemies:10});
         window.reseed();start();paused=false;dt=1/60;
@@ -193,7 +194,7 @@ async function run(){
           a.nextThink=300;
           if(!active.includes(a))a.p.set(50+a.id/4,0,50);
         }
-        for(let i=0;i<5;i++){
+        for(let i=0;i<relaySites.length;i++){
           const assigned=units.slice(1).map(a=>orders(a));
           if(new Set(assigned.map(p=>node(p.x,p.z))).size!==19)throw Error(relay.name+' repeated post');
           for(let frame=0;frame<2400;frame++){
@@ -217,9 +218,9 @@ async function run(){
       if(!a.heldSpot)throw Error('failed to hold scoring ground');
       relay.scouts.push(a);bot(a);
       if(a.heldSpot||orders(a)!==relay.next)throw Error('stale hold blocked scout order');
-    });
+    },creek);
     assert.deepEqual(errors,[]);
-    console.log('Relay save, contest, win countdown, final zone, 5 sites, 10 rotations, split tick, match, respawns, full squads and occupied routes passed');
+    console.log('Relay save, contest, win countdown, final zone, both routes, 10 rotations, split tick, match, respawns, full squads and occupied routes passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
