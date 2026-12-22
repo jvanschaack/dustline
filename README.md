@@ -61,6 +61,10 @@ Press **R** during the Lodestar or Bracken firing cycle to queue a reload. The B
 
 **Combat audio** uses stereo direction, distance and cover. Gunshots sound muffled through walls. A short passing sound marks an enemy bullet that just missed your head. Shotgun pellets skip this cue.
 
+**Ammo pouches** have gold straps and appear beside enemies your team eliminates. With less than one spare magazine, look for an **AMMO** marker while your sights are lowered. Walk over a pouch within 30 seconds to add up to one primary magazine to your reserves. Hold **F** at a supply crate to refill both reserves and earn a streak. Press **R** to load an empty weapon.
+
 Hold **Tab** to compare teams. The wheel scrolls long rosters while the board is open. After a match, review your best streak and headshot kills, then choose **Rematch** to play again with the same setup.
 
 **Toggle aim** in Settings lets you click the right mouse button once to aim and again to lower the weapon. Hold either Shift key to steady the scope for up to four seconds. Release early to conserve breath. After exhaustion, half the gauge must refill before you can steady again.
+
+**Reduce camera motion** in Settings removes blast shake, walking bob and weapon lag while turning. Recoil and scope breathing still affect aim. Dustline starts with your system preference and saves your choice in this browser.

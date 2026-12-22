@@ -1515,12 +1515,12 @@ function drillHud(x,y){
  }else{
  let top=h-radius-12;
  label('▼',u,top,16,gold);
- if(!drill.shots)label(Math.round(dist(p,me.p))+'m',u,top-20,14,white)
+ if(!drill.shots&&(zoom||y>=220))label(Math.round(dist(p,me.p))+'m',u,top-20,14,white)
  }
  if(!drill.shots&&!zoom){
  let row=y>=280?y*1.52:105;
  paint(x-161,row-21,322,54,ink);
- label('HIT THE GOLD PLATE',x,row-4,17,gold);
+ label('HIT THE GOLD PLATE'+(y<220?'   /   '+Math.round(dist(p,me.p))+'m':''),x,row-4,17,gold);
  label('First shot starts the clock   /   +50 for center',x,row+17,14,white)
  }
 }
@@ -2307,8 +2307,8 @@ function scoreboard(end=false){
  if(end)board.querySelector('button').focus({preventScroll:true})
 }
 const paint=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},line=(x,y,u,v,c,w=1)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()},circle=(x,y,r,c,stroke=0)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(stroke){ctx.strokeStyle=c;ctx.lineWidth=stroke;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}};
-function label(s,x,y,size=15,c=white,align='center',font='Arial Narrow'){
- ctx.font=(font==='Impact'?'':'bold ')+size+'px '+font+',Arial';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.fillText(s,x,y);ctx.shadowBlur=0
+function label(s,x,y,size=15,c=white,align='center',font='Arial Narrow',maxWidth){
+ ctx.font=(font==='Impact'?'':'bold ')+size+'px '+font+',Arial';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=c;ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.fillText(s,x,y,maxWidth??hud.width);ctx.shadowBlur=0
 }
 function timeStr(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function tacticalMap(){return {x:innerWidth/2,y:innerHeight/2,s:Math.min(innerHeight*.74,innerWidth*.78)}}
@@ -2341,7 +2341,7 @@ function relayHud(x,y){
  paint(x-111,65,222,29,ink);paint(x-111,92,222*clamp(left/relayCycle,0,1),3,c);
  label(title,x-102,79,13,c,'left');
  label(timeStr(left),x+102,79,14,white,'right','Consolas');
- if(r.warned){
+ if(r.warned&&!(markerSpace.danger?.v<152)){
  let [name]=relaySites[(r.index+1)%relaySites.length];
  paint(x-111,96,222,22,ink);label('NEXT   /   '+name.toUpperCase(),x-101,107,12,white,'left');
  label(Math.round(dist(watch.p,r.next))+'m',x+82,107,12,white,'right');
@@ -2358,6 +2358,7 @@ function empMarker(){
  marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
 }
 const markerBoxes=[];
+const markerSpace={left:0,right:0,bottom:Infinity};
 function marker(p,text,c,objective=false){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
@@ -2367,9 +2368,14 @@ function marker(p,text,c,objective=false){
  x=clamp(x,80,innerWidth-80);y=clamp(y,145,innerHeight-125);
  // Leave the reticle clear while tracking a carrier or aiming at the site.
  if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
- if(relay&&Math.abs(x-innerWidth/2)<176)y=Math.max(y,155);
+ if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
+ // Leave room below the map, radio calls and kill feed for off-axis objectives.
+ if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
+ if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
+ let hazard=markerSpace.danger;
+ if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
  let half=w/2,u=clamp(x,half+5,innerWidth-half-5);
  let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
@@ -2398,12 +2404,15 @@ function marker(p,text,c,objective=false){
  label(text,x,y,14,c)
  }
 }
-function grenadeWarning(g,x,y){
- let angleTo=wrap(angle(me.p,g.p)-me.yaw),left=g.end-now;
- let r=clamp(y*.34,94,135),c=left<=1?red:gold;
+function warningPosition(g,x,y){
+ let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
- if(Math.abs(u-x)<126)v=Math.max(v,112);
+ if(Math.abs(u-x)<126)v=Math.max(v,relay?relay.warned&&y>=210?154:130:112);
+ return {u,v,angleTo}
+}
+function grenadeWarning(g,{u,v,angleTo}){
+ let left=g.end-now,c=left<=1?red:gold;
  circle(u,v,20,'#10181ef2');
  ctx.save();ctx.translate(u,v);ctx.rotate(angleTo);
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(8,-22);ctx.lineTo(-8,-22);ctx.fill();
@@ -2477,9 +2486,30 @@ function rescueHud(x,y,helper){
  label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
  paint(x-136,y+18,272*elapsed/f.time,4,blue)
 }
+function ammoPanel(a,w,h,small){
+ let i=a.weapon,low=a.ammo[i]<5,pad=small?13:30;
+ let width=small?178:225,height=small?57:74;
+ let right=w-pad,left=right-width,bottom=h-(captured()?pad:36),top=bottom-height;
+ let x=left+(small?11:16),edge=right-(small?10:14);
+ paint(left,top,width,height,ink);paint(left,top,3,height,gold);
+ label(W[i].name.toUpperCase(),x,top+height*.32,small?15:19,white,'left');
+ label(drill?'[R]  RELOAD':'G  × '+a.lethal+'     Q  × '+a.tactical,x,top+height*.73,small?12:14,gold,'left');
+ label(a.ammo[i],edge,top+height*.36,small?29:38,low?gold:white,'right','Impact');
+ label('/ '+(drill?'∞':a.reserve[i]),edge,top+height*.78,small?13:16,white,'right','Consolas')
+}
 function hudDraw(){
  markerBoxes.length=0;
- let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,i=a.weapon,gun=W[i],hc=opt.hc&&!drill,m=clamp(h*.21,122,196),scoping=scoped(me)&&ads>.88&&!me.dead;
+ let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
+ let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
+ let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
+ let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
+ let row=small?22:26,limit=small?clamp(Math.floor((h-300)/row),2,5):6;
+ let recent=feed.slice(0,limit).filter(f=>now-f.time<5);
+ markerSpace.left=top+spacing*notices.length+25;
+ markerSpace.right=(small?60:66)+recent.length*row;
+ markerSpace.bottom=hc&&a.bonus==null?h-125:h-(small?212:258);
+ let threat=!a.dead&&phase==='live'&&grenadeThreat();
+ markerSpace.danger=threat&&!hc&&!targetingActive()&&!tab?warningPosition(threat,x,y):null;
  ctx.clearRect(0,0,w,h);
  if(scoping)drawScope(x,y,h);
  if(!me.dead){
@@ -2514,7 +2544,7 @@ function hudDraw(){
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // On narrow displays, fit the latest two notices between the reticle and weapon hint.
- let compact=w<840&&!drill;
+ let compact=small&&!drill;
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
  if(!compact)label(p.s,x+47,y-32-j*22,17,gold,'left');
@@ -2522,26 +2552,27 @@ function hudDraw(){
  });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
  if(!hc&&!drill){
- map(30+m/2,28+m/2,m);label('MILL CREEK',30,m+45,13,white,'left','Consolas');
+ map(pad+m/2,pad+m/2,m);if(!small)label('MILL CREEK',pad,m+47,13,white,'left','Consolas');
  let stance=a.slide>now?(a.proneExit?'SLIDE › PRONE':'SLIDE'):a.lower===1&&a.speed>C.speed?(a.tac>now?'TAC SPRINT':'SPRINT'):['STAND','CROUCH','PRONE'][a.stance];
- paint(30,h-43,148,7,ink);paint(30,h-43,a.hp*1.48,7,white);label('+ '+Math.ceil(a.hp),30,h-62,23,white,'left');label(stance,178,h-61,12,white,'right');
+ paint(pad,h-43,148,7,ink);paint(pad,h-43,a.hp*1.48,7,white);label('+ '+Math.ceil(a.hp),pad,h-62,23,white,'left');label(stance,pad+148,h-61,12,white,'right');
  for(let j=0;j<3;j++){
- let n=a.kit.s[j],ok=a.awards.includes(n),Y=h-216+j*35;paint(w-207,Y,176,30,ink);paint(w-207,Y+28,176*(ok?1:Math.min(1,a.streak/cost[n])),2,ok?gold:white);
- label('['+(j+3)+']  '+['⌁','▣','✈','✜'][n]+'  '+streak[n].toUpperCase(),w-199,Y+15,13,ok?gold:white,'left');label(cost[n],w-39,Y+15,13,gold,'right')
+ let n=a.kit.s[j],ok=a.awards.includes(n),width=small?150:176,height=small?22:30;
+ let X=w-pad-width,Y=h-(small?176:222)+j*(height+4);
+ paint(X,Y,width,height,ink);paint(X,Y+height-2,width*(ok?1:Math.min(1,a.streak/cost[n])),2,ok?gold:white);
+ label('['+(j+3)+']  '+(small?'':['⌁','▣','✈','✜'][n]+'  ')+streak[n].toUpperCase(),X+8,Y+height/2,small?12:13,ok?gold:white,'left');label(cost[n],w-pad-8,Y+height/2,13,gold,'right')
  }
  }
- if(a.bonus!=null)label('[6]  '+streak[a.bonus].toUpperCase(),w-34,h-237,15,gold,'right');
+ if(a.bonus!=null)label('[6]  '+streak[a.bonus].toUpperCase(),w-pad,h-(small?191:237),small?13:15,gold,'right');
  if(rally){
  let here=0;
  for(let [ally,p] of rally.goals)if(atRally(ally,p))here++;
  let y=h-(hc?52:102);
- paint(30,y-13,193,26,ink);paint(30,y+11,193*(rally.end-now)/rallyDuration,2,blue);
- label('RALLY  '+here+'/'+rally.goals.size,40,y,14,blue,'left');
- label('[T]  CANCEL',213,y,12,white,'right')
+ let width=small?164:193;
+ paint(pad,y-13,width,26,ink);paint(pad,y+11,width*(rally.end-now)/rallyDuration,2,blue);
+ label('RALLY  '+here+'/'+rally.goals.size,pad+8,y,small?12:14,blue,'left');
+ label('[T]  CANCEL',pad+width-8,y,12,white,'right')
  }
- if(!hc||a.reload){
- paint(w-256,h-101,225,76,ink);paint(w-256,h-101,4,76,gold);label(gun.name.toUpperCase(),w-235,h-79,19,white,'left');label(a.ammo[i],w-95,h-68,42,a.ammo[i]<5?gold:white,'right','Impact');label('/ '+(drill?'∞':a.reserve[i]),w-45,h-61,17,white,'right');label(drill?'[R]  RELOAD':'G  × '+a.lethal+'      Q  × '+a.tactical,w-235,h-47,14,gold,'left')
- }
+ if(!hc||a.reload)ammoPanel(a,w,h,small);
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  if(helper)rescueHud(x,h-128,helper);
@@ -2573,18 +2604,21 @@ function hudDraw(){
  label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
- if(!hc&&!a.dead&&!relay?.warned)for(let j=-4;j<=4;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*178;
+ let ticks=small||w<1050?2:4;
+ if(!hc&&!a.dead&&!relay?.warned&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
- let compact=w<830,feedWidth=compact?196:269,edge=w-(compact?10:28),size=compact?12:14;
- feed.filter(f=>now-f.time<5).forEach((f,j)=>{
- let Y=(w<636?101:42)+j*26;
- paint(edge-feedWidth,Y-12,feedWidth,24,'#10191e99');
- label(f.a?.name||'WORLD',edge-feedWidth+(compact?5:12),Y,size,teamColor(f.a),'left');
- label((compact?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white);
- label(f.b.name,edge-(compact?5:10),Y,size,teamColor(f.b),'right')
+ let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
+ recent.forEach((f,j)=>{
+ let Y=(small?34:42)+j*row,space=feedWidth*.3;
+ paint(edge-feedWidth,Y-row/2+1,feedWidth,row-2,'#10191e99');
+ label(f.a?.name||'WORLD',edge-feedWidth+6,Y,size,teamColor(f.a),'left','Arial Narrow',space);
+ label((small?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white,'center','Arial Narrow',feedWidth*.35);
+ label(f.b.name,edge-6,Y,size,teamColor(f.b),'right','Arial Narrow',space)
  });
- label(fps+' FPS',w-29,15,12,white,'right','Consolas');
- messages.forEach((p,j)=>{if(now-p.t<2.9)label(p.s.toUpperCase(),x,135+j*23,18,gold)});
+ label(fps+' FPS',edge,small?12:15,12,white,'right','Consolas');
+ notices.forEach((p,j)=>{
+ label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
+ });
  if(phase!=='live'){paint(x-225,y-43,450,86,ink);label(phase==='warm'?'ROUND '+round+' STARTS IN '+Math.ceil(ends-now):winner.toUpperCase(),x,y-8,29,white,'center','Impact');label(phase==='warm'?'SECURE THE EMP  /  FIRST TO SIX':'NEXT ROUND  '+timeStr(ends-now),x,y+22,14,gold)}
  if(targetingActive()){paint(0,0,w,h,'#071015dc');let {s}=tacticalMap();map(x,y,s,true);label('MARK AIRSTRIKE  /  RIGHT CLICK TO CANCEL',x,y-s/2-28,21,gold)}
  }
@@ -2593,12 +2627,9 @@ function hudDraw(){
  paint(x-Math.min(306,w*.47),h-32,Math.min(612,w*.94),25,ink);label(hint,x,h-19,13,white);
  if(edgeX)label(edgeX>0?'»':'«',edgeX>0?w-24:24,y,38,gold)
  }
- if(!a.dead&&phase==='live'){
- let threat=grenadeThreat();
  if(threat){
  if(!threat.warned){sound(1240,.18,.44,threat.p,.17);threat.warned=true}
- if(!hc&&!targetingActive()&&!tab)grenadeWarning(threat,x,y)
- }
+ if(markerSpace.danger)grenadeWarning(threat,markerSpace.danger)
  }
  if(!me.dead&&me.blind>now)paint(0,0,w,h,'rgba('+(opt.darkFlash?'10,14,18':'255,255,255')+','+Math.min(1,me.blind-now)+')');
  if(tab)scoreboard()
