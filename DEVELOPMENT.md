@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Review attachment choices, test squad callouts and revisit first deployment. Monitor smoke-assisted rescue timing.
+1. Improve reload visibility, cover beneath bridges and feedback while aiming. Monitor smoke-assisted rescue timing.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -788,10 +788,36 @@ The Lodestar loses 19.5 m of full damage range when suppressed. Its magazine goe
 
 ## 105 · Warn a teammate about a flanker
 
-On `codex/contact-report`, line up a visible enemy while aiming down sights and press B or middle mouse. Nearby squadmates within 30 m can turn toward the last reported position. The call expires after three seconds. It gives no target lock, strike coordinates or points. Outside Hardcore the radar and field map show the fixed position with a hollow diamond.
+In [#112](https://github.com/jvanschaack/dustline/pull/112), line up a visible enemy while aiming down sights and press B or middle mouse. Nearby squadmates within 30 m can turn toward the last reported position. The call expires after three seconds. It gives no target lock, strike coordinates or points. Outside Hardcore the radar and field map show the fixed position with a hollow diamond.
 
 In matched 30, 60 and 144 Hz encounters, an ally holding a rally facing away from a silent flanker kept watching the original lane without a call. After a call the ally turned, spotted the flanker and waited its normal reaction time before firing. Review caught a possible overlap with the Cyber map footer at 768 × 432. The legend now reserves a row when the report is active. The control guide fits eight window sizes down to 640 × 360. Passed 27 Node checks and 19 Chromium suites. [Comparison with the call on the right](docs/contact/compare.webm) · [Callout](docs/contact/notice.jpg) · [Map](docs/contact/map.jpg) · [Cyber legend](docs/contact/cyber.jpg) · [Compact guide](docs/contact/guide.jpg)
 
 ### Design review
 
 Return fire now has a clear payoff, and a player who catches a flank can help the squad without moving its rally. Both interactions reuse existing sights and positioning. Let players try them before adding more commands. Recheck the control guide and early-match pacing as the list of actions grows. A 20-second gunship can still down an exposed player before an accurate solo burst stops it. Keep an eye on this and the cost of repeated air support in longer matches.
+
+## 106 · Brief players before the first deployment
+
+In [#113](https://github.com/jvanschaack/dustline/pull/113), the first deployment explains the selected mode, highlights Hardcore friendly fire and shows the controls needed to get started. A north-up sketch uses Mill Creek's actual roads, crossing positions, tree crowns and building footprints. Blue starts in the south. Cyber marks the EMP and the opening attack and defense sites. Relay starts on the center bridge. All controls are still available with H. Short windows retain the start button and narrow windows omit the map.
+
+Rendered review caught a map covering the guide because it inherited the fullscreen canvas style. The new test checks that the map is square and fits beside the text. Passed 27 Node checks and ten Chromium suites. Verified all three modes at ten sizes, then keyboard navigation, controls, cancel, first launch and resume. [Previous guide](docs/brief/before.jpg) · [Deathmatch](docs/brief/team.jpg) · [Cyber](docs/brief/cyber.jpg) · [Small Relay view](docs/brief/relay.jpg)
+
+## 107 · Rain on Mill Creek
+
+In [#114](https://github.com/jvanschaack/dustline/pull/114), the fifth weather option adds slanted drops, wet asphalt and small ripples. Cover cuts off falling rain and changes its stereo sound, including in replay. Reduced motion halves the streak count and stops the ripples. Sight ranges and gunship altitude follow Overcast. Rain uses profile version 3 only when selected. Switching to another condition before export keeps the previous format.
+
+In a fixed 20-player view at 960 × 540 without shadows, the rain pass cost one draw and 6,400 triangles. Across 28 warmed Chrome redraws per condition on an RX 7900 XTX, medians including pixel readback were 1.60 ms in Overcast and 1.65 ms in Rain. These timings exclude simulation. Passed 27 Node checks and 15 Chromium suites covering shelter, audio, visibility, cleanup, transfers, drills and scope rendering. An offline Chrome session deployed into Relay in Rain, sprinted, opened the map, fired, reloaded and threw a flashbang with no external requests. The map left aim unchanged. Physical mouse feel still needs player feedback.
+
+[Overcast](docs/rain/overcast.jpg) · [Rain](docs/rain/bridge.jpg) · [Wet road](docs/rain/puddles.jpg) · [Scripted walk](docs/rain/door.webm) · [Stereo sample](docs/rain/cover.mp3)
+
+## 108 · Read the last part of a scoped shot
+
+In [#115](https://github.com/jvanschaack/dustline/pull/115), four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
+
+In 10,000 simulated Lodestar attempts per condition at 50 m, a shot immediately after the first scoped frame at 144 Hz hit a centered head 44.49% of the time. Waiting until 380 ms hit 100%. At 30 Hz that first response already landed after 380 ms. The cue explains the timing difference. The fully raised view matched the previous capture. Passed 27 Node tests and 12 Chromium suites, including 20–240 Hz and 2,160 sight projections. [Before](docs/settle/before.jpg) · [Settling](docs/settle/after.jpg) · [640 × 360](docs/settle/small.jpg)
+
+## 109 · Let a squad take cover below the bridge
+
+On `codex/creek-cover`, Deathmatch bots can sprint behind a support when wounded or reloading. Previously their cover search used the road height even when standing on gravel underneath. The search now checks the creek bed below road level. It still rejects a dash off the deck.
+
+In 100 staged reload trials per bridge, sight breaks rose from 0 to 96 on each. Checked 88 deck dashes. In ten paired, unrendered 45 Hz matches with 6–10 per side, mixed difficulties and one idle human slot, every match reached 75 kills. The change produced five new center-bridge escapes across three matches. All five bots reached the destination and four broke sight within 1.3 seconds. No natural west underpass visits in this sample. Mean match length moved from 213 to 211 seconds. The sample cannot establish team balance. Passed 27 Node checks and 14 Chromium suites. [Exposed](docs/creek-cover/before.jpg) · [Behind the support](docs/creek-cover/after.jpg)

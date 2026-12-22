@@ -312,6 +312,40 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  #profile h2{margin-block:6px}#profile p{font-size:14px;margin-bottom:8px}
  #profile .boardActions{margin-top:12px}#profile .primary{font-size:14px;height:36px}
 }
+.briefing{width:min(94vw,876px);border-top:3px solid var(--gold);background:#101b22;box-shadow:0 16px 70px #0006;padding:clamp(15px,3vh,32px)}
+.briefBody{display:grid;grid-template-columns:1fr min(35vw,42vh,328px);gap:clamp(16px,3vw,36px);align-items:center}
+.briefing h2{font-size:clamp(30px,5.4vh,52px);margin:.28em 0}
+.briefing p{font:16px/1.42 Arial,sans-serif;margin:0 0 15px;max-width:44ch}
+.briefing .rules{margin-bottom:14px;padding:7px 0;border-block:1px solid #ffffff26;font:700 13px/1.35 'Arial Narrow',Arial;color:var(--gold);letter-spacing:.5px;text-transform:uppercase}
+.briefing canvas{position:static;width:100%;height:auto;display:block;border:1px solid #ffffff40}
+.briefing .grid{gap:4px 18px}
+.briefing .help{font-size:14px}
+.briefButtons{display:flex;align-items:center;gap:24px;margin-top:20px}
+.briefButtons .primary{margin:0;flex:1}
+.briefButtons .allKeys{font:700 14px 'Arial Narrow',Arial;letter-spacing:1px;text-transform:uppercase;min-height:36px}
+@media (max-height:540px),(max-width:760px){
+ .briefing{padding:12px 16px}
+ .briefBody{grid-template-columns:1fr min(36vw,62vh,258px)}
+ .briefing .kicker{font-size:11px}
+ .briefing p{font-size:14px;line-height:1.3;margin-bottom:8px}
+ .briefing .rules{font-size:12px;margin-bottom:7px;padding:5px 0}
+ .briefing .help{min-height:23px;font-size:12px}
+ .briefing .grid{gap:2px 8px}
+ .briefing .help kbd{padding:2px 3px;font-size:11px;margin:0}
+ .briefButtons{margin-top:10px;gap:15px}
+ .briefButtons .primary{height:38px;font-size:17px}
+}
+@media (max-width:600px){
+ .briefBody{grid-template-columns:1fr}
+ .briefing canvas{display:none}
+ .briefButtons .allKeys{font-size:12px;letter-spacing:0}
+ .briefButtons .primary{font-size:14px;letter-spacing:1px;padding-inline:8px}
+}
+@media(max-height:340px){
+ .briefing{padding-block:6px}
+ .briefing h2{margin:5px 0;font-size:26px}
+ .briefButtons{margin-top:6px}
+}
 </style></head>
 <body><div id="recovery" role="status" hidden>Waiting for graphics to recover</div>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
@@ -407,7 +441,7 @@ function restoreOptions(data,target=opt){
  }
  const index=(n,first=0)=>v=>Number.isInteger(v)&&v>=first&&v<n+first;
  for(let [key,,min,max] of sliders)field(data,target,key,v=>Number.isFinite(v)&&v>=min&&v<=max);
- for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:4,allies:10,enemies:10}))
+ for(let [key,count] of Object.entries({slot:classes.length,mode:3,diff:3,weather:5,allies:10,enemies:10}))
  field(data,target,key,index(count,key==='enemies'?1:0));
  for(let key of bestKeys)
  field(data,target,key,v=>Number.isSafeInteger(v)&&v>=0&&(key!=='relayBest'||v<=relayLimit)&&(key!=='runBest'||v<=1500&&v%10===0));
@@ -476,7 +510,8 @@ const skies=[
  {top:0x246db4,haze:0x88c3e8,base:0xffefd1,fog:.009,dir:[-48,67,34],sun:0xffe2ae,key:2.45,fill:0xe0efff,bounce:0xd5b991,light:1.67,disc:.022},
  {top:0x393964,haze:0xe88169,base:0xffc48d,fog:.012,dir:[50,35,-87],sun:0xff9850,key:3.3,fill:0xb5bbff,bounce:0xd89579,light:1.29,disc:.036},
  {top:0x586b80,haze:0xa3b3bf,base:0xdce2e4,fog:.015,dir:[-48,67,34],sun:0xe4efff,key:.58,fill:0xd9e6ef,bounce:0xb8aea1,light:2.07,disc:0},
- {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032}
+ {top:0x765c53,haze:0xe99d56,base:0xf2c488,fog:.024,dir:[23,26,-83],sun:0xffbb68,key:1.6,fill:0xffddb8,bounce:0xe2a66a,light:1.74,disc:.032},
+ {top:0x26364b,haze:0x6e8397,base:0xbbcbd2,fog:.015,dir:[-26,51,-37],sun:0xc6d8e9,key:.61,fill:0xc2d9ed,bounce:0xa19890,light:1.87,disc:0}
 ];
 let menuDirty=true,graphicsLost=false;
 function lighting(){
@@ -489,6 +524,9 @@ function lighting(){
  atmosphere.fogAmount.value=s.fog;
  sun.position.copy(atmosphere.sunDir.value).multiplyScalar(105);
  sun.color.setHex(s.sun);sun.intensity=s.key;
+ M.dirt.color.setHex(opt.weather===4?0xbac3cc:0xffffff);
+ M.grass.color.setHex(opt.weather===4?0xc7d4cd:0xffffff);
+ M.cloud.color.setHex(opt.weather===4?0x738598:0xfffaf1);
  hemi.color.setHex(s.fill);hemi.groundColor.setHex(s.bounce);hemi.intensity=s.light;
  // Keep helmet and shoulder tape legible on backlit silhouettes.
  for(let m of [M.azure,M.scarlet]){
@@ -979,12 +1017,112 @@ function updateDust(){
 function sheltered(p){
  return layout.some(([type,x,z,w,d])=>Math.abs(x-p.x)<w*.5&&Math.abs(z-p.z)<d*.5&&p.y<(type==='shed'?3.4:6.6))
 }
+// Footprints include the eaves. Each roof profile gives the ridge height,
+// inner pitch, change of pitch and distance to the barn's second slope.
+const rainRoofs=layout.map(([type,x,z,w,d])=>{
+ if(type==='mill'||type==='depot')return [x,z,w/2+.3,d/2+.3,6.805,0,0,0];
+ if(type==='barn')return [x,z,8.15,d/2+.6,11.26,1.5/4.7,3.17/3.3-1.5/4.7,4.7];
+ return [x,z,w/2+.65,d/2+.6,type==='shed'?6.56:9.76,3.2/(w/2+.5),0,0]
+});
+rainRoofs.push([44,18,8.58,6.58,4.98,0,0,0]);
+for(let x of bridges)rainRoofs.push([x,0,3.6,10,0,0,0,0]);
+function rainSheltered(p){
+ return rainRoofs.some(([x,z,w,d,h,pitch,extra,bend])=>{
+ let u=Math.abs(p.x-x);
+ return u<w&&Math.abs(p.z-z)<d&&p.y<h-pitch*u-extra*Math.max(0,u-bend)
+ })
+}
+let rainField;
+const rainCount=3200;
+function makeRainField(){
+ let state=229,data=new Float32Array(rainCount*4);
+ for(let i=0;i<data.length;i++){
+ state=(Math.imul(state,1664525)+1013904223)>>>0;
+ data[i]=state/4294967296
+ }
+ let geo=new T.InstancedBufferGeometry().copy(decking);
+ geo.setAttribute('drop',new T.InstancedBufferAttribute(data,4));
+ const mat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{roofs:{value:new Float32Array(rainRoofs.flat())},time:windTime,
+ height:{value:1},motion:{value:1},aim:{value:0}},
+ vertexShader:`
+ attribute vec4 drop;
+ uniform vec4 roofs[${rainRoofs.length*2}];
+ uniform float time,height,motion,aim;
+ varying vec4 tint;
+ varying vec2 coord;
+ void main(){
+   // Two overlapping volumes wrap around the viewer. Motion is in world
+   // space so turning or walking through a door never moves the droplets.
+   float close=step(.68,drop.w);
+   float span=mix(78.,20.,close),rise=mix(34.,17.,close);
+   vec3 size=vec3(span,rise,span);
+   vec3 direction=vec3(.16,-1.,.065);
+   vec3 path=drop.xyz*size+direction*time*motion*(11.+drop.w*4.);
+   vec3 delta=mod(path-cameraPosition+.5*size,size)-.5*size;
+   vec3 p=cameraPosition+delta;
+   vec4 view=viewMatrix*vec4(p,1.);
+   float depth=-view.z;
+   float range=length(delta);
+   float fade=smoothstep(mix(4.,1.1,close),mix(9.,3.,close),range);
+   fade*=1.-smoothstep(.34*span,.5*span,range);
+   fade*=1.-smoothstep(.42*rise,.5*rise,abs(delta.y));
+   if(depth<.5||fade<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+   // Clip the low end against the creek and each roof, with a narrow
+   // allowance for the slant. Rain continues above the bridge deck.
+   float floorY=-2.4*clamp((10.-abs(p.z))*.25,0.,1.);
+   for(int i=0;i<${rainRoofs.length*2};i+=2){
+     vec4 bounds=roofs[i],roof=roofs[i+1];
+     vec2 gap=abs(p.xz-bounds.xy);
+     if(all(lessThan(gap,bounds.zw+vec2(.11,.06))))
+       floorY=max(floorY,roof.x-roof.y*gap.x-roof.z*max(0.,gap.x-roof.w));
+   }
+   if(p.y<floorY){gl_Position=vec4(2.,2.,2.,1.);return;}
+   // Project the falling direction into the view, then keep streaks
+   // thin at distant windows and short through magnified sights.
+   vec3 trail=mat3(viewMatrix)*(-direction);
+   vec2 axis=trail.xy+view.xy*(trail.z/depth);
+   vec2 across=normalize(vec2(axis.y,-axis.x)+vec2(.0001,0.));
+   float pixel=2.*depth/(height*projectionMatrix[1][1]);
+   float reach=min(.23+.29*fract(drop.w*13.1),pixel*mix(25.,13.,aim));
+   view.xy+=axis*reach*uv.y+across*(uv.x-.5)*pixel*1.65;
+   gl_Position=projectionMatrix*view;
+   float center=length(view.xy)*projectionMatrix[1][1]/depth;
+   fade*=mix(.3,1.,smoothstep(.05,.32,center))*motion*(1.-.4*aim);
+   vec3 tone=mix(vec3(.09,.14,.21),vec3(.76,.87,1.),step(.22,fract(drop.w*29.7)));
+   tint=vec4(tone,fade*mix(.43,.64,close));
+   coord=uv;
+ }`,
+ fragmentShader:`
+ varying vec4 tint;
+ varying vec2 coord;
+ void main(){
+   float edge=1.-abs(2.*coord.x-1.);
+   gl_FragColor=vec4(tint.rgb,tint.a*edge*(1.-coord.y*coord.y));
+   #include <colorspace_fragment>
+ }`
+ });
+ let field=new T.Mesh(geo,mat);field.frustumCulled=false;
+ scene.add(field);return field
+}
+function updateRain(){
+ if(opt.weather!==4){if(rainField)rainField.visible=false;return}
+ rainField??=makeRainField();
+ rainField.visible=true;
+ rainField.geometry.instanceCount=opt.reduceMotion?rainCount/2:rainCount;
+ let u=rainField.material.uniforms;
+ u.height.value=world.height;u.motion.value=opt.reduceMotion?.58:1;
+ u.aim.value=playing&&!me.dead?ads:0
+}
 function fieldWind(){
  updateGrass();
  windTime.value=now;
- windStrength.value=[1,.68,1.42,1.42][opt.weather];
+ rainClock.value=opt.reduceMotion?-1:now;
+ windStrength.value=[1,.68,1.42,1.42,1.25][opt.weather];
  updateDust();
  for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=i*.58-now*(.36+i*.033)-.14*Math.sin(now*.8+i)
+ updateRain()
 }
 function windmill(x,z){
  for(let s of [-1,1])for(let k of [-1,1])part('wood',x+s*.9,6,z+k*.9,.19,12.2,.19,-k*.12,0,s*.12);
@@ -1244,8 +1382,44 @@ function paveRoads(){
  vec3 pavement=(instanceMatrix*vec4(position,1.)).xyz;
  float lane=floor(pavement.x/40.+.5);
  if(roadTop>.5)vMapUv=vec2((pavement.x-lane*30.+16.)/32.,(pavement.z+64.)/128.);
- #endif`)
+ #endif`);
+ if(opt.weather===4)wetPavement(shader)
  }
+}
+// Broken sky highlights and short-lived rings on level asphalt. Use world
+// coordinates across the road tiles and leave the underside of bridges dry.
+const rainClock={value:0};
+function wetPavement(shader){
+ const varying='varying vec3 wetPosition;\n';
+ shader.vertexShader=varying+shader.vertexShader.replace('roadTop=normal.y;',`roadTop=normal.y;
+ #ifdef USE_INSTANCING
+ wetPosition=(instanceMatrix*vec4(position,1.)).xyz;
+ #else
+ wetPosition=position;
+ #endif`);
+ shader.uniforms.rainClock=rainClock;
+ shader.fragmentShader=varying+'uniform float rainClock;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ if(roadTop>.5){
+ vec2 p=wetPosition.xz;
+ vec3 viewRay=cameraPosition-wetPosition;
+ float grain=texture2D(grainMap,p*.25).g-.141;
+ vec2 q=p+vec2(.33,.25)*sin(p.yx*vec2(.9,2.6)+p*.51);
+ float low=sin(dot(q,vec2(2.1,.57)))+.66*sin(dot(q,vec2(-3.1,.72)))+.42*sin(dot(q,vec2(.83,5.4)));
+ float pool=smoothstep(.48,1.12,low+grain*8.);
+ float glancing=1.-clamp(viewRay.y/length(viewRay),0.,1.);
+ float wet=(.055+.46*pool)*glancing*glancing;
+ outgoingLight=mix(outgoingLight*(.63-.14*pool),vec3(.39,.51,.63),wet);
+ if(pool>0.&&rainClock>=0.&&dot(viewRay,viewRay)<256.){
+ vec2 tile=p*1.25;
+ vec3 seed=fract(floor(tile).xyx*vec3(.1031,.1030,.0973));
+ seed+=dot(seed,seed.yzx+33.33);
+ seed=fract((seed.xxy+seed.yzz)*seed.zyx);
+ float life=fract(rainClock*1.7+seed.z);
+ float edge=abs(length(fract(tile)-.24-seed.xy*.52)-life*.22);
+ outgoingLight+=vec3(.17,.22,.28)*pool*(1.-life)*(1.-smoothstep(.002,.023,edge));
+ }
+ }
+ #include <opaque_fragment>`)
 }
 paveRoads();
 // Keep the original repeating field tile and a continuous creek in one dirt
@@ -1423,7 +1597,7 @@ M.exhaust.onBeforeCompile=shader=>{
 // Use radial distance for storm materials and retain the grass animation hook.
 for(let mat of Object.values(M)){
  let build=mat.onBeforeCompile,key=mat.customProgramCacheKey();
- mat.customProgramCacheKey=()=>key+(opt.weather===1?'-lit-dusk':'-dust');
+ mat.customProgramCacheKey=()=>key+(opt.weather===4&&mat===M.road?'-wet':opt.weather===1||opt.weather===4?'-lit-dusk':'-dust');
  mat.onBeforeCompile=function(shader,renderer){
  build.call(this,shader,renderer);
  shader.uniforms.stormHaze=atmosphere.dust;
@@ -1434,7 +1608,7 @@ for(let mat of Object.values(M)){
  '#include <fog_vertex>\n stormView=mvPosition.xyz;');
  let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
  '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
- if(opt.weather===1&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
+ if((opt.weather===1||opt.weather===4)&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
  shader.uniforms.lampPlan={value:duskLight};
  shader.fragmentShader='uniform sampler2D lampPlan;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightSpill)
  }
@@ -2070,7 +2244,7 @@ function refill(a){
 function cancelReload(a){if(a===me)stopWeaponCues();a.reload=0;a.reloadQueued=a.shellTap=false}
 function equipWeapon(a,i){a.weapon=i;a.firedWeapon=null;a.ready=Math.max(a.ready,now+(i===5?.19:.31));a.cycle=0;cancelReload(a)}
 function swap(i){if(me.weapon===i||throwing)return;tap=me.aiming=me.runTap=false;equipWeapon(me,i);ads=0;makeGun();me.dryClick=false;weaponCue('swap')}
-function coneSize(a){let i=a.weapon;return W[i].spread*(i===4?1-ads*.26:1-ads*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
+function coneSize(a,raise=ads){let i=a.weapon;return W[i].spread*(i===4?1-raise*.26:1-raise*.962)*(1+.12*a.speed)*(a.stance?.77:1)}
 const coreZones=[[.785,1,.218,'head'],[.48,.785,.275,'torso'],[.02,.48,.28,'limb']];
 function soldierHit(o,ray,b){
  let {x,y,z}=b.p,h=b.h,t=Infinity,zone;
@@ -2171,7 +2345,7 @@ function fire(a){
  if(hitEnemy)a.review.hits++;else if(!confirmed&&ads===0)a.review.hipMiss++
  }
  if(contact&&!confirmed&&!points)impactSound(contact.p,contact.m,a);
- if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(ads?.8:1);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
+ if(player){let k=w.kick*(i!==5&&a.kit.a===4?.66:1)*(1-.2*ads);kick+=k*(.9+rand()*.2);drift+=k*(Math.sin(a.count*.97+i)*.64+rand()*.15-.075)}
  if(i===3||i===4)a.cycle=now+.36;
 }
 function melee(a=me){
@@ -2670,20 +2844,16 @@ function audioOn(){
  }
  master.gain.value=opt.volume/100;audio.resume()?.catch(()=>{})
 }
-// The wind uses its own noise so weather never changes ballistics or bot decisions.
-let dustBed=null,dustNoise=null;
-function dustAudio(gust,sheltered){
- const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
- if(dustBed&&(!active||dustBed.bus.context!==audio)){
- const {bus,sources}=dustBed,t=bus.context.currentTime;
- dustBed=null;
+// Both weather effects share a lazy stereo noise tile, independent of game RNG.
+let dustBed=null,dustNoise=null,rainBed=null,rainTaps=null;
+function stopWeatherBed({bus,sources}){
+ const t=bus.context.currentTime;
  // Pausing can stop animation frames immediately. Let the audio clock finish the fade.
  bus.gain.setTargetAtTime(0,t,.011);
  for(let source of sources)source.stop(t+.08);
  sources[0].onended=()=>bus.disconnect()
- }
- if(!active)return;
- if(!dustBed){
+}
+function weatherBed(){
  if(!dustNoise){
  const rate=24000;
  dustNoise=audio.createBuffer(2,rate*7,rate);
@@ -2698,16 +2868,25 @@ function dustAudio(gust,sheltered){
  }
  const bus=audio.createGain(),sources=[];
  bus.gain.value=0;bus.connect(master);
- // Two rates keep the low rush and the finer grains from repeating together.
- function layer(rate,hz,q,level){
+ function layer(rate,hz,q,level,buffer=dustNoise,type='bandpass'){
  let source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
- source.buffer=dustNoise;source.loop=true;source.playbackRate.value=rate;
- band.type='bandpass';band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
+ source.buffer=buffer;source.loop=true;source.playbackRate.value=rate;
+ band.type=type;band.frequency.value=hz;band.Q.value=q;gain.gain.value=level;
  source.connect(band).connect(gain).connect(bus);
- source.start(0,audio.currentTime%dustNoise.duration);sources.push(source);
- return band.frequency
+ source.start(0,audio.currentTime%buffer.duration);sources.push(source);
+ return {frequency:band.frequency,level:gain.gain}
  }
- dustBed={bus,sources,body:layer(.813,205,.86,1),air:layer(1.031,1200,1.35,.105),next:0}
+ return {bus,sources,layer,next:0}
+}
+function dustAudio(gust,sheltered){
+ const active=audio&&audio.state!=='closed'&&playing&&!paused&&opt.weather===3&&opt.volume>0&&gust!=null;
+ if(dustBed&&(!active||dustBed.bus.context!==audio)){stopWeatherBed(dustBed);dustBed=null}
+ if(!active)return;
+ if(!dustBed){
+ // Two rates keep the low rush and the finer grains from repeating together.
+ dustBed=weatherBed();
+ dustBed.body=dustBed.layer(.813,205,.86,1).frequency;
+ dustBed.air=dustBed.layer(1.031,1200,1.35,.105).frequency
  }
  let bed=dustBed,t=audio.currentTime;
  if(t<bed.next&&sheltered===bed.sheltered)return;
@@ -2715,6 +2894,48 @@ function dustAudio(gust,sheltered){
  bed.bus.gain.setTargetAtTime((.034+.046*gust)*(sheltered?.32:1),t,.16);
  bed.body.setTargetAtTime((sheltered?130:205)+gust*145,t,.26);
  bed.air.setTargetAtTime(sheltered?430:1200+gust*1180,t,.19)
+}
+// Bake scattered drops once per page. Their tails wrap across the loop seam.
+function rainClip(){
+ if(rainTaps)return rainTaps;
+ const rate=dustNoise.sampleRate,n=rate*5;
+ rainTaps=audio.createBuffer(2,n,rate);
+ for(let channel=0;channel<2;channel++){
+ let data=rainTaps.getChannelData(channel),white=dustNoise.getChannelData(channel);
+ for(let i=0;i<n;i+=Math.round(rate*(.018+.016*white[i]))){
+ let span=Math.round(rate*(.026+.012*white[i+1])),fade=Math.exp(-5/span);
+ let level=(.45+.31*white[i+2])**2,pitch=TAU*(1650+1050*white[i+3])/rate;
+ for(let j=0;j<span;j++){
+ data[(i+j)%n]+=level*Math.min(1,j/28)*(white[i+j]+.23*Math.sin(pitch*j));
+ level*=fade
+ }
+ }
+ }
+ return rainTaps
+}
+function rainAudio(){
+ const active=opt.weather===4&&playing&&!paused&&opt.volume>0&&audio&&audio.state!=='closed';
+ if(rainBed&&(!active||rainBed.bus.context!==audio)){stopWeatherBed(rainBed);rainBed=null}
+ if(!active)return;
+ let t=audio.currentTime;
+ if(!rainBed){
+ rainBed=weatherBed();
+ rainBed.wash=rainBed.layer(.93,1850,.72,0);
+ rainBed.taps=rainBed.layer(1,5200,-3,0,rainClip(),'lowpass');
+ rainBed.bus.gain.setTargetAtTime(1,t,.08)
+ }
+ let bed=rainBed;
+ if(t<bed.next)return;
+ bed.next=t+.05;
+ // Follow the camera through a replay or a spectator change. Under a roof
+ // the outside hiss recedes and the closer, lower taps become distinct.
+ let roof=rainSheltered(camera.position);
+ if(roof===bed.roof)return;
+ bed.roof=roof;
+ bed.wash.frequency.setTargetAtTime(roof?660:1850,t,.09);
+ bed.wash.level.setTargetAtTime(roof?.0115:.014,t,.09);
+ bed.taps.frequency.setTargetAtTime(roof?1750:5200,t,.09);
+ bed.taps.level.setTargetAtTime(roof?.091:.05,t,.09)
 }
 // Eight turns of the four-blade rotor at the model's 23 rad/s. Run the
 // filters through the end first so even the low wash loops without a click.
@@ -4399,7 +4620,9 @@ function nearbyCover(a,b){
  let p=a.p.clone();
  for(let i=1;i<=limit;i++){
  p.add(step);
- if(Math.abs(p.x)>59||Math.abs(p.z)>59||ground(p.x,p.z)!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
+ // Stay on the current level. Below road height the bridge is a ceiling.
+ let floor=p.y<0?bank(p.z):ground(p.x,p.z);
+ if(Math.abs(p.x)>59||Math.abs(p.z)>59||floor!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
  if(mates.some(u=>u.p.distanceToSquared(p)<.67**2||u.hide>now&&u.cover&&u.cover.distanceToSquared(p)<.9**2))break;
  if(shielded(p)){best=p;limit=i-1;break}
  }
@@ -4968,7 +5191,7 @@ function arrow(k,t){
  let current=String(options[k][opt[k]-(k==='enemies'?1:0)]).replace('<br>',' ');
  return '<button aria-label="'+(t<0?'Previous ':'Next ')+name+', current '+current+'" onclick="step(\''+k+'\','+t+')">'+icon(t<0?'left':'right')+'</button>'
 }
-const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast','Dust storm'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
+const options={mode:['Team<br>Deathmatch','Cyber<br>Attack','Relay'],diff:['Recruit','Regular','Veteran'],weather:['Day','Dusk','Overcast','Dust storm','Rain'],allies:Array.from({length:10},(_,i)=>i),enemies:Array.from({length:10},(_,i)=>i+1)};
 let page=0,first=true,hadLock=false,cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
@@ -5036,19 +5259,21 @@ function profileData(){
  const settings=fields(opt,profileSettings);
  // Older saves accept intermediate values. Match the slider's visible step.
  for(const [k,,,,step] of sliders)settings[k]=sliderStep(settings[k],step);
- // Keep exports readable by older copies until there is a Creek run record.
- return {format:'dustline',version:opt.runBest?2:1,settings,records:fields(opt,opt.runBest?bestKeys:oldBestKeys),
+ // Use the oldest format that can represent this profile without losing data.
+ const version=opt.weather===4?3:opt.runBest?2:1;
+ return {format:'dustline',version,settings,records:fields(opt,version===1?oldBestKeys:bestKeys),
  presetStreaks:opt.kits.slice(0,5).map(k=>k.s),kits:opt.kits.slice(5).map(k=>fields(k,kitKeys))}
 }
 function readProfile(data){
  const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
- if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2].includes(data.version))return;
+ if(!exact(data,['format','version','settings','records','presetStreaks','kits'])||data.format!=='dustline'||![1,2,3].includes(data.version))return;
  const {settings,records,presetStreaks,kits}=data;
  if(!exact(settings,profileSettings)||!exact(records,data.version===1?oldBestKeys:bestKeys)||!Array.isArray(presetStreaks)||presetStreaks.length!==5||
  !Array.isArray(kits)||kits.length!==5||!kits.every(k=>exact(k,kitKeys)))return;
  // Use the save reader's range checks on a separate copy. Reject any repair.
  const next={runBest:0,kits:classes.map((_,i)=>defaults(i))};
  if(!restoreOptions({...settings,...records,kits:[...presetStreaks.map(s=>({s})),...kits]},next))return;
+ if(data.version<3&&next.weather===4)return;
  if(sliders.some(([k,,,,step])=>next[k]!==sliderStep(next[k],step)))return;
  // A final blast can beat the team limit by up to nine extra kills. Cyber
  // allows any number of drawn rounds. Drills award at most 150 per trigger.
@@ -5074,6 +5299,7 @@ function profileView(next,message){
  const left=$('profileLeft'),right=$('profileRight');
  $('profileTitle').textContent=next?'Import profile?':'Move your profile';
  $('profileInfo').textContent=next?'This replaces your settings, custom classes and streaks. You keep the higher score for each personal best.':
+ opt.weather===4?'This file needs a copy with Rain. For an older copy, select a different condition before exporting.':
  'Take your settings, classes and personal bests to another browser or copy of Dustline.';
  const improved=next&&bestKeys.filter(k=>next[k]>opt[k]).length;
  $('profileStatus').textContent=message||(next?
@@ -5119,6 +5345,7 @@ function menu(p=0){
  menuDirty=true;
  // A hidden tab may not receive another animation frame after losing focus.
  if(dustBed)dustAudio(null,false);
+ if(rainBed){stopWeatherBed(rainBed);rainBed=null}
  const samePage=p===page,focus=document.activeElement,controls=() => [...$('main').querySelectorAll('button,select,input')];
  const index=samePage?controls().indexOf(focus):-1,navFocus=$('nav').contains(focus);
  if(!samePage)$('main').scrollTop=0;
@@ -5138,14 +5365,88 @@ addEventListener('resize',()=>{
  let control=document.activeElement;
  if(control.closest('#main,#overlay'))control.scrollIntoView({block:'nearest'})
 });
+// Use Mill Creek's actual roads, crossings, tree crowns and buildings.
+// Only fixed landmarks belong on the briefing. No match has been started.
+function briefingMap(canvas){
+ let g=canvas.getContext('2d');
+ g.translate(360,360);g.scale(6,6);
+ const rect=(x,z,w,h,color)=>{g.fillStyle=color;g.fillRect(x-w/2,z-h/2,w,h)};
+ const disc=(x,z,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,z,r,0,TAU);g.fill()};
+ rect(0,0,120,120,'#39473f');
+ for(let b of treeCrowns){
+ disc(b.x,b.z,b.r,'#243831');disc(b.x-.4,b.z-.4,b.r*.78,'#526350')
+ }
+ rect(0,0,120,20,'#927850');rect(0,0,120,13,'#715c41');
+ for(let x of [-40,0,40])for(let s of [-1,1]){
+ rect(x,s*35,9,50,'#697268');
+ for(let i=13;i<60;i+=5)rect(x,s*i,.42,2.8,'#c0b892')
+ }
+ for(let x of bridges){
+ rect(x,0,7.4,20,'#a2a9a0');
+ for(let s of [-1,1])rect(x+s*3.4,0,.7,20,'#e8dec2')
+ }
+ for(let b of buildings){
+ rect(b.x,b.z,b.w,b.d,'#202d2f');rect(b.x,b.z,b.w-1,b.d-1,'#797e6f')
+ }
+ for(let i=-50;i<=50;i+=10){
+ rect(i,0,.2,120,'#f7ffed29');rect(0,i,120,.2,'#f7ffed29')
+ }
+ g.textBaseline='middle';g.textAlign='center';
+ function tag(x,z,name,color,size=5.5){
+ g.font='bold '+size+'px Arial Narrow,Arial';
+ let w=g.measureText(name).width+4;
+ rect(x,z,w,size+3,'#0a141af0');g.fillStyle=color;g.fillText(name,x,z+.3)
+ }
+ tag(51,-52,'N ↑',white);
+ for(let [name,x,z] of layout)if(name!=='shed')tag(x,z,name.toUpperCase(),white,5.2);
+ const cyber=opt.mode===1;
+ for(let s of [-1,1]){
+ let c=s<0?red:blue;
+ rect(0,s*56,24,1,c);
+ tag(0,s*49,cyber?(s<0?'ATTACK':'DEFEND'):(s<0?'RED':'BLUE'),c);
+ if(cyber){disc(0,s*42,3,'#142128');disc(0,s*42,2,c)}
+ }
+ if(opt.mode===2){
+ let [,x,z]=relaySites[0];disc(x,z,relayRadius+1,gold);disc(x,z,relayRadius,'#1a2226');disc(x,z,2,gold)
+ }else if(cyber){rect(0,0,6,6,'#1a2226');rect(0,0,4,4,gold)}
+ tag(26,0,['BRIDGE','EMP','FIRST ZONE'][opt.mode],gold);
+ rect(8,0,7,.6,gold);
+ if(!opt.mode)tag(-40,0,'WEST',gold)
+}
+function briefing(){
+ let title=['Team Deathmatch','Cyber Attack','Relay'][opt.mode];
+ let objective=[
+ 'First team to '+C.limit+' kills wins. Cross at either bridge or follow the creek bed. Watch the upstairs windows.',
+ 'Hold F to take the EMP on the center bridge, plant at the red site or revive an ally. Guard the armed EMP. Win '+C.wins+' rounds.',
+ 'Move to the center bridge. Hold the ring without enemies to score. It moves every '+relayCycle+' seconds. First to '+relayLimit+' seconds wins.'
+ ][opt.mode];
+ let keys=[['W A S D','Move'],['Mouse','Look'],['Left click','Fire'],['Right click','Aim'],['R','Reload'],['Hold M','Field map'],['P','Lock mouse'],['Home','Level view']];
+ let rules=(opt.allies+1)+' vs '+opt.enemies+' &nbsp; / &nbsp; '+(opt.hc?'Hardcore · '+C.hc+' HP · Friendly fire':opt.mode===1?'Revives · No respawns':C.respawn+' second respawn');
+ let overlay=$('overlay');
+ overlay.setAttribute('aria-label',title+' briefing');
+ overlay.innerHTML='<div class="briefing"><div class="briefBody"><div><div class="kicker">Mill Creek &nbsp; / &nbsp; Blue team</div>'+
+ '<h2>'+title+'</h2><p>'+objective+'</p><div class="rules">'+rules+'</div><div class="grid">'+guideKeys(keys)+'</div></div>'+
+ '<canvas width="720" height="720" role="img" aria-label="Mill Creek looking north from the blue side. '+['Bridges at the west and center crossings.','The EMP is in the middle. Defend south and attack north.','The first ring is on the center bridge.'][opt.mode]+'"></canvas></div>'+
+ '<div class="briefButtons"><button class="allKeys" onclick="showControls(true)"><kbd>H</kbd>All controls</button>'+primary('Start match','enterMatch()')+'</div></div>';
+ briefingMap(overlay.querySelector('canvas'));
+ overlay.querySelector('.primary').focus()
+}
+function guideKeys(list){
+ return list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')
+}
 let guideOpener;
 function help(deploying){
  if(!$('overlay').hidden)return;
  guideOpener=document.activeElement;
  $('menu').inert=true;
+ $('overlay').hidden=false;
+ if(deploying)briefing();else showControls(false)
+}
+function showControls(deploying){
+ $('overlay').setAttribute('aria-label','Controls');
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
  list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
- $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
+ $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
 function hideHelp(){
@@ -5342,10 +5643,15 @@ onkeydown=e=>{
  return
  }
  if(paused){
- if(k==='KeyH'&&!finished)help(false);
+ if(k==='KeyH'&&!finished&&!e.repeat){
+ if(!$('overlay').hidden&&$('overlay').querySelector('.briefing'))showControls(true);
+ else help(false)
+ }
  if(k==='Escape')hideHelp();
  if(k==='Tab'&&!$('overlay').hidden){
- e.preventDefault();$('overlay').querySelector('.primary').focus()
+ e.preventDefault();
+ let buttons=[...$('overlay').querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+ buttons[(i+buttons.length+(e.shiftKey?-1:1))%buttons.length].focus()
  }
  return
  }
@@ -5891,6 +6197,21 @@ function drawThroughScope(){
  try{renderer.render(scene,camera)}
  finally{renderer.setScissorTest(false)}
 }
+// The 4× view opens before accuracy settles. Show only the excess spread
+// from raising the gun, keeping the dot and the scope graduations clear.
+function drawSettling(h){
+ let gap=clamp(h*.01,7,11);
+ let extra=(coneSize(me)-coneSize(me,1))*h/(2*Math.tan(camera.fov*pi/360));
+ let radius=opt.reduceMotion?gap+4:gap+extra,half=Math.min(.35,5/radius);
+ ctx.beginPath();
+ for(let i=0;i<4;i++){
+ let a=pi/4+i*pi/2;
+ ctx.moveTo(radius*Math.cos(a-half),radius*Math.sin(a-half));
+ ctx.arc(0,0,radius,a-half,a+half)
+ }
+ ctx.strokeStyle='#101316';ctx.lineWidth=4;ctx.stroke();
+ ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.stroke()
+}
 function drawScope(x,y,h){
  const r=scopeRadius(h),step=r/17;
  ctx.save();ctx.translate(x,y);
@@ -5910,6 +6231,7 @@ function drawScope(x,y,h){
  ctx.strokeStyle='#101316';ctx.lineWidth=1.3;ctx.stroke();
  circle(0,0,3.2,ink);circle(0,0,2,red);
  if(!opt.hc||drill){
+ if(ads<1)drawSettling(h);
  let c=me.recovering?red:me.steady?gold:white;
  let hint=me.recovering?'RECOVERING':me.steady?'STEADY':'[SHIFT]  STEADY';
  let Y=r*.79;
@@ -6374,6 +6696,7 @@ function loop(ms){
  }
  fieldWind();
  rotorAudio();
+ rainAudio();
  dustAudio(opt.weather===3?dustField.material.uniforms.gust.value:null,opt.weather===3&&sheltered(camera.position));
  // The map fills the HUD. Keep weapon sway current without submitting the hidden scene.
  if(!paused&&drawOpenMap()){
