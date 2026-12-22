@@ -882,6 +882,12 @@ The [old tones](docs/field-cues/before.mp3) and [new sounds](docs/field-cues/aft
 
 ## 118 · Credit a useful callout
 
-On `codex/spot-assist`, a nearby teammate who turns toward an out-of-view report and directly eliminates the reported enemy within three seconds earns the caller 25 points and one assist. Spotting and damaging the same enemy count once. No tracking, extra kills or streaks. Review found an ally already facing the enemy could trigger an assist with a delayed vision check. Requiring a turn from outside the usual field of view fixed that case.
+In [#125](https://github.com/jvanschaack/dustline/pull/125), a nearby teammate who turns toward an out-of-view report and directly eliminates the reported enemy within three seconds earns the caller 25 points and one assist. Spotting and damaging the same enemy count once. No tracking, extra kills or streaks. Review found an ally already facing the enemy could trigger an assist with a delayed vision check. Requiring a turn from outside the usual field of view fixed that case.
 
 A staged bridge fight with live bot aim produced the same lethal shot 1.1 seconds after the call, with the caller’s score changing from zero to 25. Passed 27 Node checks and 15 Chromium suites, including both immediate and delayed vision checks, indirect attacks, expiration, non-listeners, Hardcore, damage overlap and all three modes. [Before](docs/spot/before.jpg) · [Spot assist](docs/spot/after.jpg)
+
+## 119 · Show who is heading to the next Relay site
+
+On `codex/relay-scout`, a squad with no scout at the rotation warning gets one more chance at 7.5 seconds. This still needs at least three living bots and leaves defenders on a potentially deciding site. Hold M to see the runner’s name and a pair of chevrons pointing toward the next ring. The marker disappears on a rally, death or rotation and stays hidden in Hardcore.
+
+In 72 paired 45 Hz simulations with 5 or 9 bots per team and an idle Blue player, 21 of 52 late runners led their side into the next site. Both sides entered 105 of 181 complete rotations after Bridge before and 122 of 187 after. Simultaneous contests rose from 43 to 56. Sites were empty about 0.4 seconds longer on average. Three forced western routes failed to get any designated large-team runners to Windmill. Dropped those variants and kept human pacing open in [#30](https://github.com/jvanschaack/dustline/issues/30). Passed 27 Node checks and 12 browser suites. The Relay test passed standalone after an initial page-load timeout. [Before](docs/scout/before.jpg) · [Flint heading to Station](docs/scout/station.jpg) · [Compact map](docs/scout/small.jpg)
