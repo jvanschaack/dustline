@@ -2431,8 +2431,10 @@ const guardOffsets=[[4,9],[0,3],[-6,0],[6,0],[-4,6],[4,6],[-2,7],[2,7],[-4,9],[0
 function guardPost(a){
  let posts=emp.posts??=guardOffsets.map(([x,z])=>emp.p.clone().add(V(x,0,z*side(a.team))));
  let i=a.id%posts.length;
- // If blocked on the approach, hold a clear view of the device instead of jumping.
- if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<11&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<.75)
+ // Give the squad room to fan out first. Accept a tighter fallback once
+ // the entrance has cleared so a stranded guard can still cover the device.
+ let spacing=emp.end-now>C.fuse-3?2:.75;
+ if(a.stuck>.25&&a.grounded&&a.p.distanceTo(emp.p)<11&&!posts.some((p,j)=>j!==i&&a.p.distanceTo(p)<spacing)
  &&visible(eye(a),emp.p.clone().add(V(0,1.4,0))))posts[i]=a.p.clone();
  return posts[i]
 }

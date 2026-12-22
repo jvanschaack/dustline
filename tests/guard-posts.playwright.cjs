@@ -66,7 +66,9 @@ async function run(){
       hold(red,sites[0],C.plant);
       check(emp.planted&&orders(blue)===emp.p,'defender lost device order');
       const original=orders(red);
-      red.p.set(0,0,36);red.stuck=.35;
+      red.p.set(0,0,38);red.stuck=.35;
+      check(orders(red)===original,'crowded the next post during the opening spread');
+      now+=3.1;
       check(!original.equals(red.p)&&orders(red).equals(red.p),'blocked guard kept pushing');
       hold(blue,emp.p,C.defuse);
       check(emp.carrier===blue&&!emp.planted,'failed to retake device');
