@@ -996,6 +996,12 @@ With 3.43 seconds remaining, a pair just outside the ring went from 0 to 56 succ
 
 ## 135 · Recognize Station from the creek
 
-On `codex/station-view`, a larger FUEL sign and red and cream bands wrap the existing canopy. From the southeast the stripes are visible before the pumps. The original Mill Creek sun and pump meters share the same procedural texture.
+In [#142](https://github.com/jvanschaack/dustline/pull/142), a larger FUEL sign and red and cream bands wrap the existing canopy. From the southeast the stripes are visible before the pumps. The original Mill Creek sun and pump meters share the same procedural texture.
 
 Compared six seeded views in daylight and dusk. The canopy added 16 triangles per frame with the same draw counts, geometry and texture counts, collision layout, navigation grid and game randomness. Passed 27 Node checks and 12 Chromium suites. [Before](docs/station/sign-before.jpg) · [Day](docs/station/after.jpg) · [Dusk](docs/station/sign-dusk.jpg)
+
+## 136 · Pick a floor for the squad
+
+On `codex/level-orders`, hold M and scroll up over a two-story building or down over a bridge. Check the destination next to the cursor and press T. Plain orders still go to the street or deck. A timed order checks the stairs as well as the street, and a bot halfway up keeps climbing. A squadmate below a bridge now blocks the lower route instead of the road above.
+
+Review found two rejected landings and a blocked approach under the west bridge. After corrections both landings, 24 off-center underpass runs and 192 paired approaches at 30, 45, 60 and 120 Hz passed in simulation. Also passed 27 Node checks and 18 Chromium suites covering pointer lock, wheel drift, Hardcore, Relay and the 14-second limit. Combat can still interrupt an order. [Before](docs/level-orders/before.jpg) · [Upstairs](docs/level-orders/after.jpg) · [Compact](docs/level-orders/compact.jpg) · [Underpass](docs/level-orders/underpass.jpg) · [Scripted climb](docs/level-orders/upstairs.webm) · [Arrival](docs/level-orders/arrival.jpg)
