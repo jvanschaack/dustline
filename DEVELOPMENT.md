@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Improve gunship feedback and check counterplay. Monitor smoke-assisted rescue timing.
+1. Review attachment choices, test squad callouts and revisit first deployment. Monitor smoke-assisted rescue timing.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -760,8 +760,28 @@ Players can now practice the same sprint, brake and fire sequence they need to c
 
 ## 101 · Return fire at a gunship
 
-On `codex/anti-air`, hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
+In [#108](https://github.com/jvanschaack/dustline/pull/108), hitting a gunship briefly shows its remaining hull if it stays in sight outside Hardcore. Finishing it earns 100 personal points once. Team score, kills, streaks, patrol duration and durability stay unchanged. A shot 1 ms after a patrol ended used to take a one-point hull to −85 before cleanup. It now leaves the hull intact. The exact deadline still permits a hit.
 
 Independent review reproduced an old hull percentage returning when a second aircraft crossed the sight and went down. The latest hit now replaces the first, including on destruction. Passed 27 Node checks and nine Chromium suites.
 
 A scripted burst tracked a gunship with return fire held for the test. The Rampart needed 19 direct hits, about 1.7 seconds at full cadence. A gunship can kill an exposed soldier sooner. Try breaking cover while it engages another target. [Before](docs/counter/before.jpg) · [Scoped hit](docs/counter/hull.jpg) · [Compact](docs/counter/compact.jpg) · [Burst](docs/counter/burst.jpg) · [Destroyed](docs/counter/down.jpg)
+
+## 102 · Locate a gunship by sound
+
+In [#109](https://github.com/jvanschaack/dustline/pull/109), the helicopter's four blades drive a procedural beat beneath the turbine whine. The two nearest gunships follow the player or spectated soldier in stereo. Passing under a roof muffles them. Killcam, pause, mute, menu and the end of the flight stop the loops. Supply flights stay distinct and quiet.
+
+Passed 27 Node tests and ten integrated Chromium suites. In an offline Web Audio render, cover reduced rotor RMS from 0.01162 to 0.00405 (9.2 dB). Pause and replay reached silence. At quarter volume the measured signal was 25.5% of full. [Listen to a seven-second flyby with gunfire and pause](docs/rotor/flyby.mp3)
+
+## 103 · Read damage in the sky
+
+In [#110](https://github.com/jvanschaack/dustline/pull/110), a hit leaves a short trail from the enemy gunship's engine. As the hull wears down, the trail gets darker and longer. Below 42% a few cinders fly off. Reduced motion shortens the trail and removes cinders. The dark flashbang setting also suppresses them. Engine smoke has no effect on visibility checks.
+
+Passed 27 Node checks and 11 integrated browser suites. The damaged fixture added one draw call and 36 triangles. The intact fixture added none. In a 640 × 360 comparison, 353 pixels changed and none were in the center of the sight. Integration exposed an intermittent volume test failure. A 100 ms delay after a volume change reproduced it. The offline renderer now waits until the source and gain are queued, and the game applies the gain before resuming. With the delay at two volume changes, quarter volume measured 25.5% of full RMS with the original tolerances.
+
+[Before](docs/exhaust/before.jpg) · [After](docs/exhaust/after.jpg) · [4× view](docs/exhaust/scope.jpg) · [Reduced motion](docs/exhaust/still.jpg) · [Scripted Rampart takedown](docs/exhaust/burst.webm)
+
+## 104 · Show what an attachment changes
+
+On `codex/kit-options`, the Lodestar's two optic entries now share one built-in 4× choice. Both old optic IDs still load. A saved reflex sight remains selected if you return to another primary. The sheet shows how many metres of range a suppressor costs, how many rounds or shells fit with an extended magazine and which way the foregrip reduces kick.
+
+The Lodestar loses 19.5 m of full damage range when suppressed. Its magazine goes from five to eight rounds with the extended magazine. Passed 27 Node checks and ten integrated browser suites. Neither the weapons nor the profile format changed. [Before](docs/kits/before.jpg) · [Built-in optic](docs/kits/after.jpg) · [Suppressor](docs/kits/suppressed.jpg)
