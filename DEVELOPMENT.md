@@ -4,11 +4,11 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks.
+Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest damage and automatic fire, and Mill Creek lighting follows the time of day. Bots can use the stairs and respond to T. Players can no longer mantle through bridge walls. Damaged classes recover at launch, and smaller displays now fit the field guide. Grenade warnings, a scope breath meter, dark flashbangs and toggle aim help players read and control combat. The results screen supports rematches. Idle screens no longer redraw unchanged scenes. A timed steel drill lets players try any class. Casings clear the optic and a scroll gesture changes weapons once. Deathmatch bots now use upper windows for short crossfires. Window glass shatters on impact. The armory previews weapon stats, field uniforms show team colors from more angles, and killcams include the fatal shot. Players can fire out of a sprint, finish a slide prone, follow a teammate after death and interrupt a shell reload. Cyber squads split rescue and objective duties. Gunshots respond to cover and the new Relay mode rotates control between five landmarks. Procedural pickups and moving windmills make those landmarks easier to recognize.
 
 ## Current priorities
 
-1. Explore wind-driven environmental motion without redrawing paused views.
+1. Offer a steady camera option and evaluate ammunition exhaustion during longer lives.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -206,6 +206,16 @@ All 25 Node checks and nineteen browser suites passed. An independent reviewer c
 
 ## 27 · Farm pickups
 
-On `codex/farm-vehicles`, eight work trucks share two original procedural models with tapered cabs, grilles, hubs and contact shadows. Existing collision sizes remain intact. Two vehicles had intersected shed walls, so their centers moved from ±41 to ±37 on the x axis. [Before](docs/trucks/oldteal.jpg) · [After](docs/trucks/newteal.jpg) · [Dusk](docs/trucks/newdusk.jpg) · [Shed before](docs/trucks/preside.jpg) · [After](docs/trucks/postside.jpg).
+In [PR #32](https://github.com/jvanschaack/dustline/pull/32), eight work trucks share two original procedural models with tapered cabs, grilles, hubs and contact shadows. Existing collision sizes remain intact. Two vehicles had intersected shed walls, so their centers moved from ±41 to ±37 on the x axis. [Before](docs/trucks/oldteal.jpg) · [After](docs/trucks/newteal.jpg) · [Dusk](docs/trucks/newdusk.jpg) · [Shed before](docs/trucks/preside.jpg) · [After](docs/trucks/postside.jpg).
 
 All 25 Node checks and nineteen Chromium suites passed. Browser checks cover all four approaches to every pickup and cab impacts. Independent review verified the new positions. At 1080×608 in SwiftShader, two isolated 12-draw runs per version with 20 players averaged 149.9→150.4 ms at spawn, 125.2→125.4 ms at the crossing and 124.8→126.2 ms near a truck. Draw calls stayed level or fell by two. Close-view triangles rose from 99,720 to 109,692.
+
+## 28 · Wind at Mill Creek
+
+On `codex/mill-wind`, two working windmills share a procedural rotor. The grass shader bends blade tips in waves, strongest on overcast days. Pausing freezes both effects. The static shadow map omits the wheels to avoid stale shadows. [Before](docs/wind/windoldclose.jpg) · [After](docs/wind/windnewclose.jpg) · [Dusk](docs/wind/windnewbarn.jpg) · [Scripted 20 Hz clip](docs/wind/mill.webm).
+
+25 Node checks and 19 Chromium suites passed. Independent review checked the live uniforms and caught a spoke gap, fixed before the final lighting rerun. Two 12-draw samples per version at 1080×608 with 20 players in SwiftShader averaged 150.3→147.9 ms at spawn, 128.8→124.0 at the crossing and 117.8→121.8 near the mill. Draw calls changed by +4, −1 and zero respectively. This small sample shows variability and cannot establish a speedup.
+
+### Design review after cycle 28
+
+Relay gives the farm landmarks tactical value and makes rotation a team decision. The new sounds and landmarks support that loop without more HUD prompts. Hold off on more modes until we have player feedback on travel and early leads. Prioritize control over camera motion and check whether long lives strand players without ammo. Keep progression focused on earned match rewards and improving drill times for now. The lighting suite is growing, so give the next settings work its own focused scenarios.
