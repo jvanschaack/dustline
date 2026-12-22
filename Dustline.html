@@ -1845,7 +1845,7 @@ for(let s of stairs){
  for(let x=Math.ceil(s.x-s.w/2);x<s.x+s.w/2;x++)for(let z=Math.ceil(s.z-s.d/2);z<s.z+s.d/2;z++)
  if(floorAt(x,z,3.3,0)>=3.3&&clear(x,3.3,z,1.83,.43))upstairs[node(x,z)]=1
 }
-function closest(p,walkable=grid){
+function closest(p,walkable=grid,origin=false){
  let n=node(p.x,p.z);
  if(p.y<-.4&&walkable!==upstairs&&Math.abs(p.z)<5&&bridges.some(x=>Math.abs(x-p.x)<5)){
  if(lowerNode[n])return lowerNode[n];
@@ -1863,6 +1863,21 @@ function closest(p,walkable=grid){
  if(best!=null)return best
  }
  if(walkable[n])return n;
+ // The rounded start can be in a wall. Prefer a close, clear approach
+ // on this side before widening the search. Leave goal selection alone.
+ if(origin){
+ let best,range=Infinity;
+ for(let k of steps8){
+ let i=n+k;
+ if(!walkable[i]||Math.abs(i%N-n%N)>1)continue;
+ let x=i%N-59,z=Math.floor(i/N)-59,d=(x-p.x)**2+(z-p.z)**2;
+ if(d>=range)continue;
+ let u=(p.x+x)/2,v=(p.z+z)/2;
+ if(!clear(u,walkable===upstairs?3.3:ground(u,v),v,1.8))continue;
+ best=i;range=d
+ }
+ if(best!=null)return best
+ }
  for(let r=1;r<=12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
  let a=n+i+j*N;if(walkable[a])return a
  }
@@ -1904,7 +1919,7 @@ function edgeOpen(edges,n,m,bit){
 const pendingCell=[],pendingCost=[];
 function floorRoute(a,b,walkable=grid){
  let edges=walkable===upstairs?upperEdges:streetEdges;
- let start=closest(a,walkable),end=closest(b,walkable),dest=pos(end),size=1,path=[];
+ let start=closest(a,walkable,true),end=closest(b,walkable),dest=pos(end),size=1,path=[];
  costMap.fill(1e7);costMap[start]=0;pendingCell[0]=start;pendingCost[0]=0;
  for(let count=0;size&&count<4300;count++){
  let best=0;for(let j=1;j<size;j++)if(pendingCost[j]<pendingCost[best])best=j;
@@ -2074,11 +2089,11 @@ const uniforms=[0,1].map(team=>{
  });
  function weapon(b,i,loading){
  // Two bent sleeves reach the grip and the handguard. Both follow barrel elevation.
- b(dye,.301,-.124,-.126,.166,.148,.345,cube,-.56);
+ b(dye,.301,-.256,-.137,.166,.158,.287,cube,-.22);
  let pistol=i===5;
- b(dye,.206,-.179,pistol?-.357:-.331,.155,.135,pistol?.335:.265,cube,.47,pistol?.67:.89);
+ b(dye,.206,-.199,pistol?-.357:-.331,.155,.135,pistol?.345:.305,cube,.74,pistol?.67:.89);
  if(!loading){
- b(dye,-.293,-.132,-.145,.153,.144,.343,cube,-.53);
+ b(dye,-.293,-.254,-.145,.153,.144,.315,cube,-.2);
  b(dye,-.114,-.178,-.421,.144,.131,.462,cube,.37,-.74);
  b(vest,.014,-.132,-.56,.147,.144,.078,cube,.37,-.74);
  b(belt,pistol?.067:.101,-.101,pistol?-.552:-.613,.144,.124,.142,bevel);
@@ -2117,6 +2132,7 @@ const fieldKnife=rigidPart(b=>{
 const legLength=.39;
 function soldier(a){
  contact(a);let kit=uniforms[a.team],g=a.torso=kit.body.clone();
+ a.uniform=g.children.slice();
  a.body=new T.Group();a.hips=new T.Group();a.body.add(g,a.hips);
  if(emp){
  a.pack=empCase.clone();a.pack.position.set(0,.91,.415);
@@ -2176,10 +2192,30 @@ function prepareInstances(){
 }
 function strideLength(speed){return 1.36+.45*Math.max(0,speed-2.2)}
 function lowPose(h){return T.MathUtils.smoothstep(1.8-h,0,.6)}
+// Keep the stock at the shoulder and bring the bore up to the eye line as
+// the knees bend. Share the pitched offset with the flash and tracer.
+const stockOffset=V();
+function fieldStock(h,pitch){
+ let low=lowPose(h),lift=.14+.14*low,back=.125*low,s=Math.sin(pitch),c=Math.cos(pitch);
+ return stockOffset.set(0,lift*c-back*s,lift*s+back*c)
+}
 function animateLegs(a,p,fall){
  let scale=a.body.scale.y,low=lowPose(p.h)*(1-fall);
- // Anchor the helmet at the hitbox top. Bend at the hips for a low stance,
- // leaving the vest, sleeves, rifle and EMP case together.
+ // Hinge the vest and pack under the helmet without rotating the gun.
+ // Keep a compact footprint around the upright collision volume.
+ let prone=T.MathUtils.smoothstep(1.2-p.h,0,.68)*(1-fall);
+ let lean=.14*low+.16*prone;
+ if(a.uniform[0].rotation.x!==-lean){
+ let sin=Math.sin(lean),cos=Math.cos(lean);
+ for(let mesh of a.uniform){
+ mesh.rotation.x=-lean;mesh.position.set(0,1.66*(1-cos),1.66*sin)
+ }
+ if(a.pack){
+ a.pack.rotation.x=-lean;
+ a.pack.position.set(0,1.66-.75*cos+.415*sin,.415*cos+.75*sin)
+ }
+ a.hips.position.z=.75*sin;
+ }
  a.torso.scale.y=1+.22*low;a.torso.position.y=1.8*(1-a.torso.scale.y);
  let motion=T.MathUtils.smoothstep(p.speed,0,1)*(1-fall),run=T.MathUtils.smoothstep(p.speed,2,6)*(1-low);
  let length=strideLength(p.speed),reach=.34-.11*low;
@@ -2203,7 +2239,9 @@ function animateLegs(a,p,fall){
  let sweep=step-(.06+.1*run)*Math.sin(TAU*swing);
  let lift=Math.sin(pi*swing)**2*motion;
  let down=hip-.111-lift*(.11+.19*run)*(1+.46*Math.cos(pi*swing));
- let ahead=mix(side*(.08+.07*low),sweep*forward,motion)+.05*low;
+ // Stagger the feet in a crouch, then tuck both heels behind the knees.
+ let planted=side*(.08+.12*low-.14*prone)+.055*low-.16*prone;
+ let ahead=mix(planted,sweep*forward+.05*low,motion);
  let across=side*(.035+.03*low+.12*Math.abs(right)*motion)+step*right*motion;
  // Two equal links bisect the ankle angle. Roll the plane for strafes
  // and undo both rotations at the boot to keep its sole flat on contact.
@@ -2230,7 +2268,8 @@ function fieldReload(a,p,time,pitch,fall){
  part.geometry=(free?kit.open:kit.ready).children[0].geometry;
  magazine.visible=free&&p.weapon!==4&&gun.visible;
  a.glint.visible=gun.visible&&!loading&&p.weapon===3&&p.scoped&&!p.dead;
- gun.position.set(0,1.36,0);
+ let stock=fieldStock(p.h,pitch);
+ gun.position.set(0,1.36,0).addScaledVector(stock,1-fall);
  if(!free){gun.rotation.set(pitch,0,0);return}
  if(magazine.visible){
  magazine.geometry=(p.weapon===2?fieldBox:fieldMag).children[0].geometry;
@@ -2239,10 +2278,12 @@ function fieldReload(a,p,time,pitch,fall){
  if(fall){
  // Use the open rig with its magazine seated. Roll around the right shoulder
  // and let the barrel trail toward the boots, clear of the vest on either side.
- let back=p.fall>0,turn=(back?2.02:1.58)*fall,reach=.301*Math.sin(turn);
- let tilt=mix(pitch,-pi/2-(back?.26:-.36)/fieldTips[p.weapon][0],fall);
- gun.rotation.set(tilt,back?0:-2.5*fall*(1-fall),turn);
- gun.position.set(.301*(1-Math.cos(turn))+.112*fall,1.36-reach*Math.cos(tilt),-reach*Math.sin(tilt)-(back?.11:.025)*fall);
+ let back=p.fall>0,turn=(back?2.11:1.81)*fall,reach=.301*Math.sin(turn);
+ let tilt=mix(pitch,-pi/2-(back?.18:-.39)/fieldTips[p.weapon][0],fall);
+ gun.rotation.set(tilt,-.32*fall-(back?0:2.5*fall*(1-fall)),turn);
+ gun.position.x+=.25*fall;
+ gun.position.y-=reach*Math.cos(tilt);
+ gun.position.z-=reach*Math.sin(tilt)+(back?.037:0)*fall;
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087,-.496);
  return
  }
@@ -2251,7 +2292,7 @@ function fieldReload(a,p,time,pitch,fall){
  let hold=shell?smooth(time-p.loadStart,0,.16)*(finish?1-smooth(t,.8,1):1):smooth(t,0,.22)-smooth(t,.8,1);
  // Pivot around the firing shoulder so the stock stays against the sleeve.
  gun.rotation.set(mix(pitch,.24,hold),.43*hold,-.42*hold);
- gun.position.x=.30;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion));
+ gun.position.x=.3;gun.position.sub(V(.30,0,0).applyQuaternion(gun.quaternion)).addScaledVector(stock,-hold);
  let reach=shell?Math.sin(pi*t):smooth(t,0,.18)-smooth(t,.78,1);
  let pull=smooth(t,.18,.39)-smooth(t,.595,.78);
  magazine.position.set(.133,-.109-(magazine.scale.y-1)*.087-.29*pull,-.496+.18*smooth(pull,.5,1));
@@ -2275,10 +2316,10 @@ function fieldPitch(p,time){return clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,
 // shoulder, crouch and kick at firing time without updating the skeleton.
 function fieldOrigin(a,o){
  let [length,bore]=fieldTips[a.weapon],pitch=fieldPitch(a,now);
- let forward=length*Math.cos(pitch)-bore*Math.sin(pitch);
+ let stock=fieldStock(a.h,pitch),forward=length*Math.cos(pitch)-bore*Math.sin(pitch)-stock.z;
  let y=length*Math.sin(pitch)+bore*Math.cos(pitch);
  let tip=a.p.clone().addScaledVector(dir(a.yaw),forward).addScaledVector(dir(a.yaw+pi/2),.133);
- tip.y+=a.h*(1+(y+1.36-1.8)*(1+.22*lowPose(a.h))/1.8);
+ tip.y+=a.h*(1+(y+1.36+stock.y-1.8)*(1+.22*lowPose(a.h))/1.8);
  // Don't put a flash on the other side of a wall when the barrel clips it.
  let v=tip.clone().sub(o),range=v.length(),stop=trace(o,v.normalize(),range);
  return stop.obj?o.clone().addScaledVector(v,Math.max(0,stop.t-.04)):tip
@@ -2675,15 +2716,30 @@ function melee(a=me){
 }
 // Credit belongs to a. Only a direct hit reports an attacker's position.
 // The physical source can be a separate blast or the aircraft itself.
+// Keep a short history of other directions, never a live reference to
+// a shooter. Multiple pellets or repeated shots from one lane share an arc.
+const earlierHits=[],crossfireTime=1.5;
+function incoming(source){
+ let bearing=source&&dist(me.p,source)>.1?angle(me.p,source):null;
+ if(bearing==null||now-me.lastHit>=crossfireTime)earlierHits.length=0;
+ else{
+ if(hurtAngle!=null)earlierHits.unshift({angle:hurtAngle,time:me.lastHit});
+ for(let i=earlierHits.length-1;i>=0;i--){
+ let h=earlierHits[i];
+ if(now-h.time>=crossfireTime||Math.abs(wrap(h.angle-bearing))<.68)earlierHits.splice(i,1)
+ }
+ if(earlierHits.length>2)earlierHits.length=2
+ }
+ hurtAngle=bearing
+}
 function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=report){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
+ if(b===me)incoming(source);
  b.hp-=n;b.lastHit=now;
  if(a&&b!==a)b.taggers[a.id]=now;
  if(report&&a.team!==b.team){b.memory=report.clone();b.memoryAt=now;b.forget=now+3}
  if(b===me){
  keys.KeyM=false;
- // Snapshot the bearing at impact. A fall or a hit directly overhead has no azimuth.
- hurtAngle=source&&dist(b.p,source)>.1?angle(b.p,source):null;
  shake=.034;sound(96,.24,.48,b.p,.32)
  }
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
@@ -5380,6 +5436,21 @@ function screenRescue(a){
  launch(a,3,v);a.grenTime=now+15;a.ready=now+.46;
  return true
 }
+// When teammates meet head-on, choosing a side by ID can steer both
+// into each other. Pass on the open side of the intended path instead.
+function passTeammate(a,v){
+ for(let b of units){
+ if(b===a||b.dead||b.team!==a.team||Math.abs(b.p.y-a.p.y)>=1.4)continue;
+ let x=b.p.x-a.p.x,z=b.p.z-a.p.z;
+ if(x*x+z*z>.74**2||x*v.x+z*v.z<=0)continue;
+ let offset=v.x*z-v.z*x,side=offset>0?1:-1;
+ // If directly in line, avoid choosing the side against a wall.
+ if(Math.abs(offset)<.01&&!clear(a.p.x+side*v.z*.66,a.p.y,a.p.z-side*v.x*.66,a.h))side=-side;
+ v.set(side*v.z,0,-side*v.x);
+ return true
+ }
+ return false
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -5467,10 +5538,12 @@ function bot(a){
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
  let crowded=headingToPost||toZone||forward&&[...rally.goals.keys()].some(u=>u!==a&&u.p.distanceTo(a.p)<1.4);
+ if(crowded||!passTeammate(a,v)){
  v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
  if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
+ }
  }
  if(!report)a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
@@ -7120,6 +7193,25 @@ function hullReadout(x,y){
  label('HULL  '+Math.ceil(100*fraction)+'%',left+50,top+12,14,white);
  paint(left,top+24,100*fraction,3,gold)
 }
+function hitBearing(x,y,bearing,alpha,latest,room){
+ if(alpha<=0)return;
+ ctx.save();ctx.translate(x,y);ctx.rotate(bearing-me.yaw);ctx.globalAlpha=alpha;
+ let half=latest ? .34 : .245,r=clamp(y-(relay?132:110),26,92);
+ // Keep the pointer on the reticle side of reloads, revives and frag prompts.
+ if(room&&Math.cos(bearing-me.yaw)<half)r=Math.min(r,room-9);
+ let tip=r<40?7:11;
+ // A centered objective caption can hide an incoming shot on a short screen.
+ if(alpha>.2)markerBoxes.push({x:x+Math.sin(bearing-me.yaw)*r,y:y-Math.cos(bearing-me.yaw)*r+20,half:r*half+6});
+ ctx.beginPath();ctx.arc(0,0,r,-pi/2-half,-pi/2+half);
+ ctx.strokeStyle='#33120f';ctx.lineWidth=latest?10:7;ctx.stroke();
+ ctx.strokeStyle=red;ctx.lineWidth=latest?7:4;ctx.stroke();
+ if(latest){
+ ctx.beginPath();ctx.moveTo(-8,-r-2);ctx.lineTo(0,-r-tip);ctx.lineTo(8,-r-2);
+ ctx.lineWidth=1.5;ctx.strokeStyle='#33120f';ctx.stroke();
+ ctx.fillStyle=red;ctx.fill()
+ }
+ ctx.restore()
+}
 function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
@@ -7148,7 +7240,12 @@ function hudDraw(){
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
- if(pain&&hurtAngle!=null){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
+ if(pain&&hurtAngle!=null){
+ let room=nearby?33:a.action?.name==='Revive'?42:
+ actionHint||a.action||throwing?.i===0||a.reload||a.reloadQueued||!a.ammo[a.weapon]?48:0;
+ for(let h of earlierHits)hitBearing(x,y,h.angle,.9*(1-(now-h.time)/crossfireTime),false,room);
+ hitBearing(x,y,hurtAngle,Math.min(1,pain*4),true,room)
+ }
  }
  if(!hc&&!scoping&&(ads<.86||scoped(a))&&!a.reload&&!throwing){
  let r=clamp(coneSize(a)*h/(2*Math.tan(camera.fov*pi/360)),6,94);

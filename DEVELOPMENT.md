@@ -952,10 +952,28 @@ Passed 27 Node checks and 19 Chromium suites. Render comparisons measured 371–
 
 ## 129 · Salvage
 
-On `codex/salvage`, step over red radios to score and blue radios to deny a point. A take can refill one primary magazine. Both sides can recover a drop even with full reserves. The nearest eligible player wins a race. Both squads switch ends when either reaches 14 or five minutes elapse. The field clears and survivors keep their streaks. First to 25 wins. The HUD distinguishes floors, M shows loose radios, Tab shows takes and saves, and profile v4 preserves a new personal record. Older profiles still import. Original radio models share two batches for up to 24 drops.
+In [#136](https://github.com/jvanschaack/dustline/pull/136), step over red radios to score and blue radios to deny a point. A take can refill one primary magazine. Both sides can recover a drop even with full reserves. The nearest eligible player wins a race. Both squads switch ends when either reaches 14 or five minutes elapse. The field clears and survivors keep their streaks. First to 25 wins. The HUD distinguishes floors, M shows loose radios, Tab shows takes and saves, and profile v4 preserves a new personal record. Older profiles still import. Original radio models share two batches for up to 24 drops.
 
 Three previously stalled runners collected in 1.4–2.5 seconds after routing to a reachable cell. Independent checks covered 52,382 sampled placements, 164 routes and 80 profile combinations on the prototype. With halftime at 12, all 72 scripted matches reached 25 and team totals matched 3,027 takes. All 90 Chromium suites and eight offline Chrome suites passed at that threshold. After the change to 14, 27 Node checks, eight focused Chromium suites, three offline Chrome suites and a scripted deployment passed. [Briefing](docs/salvage/brief.jpg) · [Bridge](docs/salvage/bridge.jpg) · [Map](docs/salvage/map.jpg) · [Two pickups](docs/salvage/run.webm) · [Halftime](docs/salvage/halftime.jpg) · [Report](docs/salvage/report.jpg)
 
 ### Design review
 
-Salvage makes open ground worth crossing after a kill. A static starting end gave South 27 of 32 bot matches. Across 128 paired games per rule, Teams starting south won 44 with a change at 12, 50 after 20 combined takes and 60 at 14. Finishes within four points rose from 33 at 12 to 47 at 14. In 80 further games Teams starting south won 25/40 at 6v6 and 12/40 at 10v10. Keep checking squad size and human routes. Nine cover experiments displaced pressure without a consistent gain across modes. Leave terrain intact. Prioritize bots blocking each other, characters shooting over cover and reading crossfire.
+Salvage makes open ground worth crossing after a kill. A static starting end gave South 27 of 32 bot matches. Across 128 paired games per rule, teams starting south won 44 with a change at 12, 50 after 20 combined takes and 60 at 14. Finishes within four points rose from 33 at 12 to 47 at 14. In 80 further games, teams starting south won 25/40 at 6v6 and 12/40 at 10v10. Keep checking squad size and human routes. Nine cover experiments displaced pressure without a consistent gain across modes. Leave terrain intact. Prioritize bots blocking each other, characters shooting over cover and reading crossfire.
+
+## 130 · Pass a blocked teammate
+
+In [#137](https://github.com/jvanschaack/dustline/pull/137), bots steer around the teammate blocking their path. When the starting cell is blocked, a nearby clear approach keeps the route on the correct side of the barn wall. Salvage simulations exposed three stalls lasting 9–26 seconds. Replaying them with the fix freed both pairs at the truck and recovered the barn radio within a second.
+
+Passed 27 Node checks, 18 Chromium suites and 676/676 controlled encounters, up from 379. No jumps or overlapping pairs in that sample. Five measured batches of 500 ordinary routes showed no slowdown under variable load. In 128 Salvage games the south starters won 26/64 at 6v6 and 27/64 at 10v10. Keep checking both starts. [Reconstructed routes before](docs/passing/before.jpg) · [After](docs/passing/after.jpg)
+
+## 131 · Read crossfire
+
+In [#138](https://github.com/jvanschaack/dustline/pull/138), a pointed arc marks the most recent hit. Two thinner arcs keep other bearings for up to 1.5 seconds. They rotate with the view and stay tied to the original hit directions. Multiple pellets from one direction share the indicator. Hits without a horizontal bearing clear it. Review caught overlaps with grenade prompts and the Relay countdown. The compact layout now leaves space beside the pointer for an objective.
+
+Passed 27 Node checks and 14 Chromium suites. Tested turning, damage immunity, respawns, expiration, repeated hits across the angle boundary and pixels at 640×320. [Before](docs/crossfire/before.jpg) · [After](docs/crossfire/after.jpg) · [Turning](docs/crossfire/turn.jpg) · [Relay](docs/crossfire/small.jpg) · [Frag](docs/crossfire/frag.jpg) · [Comparison](docs/crossfire/compare.webm)
+
+## 132 · See a rifle over the rail
+
+On `codex/field-pose`, crouching soldiers raise the stock, lean toward the sight and stagger their feet. From across the rail a player can see the rifle that fired. A muzzle flash previously fell 59 cm short of the barrel. The bore now clears the 1.03 m rail in 24 tested bridge, side and weapon combinations. Reloads and falls use the same pose. Prone limbs stay tucked near the existing hit volume. Other close walls can still clip the gun.
+
+Passed 27 Node checks and 14 Chromium suites, including 10,800 reload poses, replay, squad batching and fallen silhouettes. Hit volumes and firing rules are unchanged. [Before](docs/field-pose/before.jpg) · [Firing](docs/field-pose/after.jpg) · [Far side before](docs/field-pose/helmet.jpg) · [Far side after](docs/field-pose/opposite.jpg)
