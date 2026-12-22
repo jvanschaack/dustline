@@ -554,7 +554,6 @@ const relayLimit=90,salvageLimit=25,salvageSwitch=14;
 let salvageRemaining=0;
 opt.runBest=opt.salvageBest=0;
 const oldBestKeys=['drillBest','swingBest','tdmBest','cyberBest','relayBest'];
-const matchBestKeys=['tdmBest','cyberBest','relayBest','salvageBest'];
 const runBestKeys=[...oldBestKeys,'runBest'],bestKeys=[...runBestKeys,'salvageBest'];
 const sessionTag=document.querySelector('.tag');
 sessionTag.setAttribute('role','status');
@@ -5246,6 +5245,7 @@ function start(practice=false,opening=1,testSlot){
  {Revive:0,Defuse:0,Plant:0,pickups:0}:opt.mode===3?{}:{zones:0,reached:0,contested:0};
  newRound()
 }
+const matchBestKeys=['tdmBest','cyberBest','relayBest','salvageBest'];
 function matchBest(){
  let mode=opt.mode,top=Math.max(...score);
  if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:mode===3?salvageLimit:C.limit))return;
