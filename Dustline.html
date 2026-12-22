@@ -3290,6 +3290,22 @@ function rescuer(b){
  }
  return first
 }
+// Fallen players have no collision. Stand up clear of anyone who stepped
+// onto the body, without crossing cover or changing floors to make room.
+function reviveSpace(a){
+ if(!a.grounded||a.mantle)return;
+ const p=a.p,h=a===me?playerClearance():a.h;
+ const occupied=q=>units.find(b=>b!==a&&!b.dead&&Math.abs(b.p.y-p.y)<1.4&&dist(q,b.p)<2*C.radius);
+ const blocker=occupied(p);
+ if(!blocker)return;
+ // Prefer moving directly away. Keep a level route along either creek bank.
+ const away=angle(blocker.p,p);
+ for(let i=1;i<=8;i++)for(let j=0;j<=16;j++){
+ let q=p.clone().addScaledVector(dir(j?j*pi/8:away),i*.1);
+ if(occupied(q)||Math.abs(floorAt(q.x,q.z,q.y)-p.y)>.001||!clear(q.x,q.y,q.z,h))continue;
+ if(mantleClear(p,q,h)){p.copy(q);return}
+ }
+}
 function interaction(a,assigned){
  if(a.dead)return null;
  let nearPoint=(p,r=plantRadius)=>p.distanceTo(a.p)<r&&inReach(a,p),expert=a.kit.r===1?.64:1;
@@ -3352,6 +3368,10 @@ function interact(a,assigned){
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
  if(name==='Revive'){
+ reviveSpace(target);
+ // Leave pre-death momentum and aim behind. Reacquiring an opponent
+ // should take the usual reaction time, even if the same enemy is in sight.
+ target.move.set(0,0,0);target.speed=target.stuck=0;target.target=null;
  target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;
  if(a===me){actionHint='';announce('Revived '+target.name+'   +100')}
  if(target===me){watch=me;replay=null;announce('Back in action')}
@@ -5569,7 +5589,7 @@ function tick(){
  if(phase==='live'&&!finished){
  if(!opt.mode&&!drill){assignPost(0);assignPost(1)}
  for(let a of units){
- if(a.dead){if(opt.mode===1){if(now-a.dead>C.bleed+1e-6)a.down=false}else if(now-a.dead>=C.respawn)spawn(a);continue}
+ if(a.dead){if(opt.mode!==1&&now-a.dead>=C.respawn)spawn(a);continue}
  if(!opt.hc&&now-a.lastHit>(a.kit.q===2?2.6:C.regen))a.hp=Math.min(100,a.hp+dt*46);
  if(a.reloadQueued&&weaponReadyAt(a)<=now+.32)reload(a);
  if(a.reload&&now>=a.reload)refill(a);
@@ -5578,6 +5598,9 @@ function tick(){
  if(a.hp<28&&!opt.hc&&now>ring){sound(67,.3,.52);ring=now+.64}}
  else bot(a)
  }
+ // A single tick may cross both deadlines. Let valid holds complete first,
+ // regardless of roster order. canRescue rejects starts that are too late.
+ if(emp)for(let a of units)if(a.down&&now-a.dead>C.bleed+1e-6)a.down=false;
  // Score the first trigger against the pose the player saw before moving the steel.
  if(drill){if(drill.moving)posePlates();effects();return}
  equipment();air();collectAmmo();

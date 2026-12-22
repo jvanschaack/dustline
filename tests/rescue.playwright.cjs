@@ -119,8 +119,72 @@ async function run(){
       check(me.action?.target===flint,'smoke prevented physical reach');
       keys.KeyF=false;interact(me);check(!me.action&&!rescuer(flint),'stale rescue after release');
     });
+    await page.evaluate(()=>{
+      const check=(ok,why)=>{if(!ok)throw Error(why)};
+      function setup(){
+        Object.assign(opt,{mode:1,hc:true,allies:1,enemies:1,slot:0,diff:1});
+        start();resetKeys();paused=false;phase='live';now=10;ends=190;dt=1/60;
+        const [,helper,enemy]=units;
+        me.p.set(0,0,55);me.yaw=me.pitch=0;helper.p.set(.1,0,55);enemy.p.set(-52,0,-54);
+        for(const a of units)a.nextThink=200;
+        return [helper,enemy]
+      }
+      // A bot crouches during the hold. If the player gets up inside its
+      // head, the first shot in any direction kills the helper in Hardcore.
+      let [helper,enemy]=setup();
+      me.stance=1;me.h=C.height[1];me.move.z=-6;
+      damage(me,enemy,200,'Test');
+      for(let i=0;i<241;i++)tick();
+      check(!me.dead&&helper.revives===1&&me.safe>now,'missing rescue');
+      check(me.move.length()===0&&me.p.distanceTo(helper.p)>=2*C.radius,'inside the rescuer or still sliding');
+      check(!soldierHit(eye(me),look(me),helper),'rescuer at muzzle');
+      dispatchEvent(new MouseEvent('mousedown',{button:0}));tick();
+      dispatchEvent(new MouseEvent('mouseup',{button:0}));
+      check(!helper.dead&&me.shot===now,'first shot killed the rescuer');
+
+      // Probe a wall, an upstairs floor, and the sloping creek bank. No
+      // shifting through a wall, off the floor, or away from a clear origin.
+      for(const [x,y,z,dz] of [[0,0,48.88,.12],[-16.55,3.3,15,.1],[8,bank(8),8,.1],[0,0,54,1.4]]){
+        [helper,enemy]=setup();
+        me.p.set(x,y,z);helper.p.set(x,ground(x,z+dz),z+dz);
+        if(y>0)helper.p.y=y;
+        const from=me.p.clone();
+        damage(me,enemy,200,'Test');interact(helper);now+=C.revive;interact(helper);
+        check(!me.dead&&me.p.y===y&&Math.abs(floorAt(me.p.x,me.p.z,y)-y)<.001,'changed floor');
+        check(me.p.distanceTo(from)<=.801&&mantleClear(from,me.p,me.h),'crossed cover');
+        check(me.p.distanceTo(helper.p)>=2*C.radius,'crowded recovery');
+        if(dz>1)check(me.p.equals(from),'unnecessary reposition')
+      }
+
+      // A bot that dies with a clear target must react again after recovery.
+      [helper,enemy]=setup();me.p.x=2;enemy.p.set(0,0,51);
+      helper.p.x=0;helper.yaw=0;helper.target=enemy;helper.nextThink=now+.1;
+      helper.react=now+.2;helper.weapon=helper.kit.w=0;helper.ammo[0]=17;helper.reserve[0]=0;
+      damage(helper,enemy,200,'Test');keys.KeyF=true;interact(me);now+=C.revive-dt;tick();
+      check(!helper.dead&&helper.target===enemy&&helper.react>now&&helper.safe>now,'instant retaliation');
+      check(helper.ammo[0]===17&&helper.reserve[0]===0,'changed ammunition');
+
+      // One update crosses both the completion and bleed deadlines.
+      for(const playerDown of [true,false])for(const reason of ['valid','late','away','round','release']){
+        if(playerDown&&reason==='release')continue;
+        [helper,enemy]=setup();
+        const [victim,medic]=playerDown?[me,helper]:[helper,me];
+        damage(victim,enemy,200,'Test');keys.KeyF=medic===me;
+        const deadline=victim.dead+C.bleed;
+        now=deadline-C.revive+(reason==='late'?.002:-.002);
+        interact(medic);
+        check(!!medic.action===(reason!=='late'),'incorrect rescue cutoff');
+        if(reason==='away')medic.p.x+=4;
+        if(reason==='round')ends=deadline-.2;
+        if(reason==='release')keys.KeyF=false;
+        now=deadline+.003-dt;tick();
+        check(!victim.dead===(reason==='valid')&&medic.revives===+(reason==='valid'),'deadline '+reason);
+        if(reason==='round'){newRound();check(!medic.action&&!victim.down,'rescue crossed rounds')}
+        else check(!victim.down,'stale down marker')
+      }
+    });
     assert.deepEqual(errors,[]);
-    console.log('Spectating, concurrent rescues, progress, defuse priority, cover, bleed deadline and solo fallback passed');
+    console.log('Spectating, concurrent rescues, recovery spacing, reaction time, cover, bleed deadlines and defuse priority passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
