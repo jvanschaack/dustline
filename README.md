@@ -178,6 +178,8 @@ The preview reflects attachments and perks. **Falloff** marks where damage start
 
 [Listen to the weapon sounds](docs/audio/handling-after.mp3). The clip starts with a Rift magazine change and a swap to the Skiff. Two dry clicks mean there's no reserve ammo. The Bracken loads two shells, fires and cycles the pump.
 
+[Watch the ejection timing](docs/brass/compare.webm) in slow motion. The right side shows brass leaving the [Rift](docs/brass/rift.jpg) with each shot. The [red Bracken hull](docs/brass/after.jpg) comes out as the pump moves. **Reduce camera motion** hides these first-person effects.
+
 ### Grenades
 
 Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item in your left hand and the gold arc before releasing. A [frag](docs/equipment/frag.jpg) starts ticking while held. A [sticky charge](docs/equipment/sticky.jpg) has a striped face. The [flashbang](docs/equipment/flash.jpg) has a blue band and the [smoke canister](docs/equipment/smoke.jpg) has orange bands.
