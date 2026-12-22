@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Finish short-window menus, Cyber breaks and guard positioning. Check magazine reload readability and personal records at match end.
+1. Check magazine reload readability, material impact feedback and rendering cost during busy matches.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -360,8 +360,22 @@ The initial Chromium sweep covered 286 viewport pairs. After integration, verifi
 
 ## 46 · Cyber round breaks
 
-On `codex/field-review`, later rounds have five seconds for the recap and five for setup. The first setup stays at 15 s. Review personal stats, side changes and match point, then use the bracket keys or the armory to equip a class immediately. A sixth win now leads to the match report.
+In [#53](https://github.com/jvanschaack/dustline/pull/53), later rounds have five seconds for the recap and five for setup. The first setup stays at 15 s. Review personal stats, side changes and match point, then use the bracket keys or the armory to equip a class immediately. A sixth win now leads to the match report.
 
 A 60 Hz scripted match measured 10.00–10.033 s breaks, previously 20.00–20.033 s. A free cursor left at the right edge rotated the camera 1,067° during the recap and 1,049° into setup. Both measured 0° after clearing the turn. Home also levels the view in setup. All 25 Node tests and eleven focused browser suites passed after integration, including death replay, input, scoreboard, rounds, drills and custom equipment.
 
 [Previous result](docs/intermission/before-result.jpg) · [Recap](docs/intermission/recap.jpg) · [Previous setup](docs/intermission/before-setup.jpg) · [Setup](docs/intermission/setup.jpg) · [Compact final](docs/intermission/compact.jpg).
+
+## 47 · Guarding the planted EMP
+
+In [#54](https://github.com/jvanschaack/dustline/pull/54), guards take distinct posts and watch the device. Blocked guards can settle nearby with sight of the EMP. They leave extra space for three seconds to avoid blocking entrances. Assignments reset on replant.
+
+The old four posts produced 910 jumps over twelve controlled nine-guard scenarios in the final ten seconds. Review caught the tenth enemy missing an assignment in the first fix. Tests now cover 36 full-roster arrivals, both sites, both sides, three formations and 30/60/120 Hz. In 216 simulations with six seeds all 2,052 guards arrived. The three-second spacing rule reduced guards within a metre of a teammate from 935 to 321 against the initial fix. A single late jump was still possible. Unopposed tests isolate positioning and do not measure defense balance.
+
+25 Node tests and ten focused browser suites passed, including four rerun with the spacing rule. [Before](docs/guard/before.jpg) · [After](docs/guard/posts.jpg) · [Scripted overhead comparison, previous on left](docs/guard/compare.webm).
+
+## 48 · Personal match records
+
+On `codex/match-records`, completed matches compare personal contributions against a best for each mode. Deathmatch counts kills. Cyber combines plants, defuses and revives. Relay counts whole seconds personally holding the zone. Records share a browser across team sizes and difficulty. Exiting early, finishing twice, a tie and a zero debut cannot set a new best.
+
+26 Node tests and eight targeted browser suites passed after integration, including old and damaged saves, blocked storage, 20 players and a 320×300 board. Scripted matches used seeded previous bests. [Deathmatch](docs/records/deathmatch.jpg) · [Cyber](docs/records/cyber.jpg) · [Relay](docs/records/relay.jpg).
