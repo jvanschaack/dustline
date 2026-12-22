@@ -904,4 +904,8 @@ The callout reward, reloads and scout marker help players coordinate without ano
 
 ## 121 · Find Silos from either end of the road
 
-On `codex/grain-silos`, red bands and white numerals face both approaches. Silo 1 sits on the barn side and 2 faces the east road. Fill pipes replace ladders that suggested a climb. Distant trees still obscure some views. No changes to collision or paths. At six standing views across day, dusk and rain, draw calls stayed at 110–113 with 1,072 fewer triangles per frame including shadows. Passed 27 Node checks and 14 Chromium suites. [Before](docs/silos/before.jpg) · [Road](docs/silos/road.jpg) · [Dusk](docs/silos/dusk.jpg)
+In [#128](https://github.com/jvanschaack/dustline/pull/128), red bands and white numerals face both approaches. Silo 1 sits on the barn side and 2 faces the east road. Fill pipes replace ladders that suggested a climb. Distant trees still obscure some views. No changes to collision or paths. At six standing views across day, dusk and rain, draw calls stayed at 110–113 with 1,072 fewer triangles per frame including shadows. Passed 27 Node checks and 14 Chromium suites. [Before](docs/silos/before.jpg) · [Road](docs/silos/road.jpg) · [Dusk](docs/silos/dusk.jpg)
+
+## 122 · Let the rifle fall with its owner
+
+On `codex/fall-pose`, the arms and weapon fold toward the road during a fall. A revived soldier can switch to a sidearm while the replay still shows the original rifle. In 1,656 sampled poses across six weapons, three stances and two directions, settled muzzle centers ranged from 40 to 57 mm off flat ground. Nineteen casualties used the same 28 batches as reloads. Slopes, stairs and walls can still intersect a body. Passed 27 Node checks and 14 Chromium suites. [Before](docs/fall/before.jpg) · [After](docs/fall/after.jpg) · [Two falls in slow motion](docs/fall/compare.webm)
