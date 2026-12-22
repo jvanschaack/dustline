@@ -550,12 +550,15 @@ function box(m,x,y,z,w,h,d,thin=false){part(m,x,y,z,w,h,d);collider(m,x,y,z,w,h,
 // Mill Creek • layout and landmarks
 const layout=[['barn',19,-24,15,20,'red'],['farm',-21,22,15,17,'white'],['mill',-20,-25,16,19,'brick'],['depot',22,25,14,17,'stucco'],['shed',-47,-37,13,10,'tin'],['shed',46,37,12,11,'red']];
 const bridges=[0,-39],bank=z=>-2.4*clamp((10-Math.abs(z))/4,0,1),ground=(x,z)=>bridges.some(t=>Math.abs(x-t)<3.6)?0:bank(z);
-// A floor sits on the existing terrain plane. The same room boundary
-// selects the surface for footfalls, debris and bullet strikes.
+// Footfalls and bullet strikes share the same terrain. Interior floors
+// take precedence where a shed overlaps an eight-meter road tile.
 function roomSurface(p,fallback){
- if(Math.abs(p.y)<.01)for(let b of buildings){
+ if(Math.abs(p.y)>=.01)return fallback;
+ for(let b of buildings){
  if(Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2)return b.surface
  }
+ let x=Math.abs(p.x);
+ if(Math.abs(p.z)>=10&&(x<4||Math.abs(x-40)<4))return 'road';
  return fallback
 }
 const decking=new T.PlaneGeometry().rotateX(-pi/2);
@@ -2321,7 +2324,7 @@ function flyby(o,ray,length){
 function impactMaterial(m){
  if(['gun','tin','truck','steel','rust','slate'].includes(m))return 'metal';
  if(['wood','red','crate','white'].includes(m))return 'wood';
- if(['brick','cement','stucco'].includes(m))return 'stone';
+ if(['brick','cement','stucco','road'].includes(m))return 'stone';
  return 'soil'
 }
 // Four short mono samples share the deterministic noise used by weapon reports.

@@ -48,6 +48,11 @@ async function run(){
       check(left.left>left.right*10&&right.right>right.left*10,'friend and enemy stereo');
       check(sprint.total>left.total*2&&sprint.total<shot.total*.02,'sprint mix');
       check(!(await render(()=>stride(enemy,24,0,21,7))).total,'distant footstep');
+      // Both sides of the asphalt, the verge, and the solid bridge deck.
+      for(const [x,z,kind] of [[3.99,21,'stone'],[4,21,'soil'],[-4.1,24,'soil'],[0,4,'stone']]){
+        init();stride(enemy,x,0,z);
+        check([...stepVoices.keys()][0]?.buffer===stepClip(kind),'step surface at '+[x,z]);
+      }
       async function farm(x){
         me.p.set(x,0,13);return render(()=>stride(enemy,x,0,15));
       }
