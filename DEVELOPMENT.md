@@ -596,6 +596,12 @@ In [#84](https://github.com/jvanschaack/dustline/pull/84), blast damage points b
 
 ## 78 · Stance clearance
 
-On `codex/route-audit`, moving, jumping and mantling reserve enough headroom for the taller of the current and requested stances. In Chrome a player rising from prone could sprint at 8.68 m/s under the barn stairs with a 0.86 m hitbox. Now the player must crawl through that opening. Crouched window mantles still work.
+In [#85](https://github.com/jvanschaack/dustline/pull/85), moving, jumping and mantling reserve enough headroom for the taller of the current and requested stances. In Chrome a player rising from prone could sprint at 8.68 m/s under the barn stairs with a 0.86 m hitbox. Now the player must crawl through that opening. Crouched window mantles still work.
 
 [Before](docs/clearance/before.jpg) · [After](docs/clearance/after.jpg). Across 516,340 seeded movement steps, stance clearance mismatches fell from 1,257 to zero. 36 targeted traversal cases and 178,044 seeded mantle attempts passed, along with 27 Node tests and 15 Chromium suites after integration.
+
+## 79 · Respawn class selection
+
+On `codex/redeploy`, use the bracket keys in a Deathmatch or Relay killcam or spectator view to select the next class. The countdown keeps running and equipment changes once at spawn. The choice persists. Cyber setup still supports switching and revives retain the current kit.
+
+[Before](docs/redeploy/before.jpg) · [After](docs/redeploy/after.jpg) · [Spectating](docs/redeploy/spectate.jpg) · [480×320](docs/redeploy/compact.jpg). All 27 Node tests and 53 Chromium suites passed. Tested wraparound, Tab, modifier keys, custom attachments, saved choice and the four-second deadline. In an offline Chrome run through the actual menu, a captured player sprinted, issued a two-person map rally without changing aim, fired, reloaded and threw a flashbang. Automated browser input only.
