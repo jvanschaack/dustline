@@ -4342,11 +4342,30 @@ function holdingDefuse(a){
 function outOfAmmo(a){
  return !a.ammo[5]&&!a.reserve[5]&&!a.ammo[a.kit.w]&&!a.reserve[a.kit.w]
 }
+// A captured crate also supplies nearby teammates. The streak and full refill
+// still belong to the soldier who completed the hold.
+function supplyGroup(a,p){
+ return units.filter(b=>b!==a&&b.team===a.team&&!b.dead&&Math.abs(b.p.y-(p.y-.56))<=1.5&&
+ dist(b.p,p)<=6&&(b.reserve[b.kit.w]<reserveCap(b,b.kit.w)||b.reserve[5]<reserveCap(b,5))&&inReach(b,p))
+}
+function allyCount(n){return n+(n===1?' ALLY':' ALLIES')}
+function shareAmmo(a,p){
+ let group=supplyGroup(a,p);
+ for(let b of group){
+ for(let i of [b.kit.w,5])b.reserve[i]=Math.min(b.reserve[i]+mag(b,i),reserveCap(b,i));
+ if(b===me)popup('AMMO FROM '+a.name.toUpperCase())
+ }
+ if(a===me&&group.length)popup(allyCount(group.length)+' RESUPPLIED')
+}
 function interact(a,assigned){
  if(a===me&&throwing?.frag){a.action=null;actionHint='';return false}
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Capture'){
+ let count=supplyGroup(a,task[1].p).length;
+ if(count)actionHint+='   +'+allyCount(count)
+ }
  if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
@@ -4381,10 +4400,12 @@ function interact(a,assigned){
  let w=a.kit.w,missing=a.reserve[w]<reserveCap(a,w)||a.reserve[5]<reserveCap(a,5);
  for(let i of [w,5])a.reserve[i]=reserveCap(a,i);
  if(a===me){
+ actionHint='';
  if(missing)popup('RESERVES FULL');
  if(!a.kit.s.includes(j))a.bonus=j;
  announce(streak[j]+' acquired  ['+(a.bonus===j?6:3+a.kit.s.indexOf(j))+']')
  }
+ shareAmmo(a,target.p)
  }
  else if(name==='Plant'){emp.planted=true;emp.team=a.team;emp.carrier=null;emp.posts=null;emp.p=sites[1-a.team].clone();emp.end=now+C.fuse;emp.beep=0;a.plants++;a.score+=150;announce('EMP armed')}
  else{
@@ -6765,7 +6786,7 @@ function hudDraw(){
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
  if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
- else if(j<2)label(p.s,x,y+43-j*19,14,gold)
+ else if(!nearby&&j<2)label(p.s,x,y+43-j*19,14,gold)
  });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
  if(!hc&&!drill){
