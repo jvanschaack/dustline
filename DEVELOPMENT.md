@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Validate the bot ammo fallback under development on `codex/last-round` in the `dustline-field-ai` worktree.
+1. Profile long sessions, then revisit objective clarity and combat feedback.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -244,14 +244,18 @@ In [PR #36](https://github.com/jvanschaack/dustline/pull/36), stacked magazine a
 
 In [PR #37](https://github.com/jvanschaack/dustline/pull/37), a full-suite rerun caught a name tag underneath headshot feedback at 960×540. The test now places the ally on that sightline and requires both labels to remain visible. Score notices move to clear names. All 25 Node checks and 22 browser suites passed. [Before](docs/hud/scoreold.jpg) · [After](docs/hud/scorenew.jpg).
 
-The separate `codex/last-round` worktree has a tested bot fallback with a supply capture fix at `451ccc2` pending integration.
-
 ## 32 · Swinging steel
 
-On `codex/swing-steel`, press M before shooting to switch between fixed and swinging targets. Seven hinged stands have independent periods and travel limits. The first shot locks the selection. The result screen offers a retry or the other drill. Each drill saves a separate personal best.
+In [PR #38](https://github.com/jvanschaack/dustline/pull/38), press M before shooting to switch between fixed and swinging targets. Seven hinged stands have independent periods and travel limits. The first shot locks the selection. The result screen offers a retry or the other drill. Each drill saves a separate personal best.
 
 25 Node checks and 22 Chromium suites passed. The moving-target test probes 22,680 rays at center and near the rim, checks alignment, pause, retries and both records. Independent review verified 1,064 controlled taps across frame intervals of 16.67–90 ms with spread isolated. An opening prompt obscured the target arrow at narrow FOV. It now clears when aiming. [Fixed before](docs/swing/oldplatesfixed.jpg) · [Swing](docs/swing/steel022.jpg) · [Sight](docs/swing/steel065.jpg) · [Staged results](docs/swing/smallplatesend.jpg) · [Scripted tracking and shooting](docs/swing/tracking.webm).
 
 ### Design review after cycle 32
 
 The drill adds a precision challenge with a personal record while keeping the original one-click practice route. Extra HUD labels already competed for space in matches. Favor animations showing combat intent over additional markers. Finish the ammunition rules for both teams, then revisit objective play and test long-session cost before adding more systems. Human feedback on comfort and pressure remains outstanding.
+
+## 33 · The last round
+
+On `codex/last-round`, bots no longer generate emergency pistol magazines. They remember nearby pouches for up to five seconds around obstacles, protect important orders and can switch to a knife for close combat. New jointed arm poses show the stance and strike, including in historical frames. Independent review found a dry bot waiting indefinitely at a crate while an enemy was visible. It now completes the capture unless threatened at close range. [Before](docs/field/lastbase000.jpg) · [Knife stance](docs/field/lastfinal000.jpg) · [Strike](docs/field/lastfinal012.jpg) · [Staged encounter](docs/field/recover.webm).
+
+25 Node checks and 23 Chromium suites passed. The initial AI trial reached all 1,389 eligible visible pouches in six seconds per route. No bot knife kills occurred in 14 normal seeded matches. Starting both squads empty in 90-second trials produced 6, 7 and 9 knife kills in TDM, Cyber and Relay, with 7, 5 and 7 recoveries respectively. These stress cases exercise behavior that rarely occurs naturally.

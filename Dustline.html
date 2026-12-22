@@ -760,12 +760,34 @@ const uniforms=[0,1].map(team=>{
  b(black,.133,0,-.874,.047,.214,.047,bevel,pi/2);
  b(black,.133,.092,-.375,.065,.072,.128)
  });
- return {body,leg,rifle}
+ let upper=rigidPart(b=>{
+ b(dye,0,0,-.15,.17,.17,.35,bevel,pi/2);
+ b(vest,0,0,-.3,.17,.16,.105,bevel,pi/2)
+ });
+ let forearm=rigidPart(b=>{
+ b(dye,0,0,-.13,.143,.145,.27,bevel,pi/2);
+ b(vest,0,0,-.25,.15,.15,.065,bevel,pi/2);
+ b(belt,0,0,-.327,.14,.16,.16,bevel,pi/2)
+ });
+ return {body,leg,rifle,upper,forearm}
+});
+const fieldKnife=rigidPart(b=>{
+ b(0x17212a,0,0,-.33,.073,.074,.25,bevel,pi/2);
+ b(0x737f8a,0,0,-.43,.073,.168,.036);
+ b(0xd1dadc,0,0,-.557,.028,.071,.23);
+ b(0xc2ced1,0,0,-.70,.028,.07,.102,cone,-pi/2)
 });
 function soldier(a){
  contact(a);let kit=uniforms[a.team],g=a.body=kit.body.clone();
  a.legs=[-1,1].map(s=>{let leg=kit.leg.clone();leg.position.set(.137*s,.81,0);g.add(leg);return leg});
  let gun=a.rifle=kit.rifle.clone();gun.position.y=1.36;g.add(gun);
+ a.fists=[-1,1].map(side=>{
+ let arm=kit.upper.clone(),elbow=kit.forearm.clone();
+ arm.position.set(.31*side,1.31,0);elbow.position.z=-.3;
+ if(side>0)elbow.add(fieldKnife.clone());
+ arm.add(elbow);g.add(arm);
+ return {arm,elbow,side}
+ });
  a.glint=mesh(gun,'lamp',.133,.088,-.455,.092,.092,.092,ball)
 }
 // Keep the articulated hierarchy for animation, then instance its parts by material.
@@ -804,7 +826,19 @@ function animateUnit(a,p=a,time=now){
  l.rotation.x=side*(.08+Math.sin(p.walk)*Math.min(.6,p.speed*.1))
  });
  a.rifle.rotation.x=clamp(p.pitch+Math.max(0,p.shot+.1-time)*1.5,-.95,.95);
- a.glint.visible=p.weapon===3&&p.scoped&&!p.dead
+ let strike=clamp((p.knife-time)/.4,0,1);
+ let unarmed=strike>0||(p===a?a!==me&&outOfAmmo(a):p.dry);
+ a.rifle.visible=!unarmed;
+ for(let {arm,elbow,side} of a.fists){
+ arm.visible=!!unarmed;
+ if(!unarmed)continue;
+ let reach=side>0?T.MathUtils.smoothstep(strike,0,.88):0;
+ let swing=Math.sin(p.walk)*Math.min(.24,p.speed*.04)*side;
+ arm.rotation.order='YXZ';
+ arm.rotation.set(mix(-1.13+swing,clamp(p.pitch,-.85,.85)-.08,reach),side*(.08+reach*.18),0);
+ elbow.rotation.set(mix(side>0?1.55:1.98,.18,reach),side*(.34-.25*reach),0)
+ }
+ a.glint.visible=!unarmed&&p.weapon===3&&p.scoped&&!p.dead
 }
 function kit(a){return a===me?JSON.parse(JSON.stringify(opt.kits[opt.slot])):{...defaults(a.id%5),w:pick([0,0,1,1,2,3,4]),s:pick([[0,1,2],[0,2,3]])}}
 function mag(a,i){return Math.round(W[i].cap*(i!==5&&a.kit.a===3?1.5:1))}
@@ -2709,7 +2743,8 @@ replayTrace.visible=false;scene.add(replayTrace);
 function recordFrame(){
  return {t:now,s:units.map(a=>({
  p:a.p.clone(),yaw:a.yaw,pitch:a.pitch,h:a.h,dead:a.dead,down:a.down,fall:a.fall,
- grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon
+ grounded:a.grounded,speed:a.speed,walk:a.walk,shot:a.shot,shotLine:a.shotLine,scoped:a.scoped,weapon:a.weapon,
+ knife:a.knife,dry:a!==me&&outOfAmmo(a)
  }))}
 }
 function beginReplay(killer,weapon,head){

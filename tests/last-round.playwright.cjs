@@ -40,6 +40,14 @@ async function run(){
         return pouches.at(-1)
       }
       let [a,b]=reset();
+      animateUnit(a);
+      check(!a.rifle.visible&&a.fists.every(f=>f.arm.visible),'missing knife stance');
+      const memory=recordFrame();
+      a.ammo[5]=1;animateUnit(a);
+      check(a.rifle.visible&&a.fists.every(f=>!f.arm.visible),'knife remained after recovery');
+      animateUnit(a,memory.s[a.id],memory.t);
+      check(!a.rifle.visible,'replay used current ammo');
+      a.ammo[5]=0;
       step(a,300);
       check(!a.ammo[5]&&!a.reserve[5]&&!a.reload,'free pistol ammo');
       // A distant hostile cannot pin a dry bot indefinitely on its own crate.
@@ -64,6 +72,8 @@ async function run(){
       step(a,40);check(!a.knife&&!b.dead,'early knife');
       step(a,12);
       check(b.dead&&a.kills===1&&feed[0].weapon==='Knife'&&a.ready>now+.4,'missing knife or cooldown');
+      animateUnit(a);
+      check(!a.rifle.visible&&a.fists[1].elbow.rotation.x<.5,'no forward reach');
       const ready=a.ready;melee(a);check(a.ready===ready,'cooldown bypass');
       [a,b]=reset();a.p.set(-18.5,0,13);a.yaw=pi;b.p.set(-18.5,0,14);
       a.target=b;melee(a);check(!b.dead,'knife through wall');
