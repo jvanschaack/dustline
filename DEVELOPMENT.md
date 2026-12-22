@@ -876,6 +876,12 @@ In an offline scripted Chrome run at 1280 × 720 and sensitivity 3, the same cur
 
 ## 117 · Hear nearby reloads
 
-On `codex/mag-sound`, soldiers use the same mechanical sounds as the player for magazine changes, individual shells, pumps and bolts. Distance, walls and the listener’s direction shape each sound. Six remote voices favor louder sources and leave room for the player. Switching guns or dying cancels that soldier’s cues. Replay suppresses live reloads.
+In [#124](https://github.com/jvanschaack/dustline/pull/124), soldiers use the same mechanical sounds as the player for magazine changes, individual shells, pumps and bolts. Distance, walls and the listener’s direction shape each sound. Six remote voices favor louder sources and leave room for the player. Switching guns or dying cancels that soldier’s cues. Replay suppresses live reloads.
 
 The [old tones](docs/field-cues/before.mp3) and [new sounds](docs/field-cues/after.mp3) were rendered three metres left and right at the south spawn. The clip isolates pump and bolt cycles from gunfire. In a separate 48 kHz offline render, the click of a magazine seating at four metres peaked at 0.065 versus 0.277 for the player. A wall reduced it by 14.9 dB. Nineteen simultaneous remote starts peaked near 0.35 and left the local cue playing. Passed 27 Node checks and 14 Chromium suites.
+
+## 118 · Credit a useful callout
+
+On `codex/spot-assist`, a nearby teammate who turns toward an out-of-view report and directly eliminates the reported enemy within three seconds earns the caller 25 points and one assist. Spotting and damaging the same enemy count once. No tracking, extra kills or streaks. Review found an ally already facing the enemy could trigger an assist with a delayed vision check. Requiring a turn from outside the usual field of view fixed that case.
+
+A staged bridge fight with live bot aim produced the same lethal shot 1.1 seconds after the call, with the caller’s score changing from zero to 25. Passed 27 Node checks and 15 Chromium suites, including both immediate and delayed vision checks, indirect attacks, expiration, non-listeners, Hardcore, damage overlap and all three modes. [Before](docs/spot/before.jpg) · [Spot assist](docs/spot/after.jpg)
