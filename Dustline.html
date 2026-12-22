@@ -5623,7 +5623,9 @@ function interact(a,assigned){
  if(a===me&&a.review&&Object.hasOwn(a.review,name))a.review[name]++
  }
  let f=a.action;
- if(name!=='Handoff'&&dist(a.p,f.from)>1.5){a.action=null;return false}
+ // A sprint can cover more than 1.5 m during the short pickup. Both case
+ // transfers still require a clear reach to the target on every tick.
+ if(name!=='Handoff'&&name!=='Take EMP'&&dist(a.p,f.from)>1.5){a.action=null;return false}
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
@@ -7396,7 +7398,7 @@ function enterMatch(practice=false,opening=1,testSlot){
 }
 function releaseCase(){
  if(emp)emp.takeFrom=null;
- if(me?.action?.name==='Handoff')me.action=null
+ if(me?.action?.name==='Handoff'||me?.action?.name==='Take EMP')me.action=null
 }
 function resetKeys(){
  releaseCase();
