@@ -615,6 +615,21 @@ function finishFloor(type,x,z,w,d){
  part(key,x,0,z,w,1,d,0,0,0,decking);
  return boards?'wood':'cement'
 }
+// Bake fixed lamp footprints once. RGB separates ceiling strips, door lights
+// and the higher canopy fixtures so each fades below its own roof.
+const lightPlan=document.createElement('canvas');
+lightPlan.width=lightPlan.height=512;
+function workLight(x,y,z,w,d,channel){
+ part('lamp',x,y,z,w,.05,d);
+ let c=lightPlan.getContext('2d'),r=[4.3,3.5,5.65][channel];
+ c.save();c.scale(4,4);c.translate(64+x,64+z);
+ c.globalCompositeOperation='lighter';
+ let g=c.createRadialGradient(0,0,0,0,0,r);
+ g.addColorStop(0,['#f00000','#00ef00','#0000fb'][channel]);
+ g.addColorStop(.54,['#760000','#005700','#00008a'][channel]);
+ g.addColorStop(1,'#000000');
+ c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -673,7 +688,7 @@ function building([type,x,z,w,d,m]){
  for(let k of [-1,1]){
  let ax=x+k*2.55;
  part('dark',ax,3.04,z,1.6,.13,.53);
- part('lamp',ax,2.965,z,1.47,.05,.42)
+ workLight(ax,2.965,z,1.47,.42,0)
  }
  if(type==='farm'){box('brick',x+w*.32,4.8,z-2,1,9.6,1);part('dark',x+w*.32,9.65,z-2,1.3,.26,1.3)}
  }
@@ -691,7 +706,12 @@ function building([type,x,z,w,d,m]){
  if(two){for(let k of [-1,1])part('trim',x+k*1.12,H+1,v,.15,2.18,.37);part('trim',x,H+2.1,v,2.4,.17,.38);box('wood',x,H+.25,v-1.3*s,3,.16,2.7);for(let i=0;i<12;i++)box('wood',x+.1,3.44+i*.28,v-s*(6.15-i*.36),1.55,.22,.4)}
  }
  }
- for(let i of [-1,1]){crate(x+i*2.7,z+1,1.3);part('lamp',x,2.93,z+i*d/2,.54,.12,.57)}
+ for(let i of [-1,1]){
+ crate(x+i*2.7,z+1,1.3);
+ let u=z+i*(d/2+.41);
+ part('dark',x,3.09,u,.81,.15,.66);
+ workLight(x,3,u,.72,.56,1)
+ }
 }
 function crate(x,z,a=1.5,y=ground(x,z)){
  box('crate',x,y+a/2,z,a,a,a,true);for(let s of [-1,1]){part('wood',x,y+a/2,z+s*a*.51,a*1.32,.12,.06,0,0,s*pi/4);for(let k of [-1,1]){part('wood',x,y+a/2,z+k*a*.46,a+.07,a,.09);part('wood',x,y+a/2+k*a*.425,z,a+.1,.12,a+.1)}}
@@ -1032,7 +1052,7 @@ function fuelStation(){
  part('dark',44+s*5,4.41,18,.22,.18,12.7);
  for(let dx of [-3.7,3.7]){
  part('dark',44+dx,4.455,18+s*2.7,1.73,.14,.44);
- part('lamp',44+dx,4.37,18+s*2.7,1.56,.05,.33)
+ workLight(44+dx,4.37,18+s*2.7,1.56,.33,2)
  }
  }
  for(let x of [39,49])for(let z of [14,22]){
@@ -1144,6 +1164,18 @@ function makeMap(){
  batch()
 }
 makeMap();lighting();
+const duskLight=new T.CanvasTexture(lightPlan);
+duskLight.flipY=false;
+const lightSpill=`
+ vec3 site=cameraPosition+stormView*mat3(viewMatrix);
+ vec3 pools=texture2D(lampPlan,(site.xz+64.)/128.).rgb;
+ float up=(normal*mat3(viewMatrix)).y;
+ float door=pools.g*smoothstep(-.14,.24,pools.g-.22*site.y);
+ float low=(pools.r+door)*(1.-smoothstep(2.92,3.16,site.y));
+ float high=pools.b*(1.-smoothstep(4.28,4.64,site.y));
+ vec3 spill=low*vec3(1.15,.68,.27)+high*vec3(.93,.78,.5);
+ outgoingLight+=spill*diffuseColor.rgb*(.47+.53*max(0.,up));
+#include <opaque_fragment>`;
 // At level tile seams SwiftShader can rasterize a whole triangle over the
 // foreground when a vertex lies on the eye plane (clip w = 0). Keep those
 // vertices 1 mm behind the eye, still well outside the 35 mm near plane.
@@ -1156,7 +1188,7 @@ gl_Position =`);
 // Use radial distance for storm materials and retain the grass animation hook.
 for(let mat of Object.values(M)){
  let build=mat.onBeforeCompile,key=mat.customProgramCacheKey();
- mat.customProgramCacheKey=()=>key+'-dust';
+ mat.customProgramCacheKey=()=>key+(opt.weather===1?'-lit-dusk':'-dust');
  mat.onBeforeCompile=function(shader,renderer){
  build.call(this,shader,renderer);
  shader.uniforms.stormHaze=atmosphere.dust;
@@ -1167,6 +1199,10 @@ for(let mat of Object.values(M)){
  '#include <fog_vertex>\n stormView=mvPosition.xyz;');
  let fog=T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth',
  '(stormHaze>0.?dot(stormView,stormView):vFogDepth*vFogDepth)');
+ if(opt.weather===1&&shader.instancing&&mat.isMeshStandardMaterial&&!mat.transparent){
+ shader.uniforms.lampPlan={value:duskLight};
+ shader.fragmentShader='uniform sampler2D lampPlan;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightSpill)
+ }
  shader.fragmentShader='uniform float stormHaze;\nvarying vec3 stormView;\n'+shader.fragmentShader.replace('#include <fog_fragment>',fog)
  }
 }
@@ -1258,7 +1294,7 @@ function floorRoute(a,b,walkable=grid){
  return path
 }
 // Soldiers and match state
-let units=[],me,now=0,dt=.016,playing=false,paused=true,finished=false,phase='',ends=0,round=0,score=[0,0],winner='',teams=[0,0],uav=[0,0],emp,sites=[],feed=[],messages=[],pops=[],historyFrames=[],replay=null,watch,frame=0,tab=false,fps=0,clock=0,hit=0,killed=0,hurtAngle=0,shake=0,ring=0,aim=0,kick=0,drift=0,sway=0,breath=0,weaponBob=0,ads=0,throwing=null,targeting=-1,actionHint='',flashTime=0;
+let units=[],me,now=0,dt=.016,playing=false,paused=true,finished=false,phase='',ends=0,round=0,score=[0,0],winner='',teams=[0,0],uav=[0,0],emp,sites=[],feed=[],messages=[],pops=[],historyFrames=[],replay=null,watch,frame=0,tab=false,fps=0,clock=0,hit=0,killed=0,hurtAngle=null,shake=0,ring=0,aim=0,kick=0,drift=0,sway=0,breath=0,weaponBob=0,ads=0,throwing=null,targeting=-1,actionHint='',flashTime=0;
 let drill=null;
 const names=['YOU','Flint','Echo','Kit','Brook','Talon','Quill','North','Pike','Wolf','Redwood','Slate','Fox','Cove','Rook','Brick','Wren','Cedar','Atlas','Ember','Owl'];
 const keys={};let mouse=[false,false,false],tap=false,lastShift=-9;
@@ -1719,17 +1755,23 @@ function melee(a=me){
  if(!hit||!opt.hc&&hit.team===a.team)return
  a.move.addScaledVector(d,9);damage(hit,a,180,'Knife')
 }
-function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,origin=a?.p){
+// Credit belongs to a. Only a direct hit reports an attacker's position.
+// The physical source can be a separate blast or the aircraft itself.
+function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=report){
  if(b.dead||phase!=='live'||(a&&a!==b&&b.safe>now)||(!opt.hc&&a&&b!==a&&a.team===b.team))return;
  b.hp-=n;b.lastHit=now;
  if(a&&b!==a)b.taggers[a.id]=now;
- // Only direct enemy hits reveal a position. Blasts and aircraft still grant credit.
- if(origin&&a.team!==b.team){b.memory=origin.clone();b.memoryAt=now;b.forget=now+3}
- if(b===me){keys.KeyM=false;hurtAngle=a?angle(me.p,a.p):0;shake=.034;sound(96,.24,.48,b.p,.32)}
+ if(report&&a.team!==b.team){b.memory=report.clone();b.memoryAt=now;b.forget=now+3}
+ if(b===me){
+ keys.KeyM=false;
+ // Snapshot the bearing at impact. A fall or a hit directly overhead has no azimuth.
+ hurtAngle=source&&dist(b.p,source)>.1?angle(b.p,source):null;
+ shake=.034;sound(96,.24,.48,b.p,.32)
+ }
  if(a===me&&b!==me){hit=now+.15;if(!opt.hc)sound(b.hp<=0?1400:890,.08,.23,null,.23)}
  if(b.hp>0)return;
  cancelReload(b);b.cycle=0;
- b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=a&&dir(b.yaw).dot(b.p.clone().sub(a.p))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
  announce('EMP dropped')
@@ -2485,7 +2527,7 @@ function blast(p,a,r,name,life){
  if(!trace(p,d.normalize(),len).obj)breakPane(pane,d)
  }
  explosion(p,r);for(let b of units)if(!b.dead){
- let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null)
+ let n=blastDamage(p,b,r);if(n)damage(b,a,n,name,false,earnsStreak,null,p)
  }
 }
 function grenadeThreat(){
@@ -3076,10 +3118,11 @@ function moveRelay(){
 }
 // Near the point, plan around teammates who have settled on the approach.
 // Only mask their cells on a local copy of the ground grid.
-function relayRoute(a,g){
- if(a.p.y>0||a.p.distanceTo(relay.p)>12)return route(a.p,g);
+function relayRoute(a,g,forward=false){
+ let point=forward?rally.p:relay.p;
+ if(a.p.y>0||a.p.distanceTo(point)>12)return route(a.p,g);
  let free;
- for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&inZone(u)){
+ for(let u of units)if(u!==a&&u.team===a.team&&u.speed<.1&&(forward?!u.dead&&u.p.distanceTo(point)<6:inZone(u))){
  free??=grid.slice();free[node(u.p.x,u.p.z)]=0
  }
  return free?floorRoute(a.p,g,free):route(a.p,g)
@@ -3255,35 +3298,53 @@ function endRally(){
  for(let a of rally.goals.keys())releaseOrder(a);
  rally=null
 }
-function callSquad(){
+// Leave time to settle before a forward order expires. Include the ground
+// leg after descending a staircase, which route() normally plans on arrival.
+function rallyRoute(a,p){
+ let limit=(rallyDuration-2)*botSpeed(a);
+ if(dist(a.p,p)>limit)return;
+ let path=route(a.p,p),from=upperFloor(a.p);
+ if(from&&!onSteps(a.p))path=[...floorRoute(from.foot,p),...path];
+ if(!atRally(a,p)&&(!path.length||dist(path[0],p)>.1))return;
+ let prev=a.p;
+ for(let i=path.length-1;i>=0;i--){
+ limit-=dist(prev,path[i]);prev=path[i]
+ }
+ if(limit>=0)return path
+}
+function callSquad(target=null){
  if(now<nextCall)return;
  nextCall=now+.65;
  if(rally){endRally();announce('Rally cancelled');return}
  if(emp?.planted){announce('Squad committed to EMP');return}
- let allies=units.filter(a=>a!==me&&!a.team&&!a.dead&&!a.action&&a!==emp?.carrier)
-   .sort((a,b)=>dist(me.p,a.p)-dist(me.p,b.p)).slice(0,2);
+ let allies=units.filter(a=>a!==me&&!a.team&&!a.dead&&!a.action&&a!==emp?.carrier&&(!target||!a.aid?.down&&a.hide<=now))
+   .sort((a,b)=>dist(me.p,a.p)-dist(me.p,b.p));
  if(!allies.length){announce('No squadmates available');return}
  if(!me.grounded||me.mantle||onSteps(me.p)||me.out){announce('Rally on level ground');return}
- // Pick separate, reachable spaces on this floor, on our side of any wall.
- let high=upperFloor(me.p),walkable=high?upstairs:grid,spots=[];
+ // Keep both posts on the marked floor and on the same side of any wall.
+ let center=target||me.p,high=!target&&upperFloor(me.p),walkable=high?upstairs:grid,spots=[];
+ let anchor=target?{p:center,h:C.height[0]}:me;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
- let x=Math.round(me.p.x)+dx,z=Math.round(me.p.z)+dz;
+ let x=Math.round(center.x)+dx,z=Math.round(center.z)+dz;
  if(Math.abs(x)>58||Math.abs(z)>58||!walkable[node(x,z)])continue;
  let p=V(x,high?3.3:ground(x,z),z);
- if(Math.abs(p.y-me.p.y)>=.65||dist(p,me.p)<1||dist(p,me.p)>=2.6)continue;
+ if(Math.abs(p.y-center.y)>=.65||dist(p,me.p)<1||dist(p,center)>=2.6)continue;
  // An eye-level ray can pass over a sill even though the spot is inside.
- let d=p.clone().sub(me.p),length=d.length();
- if(!trace(me.p.clone().add(V(0,.3,0)),d.normalize(),length).obj&&inReach(me,p))spots.push(p)
+ let d=p.clone().sub(center),length=d.length();
+ if(!trace(center.clone().add(V(0,.3,0)),d.normalize(),length).obj&&inReach(anchor,p))spots.push(p)
  }
  if(!spots.length){announce('Find open ground to rally');return}
  let goals=new Map();
  for(let a of allies){
- if(!spots.length)break;
+ if(!spots.length||goals.size===2)break;
  let p=spots.sort((u,v)=>dist(a.p,u)-dist(a.p,v))[0];
+ let path=target?rallyRoute(a,p):[];
+ if(!path)continue;
  goals.set(a,p);spots=spots.filter(q=>dist(p,q)>1.5);
- a.path=[];a.nextPath=0
+ a.path=path;a.nextPath=target?now+.72:0
  }
- rally={p:me.p.clone(),goals,end:now+rallyDuration};
+ if(!goals.size){announce('No route in time');return}
+ rally={p:center.clone(),goals,end:now+rallyDuration,forward:!!target};
  announce([...goals.keys()].map(a=>a.name).join(' + ')+'  /  Rallying')
 }
 function updateRally(){
@@ -3430,6 +3491,37 @@ function heardReport(a,b){
  let step=b.noise;
  return step?.until>now&&(!shot||step.at>shot.at)&&dist(a.p,step.p)<13?step:shot
 }
+const coverSteps=Array.from({length:8},(_,i)=>dir(i*pi/4).multiplyScalar(.5));
+function nearbyCover(a,b){
+ if(opt.mode){
+ let found=cover.filter(p=>dist(p,a.p)<9).sort((x,y)=>dist(x,a.p)-dist(y,a.p))[0];
+ if(found)return found.clone().addScaledVector(dir(angle(b.p,found)),1.5);
+ return
+ }
+ if(!a.grounded||a.p.y>0||a.withdraw||a.post||outOfAmmo(a))return;
+ let threat=eye(b);
+ // Check actual nearby geometry at crouched eye level, independent of smoke and haze.
+ function shielded(p){
+ let o=p.clone().add(V(0,C.height[1]*.9,0)),ray=threat.clone().sub(o),range=Math.min(6,ray.length());
+ return trace(o,ray.normalize(),range).obj
+ }
+ if(shielded(a.p))return a.p.clone();
+ // The half-metre samples need .67 m clearance for a .61 m collision gap.
+ // Leave extra room around a teammate's destination for braking.
+ let mates=units.filter(u=>u!==a&&!u.dead&&u.team===a.team);
+ // Pick the shortest clear dash up to five metres, without a full path search.
+ let best,limit=10;
+ for(let step of coverSteps){
+ let p=a.p.clone();
+ for(let i=1;i<=limit;i++){
+ p.add(step);
+ if(Math.abs(p.x)>59||Math.abs(p.z)>59||ground(p.x,p.z)!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
+ if(mates.some(u=>u.p.distanceToSquared(p)<.67**2||u.hide>now&&u.cover&&u.cover.distanceToSquared(p)<.9**2))break;
+ if(shielded(p)){best=p;limit=i-1;break}
+ }
+ }
+ return best
+}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
@@ -3445,10 +3537,22 @@ function perceive(a){
  }
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
+ // A teammate can move into a dash after it was chosen. Recheck only
+ // against a current sighting, otherwise crouch instead of trying to jump.
+ if(!opt.mode&&a.hide>now&&a.cover&&a.stuck>.2){
+ let p=best&&nearbyCover(a,best);
+ a.cover=p&&dist(p,a.cover)>.4?p:a.p.clone();
+ a.stuck=0
+ }
  if(best){a.memory=best.p.clone();a.memoryAt=now;a.forget=now+2;
- if(a.hide<now&&now-a.lastHit<1.3&&now>(a.peek||0)&&rand()<.14+.12*opt.diff){
- let found=cover.filter(p=>dist(p,a.p)<9).sort((x,y)=>dist(x,a.p)-dist(y,a.p))[0];
- if(found){a.cover=found.clone().addScaledVector(dir(angle(best.p,found)),1.5);a.hide=now+1.28;a.peek=now+3.6}}
+ let reloading=!opt.mode&&now>=a.react&&a.reload>now+.8;
+ if(a.hide<now&&(now-a.lastHit<1.3||reloading)&&now>(a.peek||0)&&rand()<.14+.12*opt.diff){
+ let p=nearbyCover(a,best);
+ if(p){
+ a.cover=p;a.hide=now+1.28;a.peek=now+3.6;
+ if(!opt.mode){a.path=[];a.nextPath=a.stuck=0}
+ }
+ }
  }
 }
 // A dry bot can still fight at arm's length while carrying out a critical order.
@@ -3549,19 +3653,23 @@ function bot(a){
  let covering=defending&&!runner&&a.p.distanceTo(emp.p)<4.5&&inReach(a,emp.p);
  let headingToPost=emp?.posts?.includes(g),protecting=headingToPost&&a.p.distanceTo(g)<.75;
  // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
- let toZone=relay?.spots.includes(g);
+ let toZone=relay?.spots.includes(g),forward=rally?.forward&&rally.goals.get(a)===g;
  a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
- if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ if(!opt.mode&&g===a.cover){
+ v=g.clone().sub(a.p);v.y=0;
+ if(v.length()>.18){v.normalize();speed=botSpeed(a)}else a.stance=1;
+ if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
+ }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
- if(pathBudget&&now>a.nextPath){a.path=toZone?relayRoute(a,g):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
+ if(pathBudget&&now>a.nextPath){a.path=toZone||forward?relayRoute(a,g,forward):route(a.p,g);a.nextPath=now+.72+rand()*.58;pathBudget--}
  while(a.path.length&&dist(a.p,a.path.at(-1))<.42)a.path.pop();
  let dest=a.path.at(-1)||g;v=dest.clone().sub(a.p);v.y=0;
  if(v.length()>.2){v.normalize();speed=botSpeed(a);
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
- let crowded=headingToPost||toZone;
+ let crowded=headingToPost||toZone||forward&&[...rally.goals.keys()].some(u=>u!==a&&u.p.distanceTo(a.p)<1.4);
  v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
  if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
@@ -3570,6 +3678,8 @@ function bot(a){
  a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
+ // A tactical reload can start during the dash. Shell loading can be interrupted.
+ if(!opt.mode&&g===a.cover&&a.weapon!==4)a.hide=Math.max(a.hide,a.reload);
  }
  if(!a.ammo[a.weapon]){
  let other=a.weapon===5?a.kit.w:5;
@@ -3841,7 +3951,7 @@ function air(){
  let b=gunshipTarget(f);
  if(b){
  let q=eye(b);breakAlong(p,q.clone().sub(p).normalize(),q.distanceTo(p));
- tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null);gunshot(2,p,false)
+ tracer(p,q);damage(b,f.owner,23,'Gunship',false,false,null,p);gunshot(2,p,false)
  if(b.dead)f.focus=null;
  }
  f.next=now+(b?.dead?1.65:.24)
@@ -3972,7 +4082,7 @@ function help(deploying){
  guideOpener=document.activeElement;
  $('menu').inert=true;
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G','Aim / cook frag · release to throw'],['Q','Tactical grenade'],['V','Melee'],['Hold F','Pick up / plant / defuse / revive / capture'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['Hold M','Field map'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
+ list.push(['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['Space','Skip killcam'],['← / →','Spectate previous / next ally'],['Home','Level view'],['Hold X','Reposition free mouse']);
  $('overlay').hidden=false;$('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+list.map(([k,t])=>'<div class="help"><kbd>'+k+'</kbd><span>'+t+'</span></div>').join('')+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -3999,7 +4109,7 @@ function requestCapture(){
 document.addEventListener('pointerlockerror',captureFailed);
 // Some hosts require a click on the canvas itself before granting capture.
 world.addEventListener('click',()=>{
- if(!tryCanvasClick||paused||targetingActive()||captured())return;
+ if(!tryCanvasClick||mapPress||paused||targetingActive()||captured())return;
  tryCanvasClick=false;requestCapture()
 });
 function enterMatch(practice=false){
@@ -4015,6 +4125,7 @@ function enterMatch(practice=false){
 }
 function resetKeys(){
  for(let k in keys)keys[k]=false;
+ fieldHeld=false;
  if(drill)drill.retryAt=0;
  if(me)me.aiming=me.runTap=me.reloadQueued=me.shellTap=false;
  // Ignore the tail of a trackpad gesture that began before a reset.
@@ -4097,7 +4208,8 @@ function freeCursor(x,y){
  edgeX=backX?0:nextX
 }
 onmousemove=e=>{
- if(paused||!me||me.dead||phase==='result'||tab||fieldMapOpen()||!$('board').hidden)return;
+ if(paused||!me||me.dead||phase==='result'||tab||!$('board').hidden)return;
+ if(fieldMapOpen()){moveFieldCursor(e);return}
  if(targetingActive()){strikeCursor={x:e.clientX,y:e.clientY};return}
  if(captured()){lockedLook(e.movementX,e.movementY,e.timeStamp);return}
  freeCursor(e.clientX,e.clientY)
@@ -4105,11 +4217,12 @@ onmousemove=e=>{
 world.addEventListener('mouseleave',e=>{
  strikeCursor=null;
  if(captured()||paused||targetingActive())return;
- mouse.fill(false);resetCursor()
+ fieldCursor=null;mouse.fill(false);resetCursor()
 });
 world.addEventListener('mouseenter',()=>{if(!captured())resetCursor()});
-window.addEventListener('resize',resetCursor);
+window.addEventListener('resize',()=>{fieldCursor=null;resetCursor()});
 onmousedown=e=>{
+ mapPress=fieldMapOpen();
  if(paused||!me||me.dead||phase!=='live'||tab||!$('board').hidden)return;
  if(fieldMapOpen()){keys.KeyM=false;resetCursor();return}
  if(targetingActive()){
@@ -4172,7 +4285,20 @@ onkeydown=e=>{
  if(!drill&&k==='KeyM'){
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&!me.dead&&!tab&&!throwing&&!me.action&&!keys.KeyF&&
  (phase==='warm'||phase==='live')&&!mouse[0]&&!tap&&!me.runTap&&!me.shellTap){
+ fieldHeld=true;fieldNote=null;fieldCursor=captured()?me.p.clone():null;
+ if(!captured()&&cursorPoint)moveFieldCursor({clientX:cursorPoint.x,clientY:cursorPoint.y});
  keys.KeyM=true;resetCursor();wheelUsed=true
+ }
+ return
+ }
+ // An interruption may dismiss the map just before T. Never turn that into a local order.
+ if(fieldHeld&&k==='KeyT'){
+ if(fieldMapOpen()&&phase==='live'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&me.blind<=now&&!grenadeThreat()){
+ let {point}=fieldMark();
+ if((rally||point)&&now>=nextCall){
+ callSquad(point);
+ fieldNote=rally?null:messages[0]
+ }
  }
  return
  }
@@ -4207,7 +4333,7 @@ onkeydown=e=>{
  if(k==='KeyV')melee();if(k==='KeyG'||k==='KeyQ')prime(k);
  if(k==='Digit6'&&me.bonus!=null)activate(me,me.bonus);if(/^Digit[345]$/.test(k))activate(me,me.kit.s[+k[5]-3])
 };
-onkeyup=e=>{keys[e.code]=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
+onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyM')fieldHeld=false;if(drill&&e.code==='KeyT')drill.retryAt=0;if(e.code==='Tab'){tab=false;resetCursor();if(!finished)$('board').hidden=true}};
 
 // Tactical overlay, HUD and scoreboard
 const blue='#68caff',red='#ff6458',gold='#ffc03c',white='#fff',ink='#0c151cc4',teamColor=a=>a?.team?red:blue;
@@ -4333,10 +4459,33 @@ function fieldLandmarks(scale){
  }
  ctx.restore()
 }
-function fieldMap(w,h){
+let fieldCursor=null,fieldNote=null,fieldHeld=false,mapPress=false;
+function fieldLayout(w,h){
  let bar=h<480?28:39,s=Math.max(1,Math.min(h-2*bar-24,w-28,790));
  let panel=w-s>=222&&s>=256?clamp(Math.round(w*.26),178,258):0;
  let l=Math.round((w-s-panel)/2),t=Math.round((h-s)/2),x=l+s/2,y=t+s/2;
+ return {bar,s,panel,l,t,x,y}
+}
+// Keep pointer lock throughout. Only the map cursor consumes motion while M is held.
+function moveFieldCursor(e){
+ let {x,y,s}=fieldLayout(innerWidth,innerHeight),scale=120/s;
+ if(captured()){
+ let p=fieldCursor||me.p;
+ fieldCursor=V(clamp(p.x+e.movementX*scale,-60,60),0,clamp(p.z+e.movementY*scale,-60,60))
+ }else fieldCursor=V((e.clientX-x)*scale,0,(e.clientY-y)*scale)
+}
+function fieldMark(){
+ if(phase!=='live'||emp?.planted)return {};
+ if(rally)return {hint:'T   CANCEL RALLY'};
+ if(!fieldCursor||Math.max(Math.abs(fieldCursor.x),Math.abs(fieldCursor.z))>60)return {hint:'POINT  +  T   RALLY'};
+ let x=Math.round(fieldCursor.x),z=Math.round(fieldCursor.z),point=V(x,ground(x,z),z);
+ let range=dist(me.p,point);
+ if(range>50)return {hint:'RALLY   /   50 m LIMIT'};
+ if(Math.max(Math.abs(x),Math.abs(z))>58||!grid[node(x,z)])return {hint:'RALLY   /   BLOCKED'};
+ return {point,hint:'T   RALLY   /   '+Math.round(range)+' m'}
+}
+function fieldMap(w,h){
+ let {bar,s,panel,l,t,x,y}=fieldLayout(w,h);
  let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
  let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
@@ -4348,12 +4497,25 @@ function fieldMap(w,h){
  paint(0,0,w,h,'#091218');
  paint(l,t-bar,s+panel,s+2*bar,'#162733');
  paint(l,t-bar,4,bar,gold);
- label('MILL CREEK',l+13,t-bar/2,bar*.57,white,'left','Impact',s*.48);
+ label(panel?'MILL CREEK':active+'   '+time,l+13,t-bar/2,bar*.57,panel?white:tint,'left','Impact',s*.74);
  label('N ↑',l+s-12,t-bar/2,bar*.45,gold,'right','Consolas');
  map(x,y,s,true,true);
+ let {point,hint}=fieldMark();
+ if(rally){
+ let u=x+rally.p.x*s/120,v=y+rally.p.z*s/120;
+ let top=v-15<t?v+15:v-15;
+ line(u,v,u,top,white,2);
+ paint(u+(u+12>l+s?-12:1),top,11,7,blue)
+ }else if(hint&&fieldCursor&&Math.max(Math.abs(fieldCursor.x),Math.abs(fieldCursor.z))<=60){
+ let p=point||fieldCursor,u=x+p.x*s/120,v=y+p.z*s/120,c=point?gold:red;
+ circle(u,v,8,ink,4);circle(u,v,8,c,2);
+ if(point)circle(u,v,2,c);
+ else{line(u-4,v-4,u+4,v+4,c,2);line(u+4,v-4,u-4,v+4,c,2)}
+ }
  let end=t+s+bar/2;
  label('RELEASE M',l+12,end,13,gold,'left','Consolas',s*.38);
- label(panel?'CLOSE MAP':active+'   '+time,l+s-12,end,13,panel?white:tint,'right','Arial Narrow',s*.48);
+ if(fieldNote&&now-fieldNote.t<1.2)hint=fieldNote.s.toUpperCase();
+ label(hint||'CLOSE MAP',l+s-12,end,13,rally?blue:point?gold:white,'right','Arial Narrow',s*.51);
  if(!panel)return;
  let a=l+s+19,b=l+s+panel-16,r=b-a;
  let gap=clamp(s/11,22,34),v=t+gap*.64;
@@ -4719,7 +4881,7 @@ function hudDraw(){
  if(pain>0||a.hp<25&&!hc){
  let v=ctx.createRadialGradient(x,y,h*.21,x,y,w*.6);v.addColorStop(0,'#73000000');v.addColorStop(1,'rgba(157,0,0,'+Math.max(.37,pain)+')');paint(0,0,w,h,v);
  for(let j=0;j<60;j++)circle((.5+.51*Math.sin(j*473))*w,(.5+.49*Math.cos(j*473))*h,2+j%11,'#8608004a');
- if(pain){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
+ if(pain&&hurtAngle!=null){ctx.save();ctx.translate(x,y);ctx.rotate(hurtAngle-a.yaw);ctx.strokeStyle=red;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,92,-1.91,-1.23);ctx.stroke();ctx.restore()}
  }
  if(!hc&&!scoping&&ads<.86&&!a.reload&&!throwing){
  let r=clamp(coneSize(a)*h/(2*Math.tan(camera.fov*pi/360)),6,94);
@@ -4868,7 +5030,7 @@ function recordFrame(){
 }
 function beginReplay(killer,weapon,head){
  stopCombatAudio();
- watch=killer||me;replay={who:killer,weapon,head,duration:0};
+ watch=me;replay={who:killer,weapon,head,duration:0};
  // An indirect kill has no recorded first-person trajectory. Show the cause while spectating.
  if(!killer||killer===me||killer.dead||killer.shot!==now||!killer.shotLine||W[killer.shotLine.weapon].name!==weapon)return;
  // The lethal hit often falls between history samples. Capture it before the next bot moves.
@@ -4881,7 +5043,7 @@ function beginReplay(killer,weapon,head){
  first--
  }
  let from=Math.max(now-2.8,frames[first].t);
- replay={who:killer,weapon,head,frames,from,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
+ watch=killer;replay={who:killer,weapon,head,frames,from,duration:now-from+.2,index:first,traceUntil:0,last:from-.001}
 }
 function killcamActive(){return !!(playing&&replay&&me.dead&&now-me.dead<replay.duration)}
 function sampleReplay(){
@@ -4908,6 +5070,8 @@ function sampleReplay(){
 }
 function tick(){
  now+=dt;frame++;pathBudget=1;arc.forEach(o=>o.visible=false);
+ // Positional audio runs before pov() updates the camera on skip or replay expiry.
+ if(me.dead&&watch!==me&&watch===replay?.who&&!killcamActive())watch=followAlly();
  if(drill){
  if(drill.shots&&now+1e-6>=ends){finishDrill();return}
  // Finishing on the same tick takes priority. A retry keeps mouse lock and discards the partial score.
