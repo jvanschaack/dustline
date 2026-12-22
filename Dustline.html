@@ -723,6 +723,8 @@ function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
  let l=side?d:w,offset=(side?w:d)/2*s;
+ // The stairs run along the west wall. Enter at their foot in the south bay.
+ let west=two&&side&&s<0,entry=west?l*.33:0,opening=barn&&!side?2.35:1.28;
  function segment(a,b,y,h,mat=m,solid=true,thick=.28){
  if(b-a<.01||h<=0)return;
  let arg=[mat,x+(side?offset:(a+b)/2),y+h/2,z+(side?(a+b)/2:offset),side?thick:b-a,h,side?b-a:thick];
@@ -730,7 +732,8 @@ function building([type,x,z,w,d,m]){
  for(let level=0;level<(two?2:1);level++){
  let base=level*3.3,last=-l/2;
  for(let i=-1;i<=1;i++){
- let door=!level&&i===0,sill=door?0:1.04,top=door?2.84:2.46,mid=i*l*.33,wide=door?(barn&&!side?2.35:1.28):1.06,a=mid-wide,b=mid+wide;
+ if(!level&&west&&i===0)continue;
+ let mid=i*l*.33,door=!level&&mid===entry,sill=door?0:1.04,top=door?2.84:2.46,wide=door?opening:1.06,a=mid-wide,b=mid+wide;
  segment(last,a,base,3.3);segment(a,b,base,sill);segment(a,b,base+top,3.3-top);last=b;
  for(let v of [a,b])segment(v-.065,v+.065,base+sill,top-sill,'trim',false,.38);
  for(let v of [sill,top])if(v)segment(a-.15,b+.15,base+v-.07,.14,'trim',false,.4);
@@ -742,9 +745,8 @@ function building([type,x,z,w,d,m]){
  segment(last,l/2,base,3.3);
  // Extend the interior baseboard only as far as each jamb.
  if(!level){
- let opening=barn&&!side?2.35:1.28;
- for(let k of [-1,1]){
- let mid=k*(l/2+opening)/2,length=l/2-opening;
+ for(let [a,b] of [[-l/2,entry-opening],[entry+opening,l/2]]){
+ let mid=(a+b)/2,length=b-a;
  function rail(mat,height,size,depth){
  let f=offset-s*(.137+depth/2);
  part(mat,x+(side?f:mid),height,z+(side?mid:f),side?depth:length,size,side?length:depth)
@@ -762,6 +764,11 @@ function building([type,x,z,w,d,m]){
  }
  for(let t of [-1,1])segment(t*l/2-.13,t*l/2+.13,0,H,'trim',false,.41);
  segment(-l/2,l/2,H-.21,.21,'trim',false,.4);
+ if(west){
+ let u=x+offset-.41;
+ part('dark',u,3.09,z+entry,.66,.15,.81);
+ workLight(u,3,z+entry,.56,.72,1)
+ }
  if(barn&&!side)for(let k of [-1,1]){
  let u=x+k*3.74,v=z+offset+s*.26;part('red',u,1.46,v,2.6,2.92,.14);
  for(let j of [-1,1]){part('trim',u,1.46,v+s*.1,.12,3.8,.09,0,0,j*.728);part('trim',u+j*1.26,1.46,v+s*.1,.12,3,.1)}

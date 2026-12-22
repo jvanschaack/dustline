@@ -126,6 +126,8 @@ The pale wash runs east to west along the [creek floor](docs/creek/bed.jpg). Fol
 
 **Flank through the creek.** Look for black and yellow stripes at the [underpass entrances](docs/passage/entry.jpg). Sprint beneath either bridge and press **T** inside to rally allies on the creek floor. A map order on a bridge sends them to the deck. Only players on the deck can hold or contest the Bridge zone. Check [ZONE ABOVE](docs/passage/relay.jpg) or [TAKE EMP BELOW](docs/passage/emp.jpg) before committing to a route. In Deathmatch a wounded or reloading bot can [duck behind a bridge support](docs/creek-cover/after.jpg).
 
+**Get upstairs.** The [west entrance](docs/west-door/entrance.jpg) of the farmhouse, barn, mill and depot opens at the foot of the stairs. Turn left inside and [follow the steps](docs/west-door/walk.webm) to the upper windows.
+
 ![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
 **Send allies ahead.** During live play, keep **M** held and point to ground within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
@@ -149,6 +151,12 @@ In Team Deathmatch and Relay, use **[** and **]** during the [four-second countd
 | Rampart | LMG | Cover a crossing with a 100-round belt. Reload behind cover. |
 | Lodestar | Sniper rifle | Hold Shift to steady the scope. After exhaustion the meter must refill halfway. |
 | Bracken | Shotgun | Fire between shells to interrupt a reload. Each filled segment represents a loaded shell. |
+
+[Compare all six weapons in action](docs/silhouettes/compare.webm). Look for the belt box on a Rampart and the long barrel on a Lodestar. A Skiff means the soldier has switched to a sidearm.
+
+| Rampart | Lodestar | Skiff |
+| --- | --- | --- |
+| ![Rampart with a belt box](docs/silhouettes/rampart.jpg) | ![Lodestar with long barrel and scope](docs/silhouettes/lodestar.jpg) | ![Skiff pistol held in both hands](docs/silhouettes/skiff.jpg) |
 
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
 
