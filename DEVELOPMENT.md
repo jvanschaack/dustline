@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check the first bounce of throws around doorways, the new rescue options in human play and physical mouse feel.
+1. Try placing practice targets on the field map. Check frag escapes in Hardcore and cover through the creek. Retest physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1379,7 +1379,7 @@ Passed 28 Node checks and 25 Chromium suites. The change affects draw order only
 
 ## 182 · Spend smoke while waiting for a rescue
 
-On `codex/downed-smoke`, a grounded Cyber casualty with a living teammate can drop an unused smoke at their own feet. Use [Space to skip the killcam](docs/downed-smoke/skip.jpg), then press Q. The grenade comes from the downed player even when watching someone else. A [separate fuse countdown](docs/downed-smoke/fuse.jpg) leaves the rescue bar visible. Smoke can also obscure a defuse. The [controls](docs/downed-smoke/controls.jpg) show the shortcuts for the selected mode. This uses the same inventory and fuse as a standing throw.
+In [#191](https://github.com/jvanschaack/dustline/pull/191), a grounded Cyber casualty with a living teammate can drop an unused smoke at their own feet. Use [Space to skip the killcam](docs/downed-smoke/skip.jpg), then press Q. The grenade comes from the downed player even when watching someone else. A [separate fuse countdown](docs/downed-smoke/fuse.jpg) leaves the rescue bar visible. Smoke can also obscure a defuse. The [controls](docs/downed-smoke/controls.jpg) show the shortcuts for the selected mode. This uses the same inventory and fuse as a standing throw.
 
 [Approach](docs/downed-smoke/offer.jpg) · [Under cover](docs/downed-smoke/cover.jpg) · [Back up](docs/downed-smoke/revived.jpg) · [Chrome clip](docs/downed-smoke/hold.webm). The player is downed by scripted damage. A stationary teammate provides the camera while the Medic bot approaches and holds. Passed 28 Node checks and 44 Chromium suites. Checked repeated keys, death while priming, killcam and skip, a live defuse, another knockdown after revival, both health rules, four screen sizes and a new round.
 
@@ -1395,3 +1395,13 @@ Each cell counts successful revives in 48 staged encounters without smoke and wi
 | Delayed flank | 0 → 48 | 0 → 48 |
 
 The normal 1.75-second fuse left the helper exposed to immediate fire. On the delayed flank, waiting three seconds to press Q cut successful rescues to zero in Hardcore and three in Classic. Keep the fuse and show the option during replay. In the far-road scenario, frags downed 20 of the 32 rescued Hardcore players and 12 of the 46 rescued Classic players again within six seconds. They stood still after getting up. Human reactions and full matches may differ.
+
+## 183 · Read the first bounce
+
+On `codex/bank-guide`, cyan diamonds mark the start of the first rebound after the gold aiming arc. The preview uses the same reflection as a live throw, stops before another bounce and respects the remaining fuse. A sticky still stops at the first surface. It never reveals a soldier behind smoke or breaks a window. [Bridge before](docs/bank-guide/before.jpg) · [After](docs/bank-guide/bridge.jpg) · [Dusk](docs/bank-guide/dusk.jpg) · [Compact](docs/bank-guide/compact.jpg).
+
+Passed 28 Node checks and 30 Chromium suites. The largest position difference across 56 rebound samples from live frags, flashbangs and smoke at 45, 60, 144 and 240 Hz was 2.36 mm. Across 21 paired frames with visible guides, instancing cut guide draws from 128 to 41 while the extra diamonds raised geometry from 4,608 to 5,432 triangles. The short ceiling example went from one draw to two, the long throw went from 24 to two. These are guide counts, not frame times.
+
+### Design review
+
+Smoke now has a cost before and after a knockdown. Saving it can buy the Medic time, but the enemy can still send a frag into the cloud. The replay helps explain which views were blocked. The first bounce lets a player plan the counter without adding a new key. The missing piece is a quiet place to try it. Prototype free practice on the match map with a movable target and a record of the actual throw. Keep it separate from scores and profile records. Test guards against the same throws and check low routes for scenery that stops at road height.
