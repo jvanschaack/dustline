@@ -190,6 +190,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 [Watch for a reload](docs/field-reload/compare.webm). The soldier on the right lifts the barrel and reaches for a magazine. A sniper’s scope stops glinting during the reload. A Bracken user can fire as soon as one shell is in.
 
+[Listen for a nearby reload](docs/field-cues/after.mp3). A rifle reloads on the left and a Bracken loads two shells on the right. The clip ends with the pump on the right and a bolt on the left, isolated from the gunshots. Walls muffle these sounds.
+
 ![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
 
 [Listen to footsteps in stereo](docs/steps/after.mp3). The clip starts with a sprint, repeats it with Soft step, then moves from behind a wall into a doorway before a jump and landing. Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
