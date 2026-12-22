@@ -664,6 +664,12 @@ In [#94](https://github.com/jvanschaack/dustline/pull/94), press E within 1.65 m
 
 ## 88 · Keep the sight on the shot
 
-On `codex/sight-alignment`, iron and reflex sights meet the reticle as hip fire gives way to aiming. The Bracken cycles without dropping the sight. During camera shake the weapon pivots about the eye to stay on the center of the shot pattern. Aiming reduces camera bob by 90%. Shot spread, recoil, mouse input and the 4× view are unchanged.
+In [#95](https://github.com/jvanschaack/dustline/pull/95), iron and reflex sights meet the reticle as hip fire gives way to aiming. The Bracken cycles without dropping the sight. During camera shake the weapon pivots about the eye to stay on the center of the shot pattern. Aiming reduces camera bob by 90%. Shot spread, recoil, mouse input and the 4× view are unchanged.
 
 The Bracken reflex dot was 43 pixels low at 117 ms on a 960×540 display. The maximum error across 1,741 poses measured at eight metres was 0.111 pixels after the change. Passed 27 Node checks and nine browser tests including nine rendered alignment samples. [Bracken before](docs/sights/pump-before.jpg) · [After](docs/sights/pump.jpg) · [Rift before](docs/sights/rifle-before.jpg) · [After](docs/sights/rifle.jpg)
+
+## 89 · Safe footing after a rescue
+
+On `codex/revive-defense`, a first shot after revival could hit the rescuer in the head regardless of aim. Recovery now looks for open ground within 0.8 m on the same level, clears old movement and makes a bot reacquire its target. Valid holds resolve before bleeding out even if one update spans both deadlines. Health, protection and inventory stay unchanged.
+
+Across 96 seeded Cyber rounds, overlaps fell from 25 of 259 revives to 1 of 299. None of the new overlaps involved the rescuer. When a wall and allies boxed one bot in, it stayed put and separated a tick later. Shots within 50 ms of revival fell from seven to zero. Average round length including setup and recap rose from 45.4 to 47.7 seconds. Passed 27 Node and ten focused browser tests. [First shot before](docs/rescue/inside.jpg) · [After](docs/rescue/clear.jpg)
