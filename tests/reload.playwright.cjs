@@ -17,6 +17,7 @@ async function run(){
       const draw=label;
       label=(s,...args)=>{labels.push(s);draw(s,...args)};
       sound=f=>tones.push(f);
+      weaponCue=kind=>tones.push(kind);
       function hint(){labels.length=0;weaponHint(me,150,150);return labels[0]}
       function setup(slot,hz=60){
         resetKeys();Object.assign(opt,{slot,allies:0,enemies:1});
@@ -36,7 +37,7 @@ async function run(){
           me.ammo[i]===(i===4?1:mag(me,i)),me.reserve[i]+me.ammo[i]===before]);
       }
       setup(3);press('Digit2');for(let i=0;i<80;i++)tick();
-      const swapped=[me.reload,me.reloadQueued,tones.includes(402),tones.includes(445)];
+      const swapped=[me.reload,me.reloadQueued,tones.includes(402),tones.includes(445),tones.filter(t=>typeof t==='string')];
       function shell(cancel){
         setup(4);const before=me.reserve[4];
         while(!me.reload&&now<7)tick();
@@ -47,7 +48,10 @@ async function run(){
         tones.length=0;
         for(let i=0;i<6;i++)tick();
         viewModel();
-        return [visible,me.ammo[4],before-me.reserve[4],me.shot>5,!!me.reload,tones.includes(445)];
+        const state=[visible,me.ammo[4],before-me.reserve[4],me.shot>5,!!me.reload,tones.includes(445)];
+        // The next shell makes a sound only when its own insertion starts.
+        for(let i=0;i<10;i++)tick();
+        return [...state,tones.filter(t=>typeof t==='string')];
       }
       const fired=shell(false),cancelled=shell(true);
       setup(0);me.ammo[0]=me.reserve[0]=me.reload=0;me.reloadQueued=false;
@@ -58,8 +62,8 @@ async function run(){
     });
     assert.deepEqual(result,{
       timing:Array(8).fill([true,true,true,true]),
-      swapped:[0,false,false,false],fired:[true,0,1,true,false,false],
-      cancelled:[true,1,1,false,true,true],
+      swapped:[0,false,false,false,['swap']],fired:[true,0,1,true,false,false,['ready']],
+      cancelled:[true,1,1,false,true,false,['ready','shell']],
       hints:['[2]  SKIFF','NO AMMO','FRAG    1.3s'],targeting:-1
     });
     assert.deepEqual(errors,[]);
