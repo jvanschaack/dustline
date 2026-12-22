@@ -1890,6 +1890,102 @@ function knifeStrike(t){
  knifeSleeve.scale.y=wrist.distanceTo(elbow);
  knifeSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize())
 }
+// First-person equipment is independent of the live projectile and its collision radius.
+const throwArm=group(hands),throwPalm=group(throwArm),throwGrip=group(throwPalm);
+const throwSleeve=mesh(throwArm,'sleeve',0,0,0,.17,1,.17,bevel);
+const fingerPad=new T.SphereGeometry(.5,8,6);
+throwPalm.add(rigidPart(add=>{
+ add(0x1e2730,-.064,-.041,-.015,.117,.177,.134,fingerPad);
+ add(0x131b22,-.071,-.11,.026,.159,.084,.145,bevel,-.51,0,-.24);
+ add(0x556065,-.032,-.093,.093,.049,.037,.018,cube,-.51,.38,-.24);
+ for(let j=0;j<4;j++)add(0x242e32,-.012,.03-j*.038,-.067,.144,.047,.055,fingerPad);
+ add(0x252f36,-.08,-.019,.057,.078,.13,.071,fingerPad,0,0,-.51);
+ add(0x3a454a,-.037,.017,.079,.108,.058,.057,fingerPad,0,-.17,.38)
+}));
+throwGrip.position.set(.046,0,-.066);
+throwGrip.add(rigidPart(add=>{
+ for(let j=0;j<4;j++){
+ let y=.03-j*.038;
+ add(0x253036,.047,y,0,.132,.046,.053,fingerPad);
+ add(0x3e484e,.12-j*.004,y,.015,.082,.043,.049,fingerPad,0,-.9)
+ }
+}));
+const heldGear=[0,1,2,3].map(i=>{
+ let gear=rigidPart(add=>{
+ if(i===1){
+ // A rectangular sticky charge with a padded rim and warning stripes.
+ add(0x272e30,0,.009,0,.154,.186,.103);
+ add(0xb34727,0,.009,.012,.142,.16,.115);
+ for(let y of [-.052,.074])add(0x732d21,0,y,.071,.134,.013,.01);
+ add(0x242c30,0,.012,.073,.119,.088,.011);
+ for(let x of [-.05,.05])for(let y of [-.022,.046])add(0x96968b,x,y,.08,.012,.009,.012,bevel,pi/2);
+ for(let j=0;j<3;j++)add(0xffaf35,.002+j*.023,.011,.08,.013,.042,.006,cube,0,0,-.38);
+ for(let x of [-.044,0,.044])add(0xffb545,x,.095,.044,.024,.018,.029);
+ return
+ }
+ if(i===0){
+ // Raised olive segments over a dark core.
+ add(0x283324,0,0,0,.155,.189,.155,new T.SphereGeometry(.5,12,9));
+ for(let [y,r,tilt] of [[-.059,.061,-.57],[-.02,.077,-.17],[.02,.077,.17],[.059,.061,.57]]){
+ let tile=new T.BoxGeometry(r*.56,.036,.015).rotateX(-tilt);
+ for(let j=0;j<10;j++){
+ let a=TAU*j/10;
+ add(0x68733c,Math.sin(a)*r,y,Math.cos(a)*r,1,1,1,tile,0,a);
+ }
+ }
+ add(0xcba54c,0,.083,0,.097,.012,.097,tube)
+ }else{
+ let flash=i===2;
+ add(flash?0xb8c2c7:0x506744,0,0,0,.137,.208,.137,tube);
+ for(let y of [-.099,.099])add(0x2a3338,0,y,0,.151,.025,.151,tube);
+ if(flash){
+ for(let j=0;j<10;j++)for(let y of [-.057,-.012,.033]){
+ let a=TAU*j/10;
+ add(0x202930,.068*Math.sin(a),y,.068*Math.cos(a),.027,.028,.008,cube,0,a)
+ }
+ add(0x35659d,0,.071,0,.14,.021,.14,tube)
+ }else{
+ add(0xf0dfb8,0,.025,0,.14,.083,.14,tube);
+ for(let y of [-.024,.074])add(0xe77831,0,y,0,.141,.012,.141,tube);
+ for(let x of [-.022,0,.022])for(let k=0;k<3;k++)add(0x374c39,x,.009+k*.018,.07-x*x*7,.009,.024,.009,cube,0,x*12,k===1?.45:-.45)
+ }
+ }
+ let lid=i===0?.099:.119;
+ add(0x3f4743,0,lid,0,.085,.038,.085,bevel);
+ add(0x252e31,0,lid+.025,0,.078,.029,.049);
+ add(0x909da4,-.015,lid+.044,0,.122,.012,.047);
+ add(0x929fa1,-.079,lid-.016,0,.015,.132,.042,cube,0,0,-.21);
+ add(0xc4cdd1,.033,lid+.024,.024,.018,.038,.018,tube,pi/2);
+ add(0xc1c9cc,.054,lid+.003,.043,1,1,1,new T.TorusGeometry(.03,.004,6,18),.25,.27)
+ });
+ gear.visible=false;throwPalm.add(gear);return gear
+});
+throwArm.visible=false;
+function throwPose(a,bob,lag){
+ let held=!!throwing,t=now-(gun.userData.thrown??-1);
+ // Hand control back immediately if another action follows the throw.
+ let follow=t>=0&&t<.23&&!opt.reduceMotion&&a.shot<gun.userData.thrown&&!a.reload&&a.knife<=now&&!wantsAim()&&!targetingActive();
+ if(gun.userData.thrown!=null&&(!follow||held))gun.userData.thrown=null;
+ throwArm.visible=phase==='live'&&!a.dead&&(held||follow);
+ arms.visible=!throwArm.visible;
+ if(!throwArm.visible)return;
+ const ease=T.MathUtils.smoothstep;
+ let raise=held&&!opt.reduceMotion?ease(now-throwing.start,0,.13):1;
+ let reach=held?0:ease(t,0,.085),drop=held?0:ease(t,.07,.23);
+ let size=Math.min(1,handCam.aspect/1.39);
+ for(let i=0;i<heldGear.length;i++)heldGear[i].visible=throwing?.i===i;
+ throwPalm.scale.setScalar(size);
+ let sway=held?Math.sin(a.walk*.5)*.011*bob+lag*.5:0;
+ throwPalm.position.set((-.28+.065*reach-.11*drop+sway)*size,-.138-.34*(1-raise)+.067*reach-.59*drop+Math.cos(a.walk)*.007*bob,-.558-.32*reach);
+ throwPalm.rotation.set(.07+.08*reach,.29+.63*reach,-.18+.56*reach,'YXZ');
+ throwGrip.rotation.y=-1.29+1.39*reach;
+ let wrist=V(-.071,-.11,.026).multiplyScalar(size).applyQuaternion(throwPalm.quaternion).add(throwPalm.position);
+ let elbow=V(-.49*size,-.5,-.17);
+ throwSleeve.position.lerpVectors(elbow,wrist,.5);
+ throwSleeve.scale.set(.17*size,wrist.distanceTo(elbow),.17*size);
+ throwSleeve.quaternion.setFromUnitVectors(V(0,1,0),wrist.sub(elbow).normalize());
+ gun.position.y-=.25*raise*(held?1:1-ease(t,0,.155))
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
@@ -1902,7 +1998,7 @@ function viewModel(){
  reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
  }
  weaponBob=mix(weaponBob,Math.min(1,a.speed*.19)*(run?1.6:1),dt*9);
- let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+(throwing?.25:0)+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
+ let bob=opt.reduceMotion?0:weaponBob*(1-ads),lag=opt.reduceMotion?0:aim,low=run*.14+reload*.099+Math.max(0,weaponReadyAt(a)-now-.09)*(back?0:.08);
  // Recoil already rotates the camera and shot ray. Keep the sight on that ray at full aim.
  let sightHeight=(i!==5&&a.kit.a===0||scoped(a))?.145:.141;
  gun.position.set((.247+Math.sin(a.walk*.5)*.019*bob+lag)*(1-ads),mix(-.218,-sightHeight,ads)+Math.cos(a.walk)*.012*bob-low,-.452+.085*ads+back*.08);
@@ -1918,6 +2014,7 @@ function viewModel(){
  magazine.rotation.x=-.38*(1-push)
  }else changeMagazine(i,load,!!a.ammo[i]);
  bolt.position.z=(i===4?-.5:-.12)+cycle*.14;
+ throwPose(a,bob,lag);
  blade.visible=strike<.4;
  if(blade.visible)knifeStrike(strike);
  if(strike<.48){
@@ -2310,10 +2407,10 @@ let grenades=[],aircraft=[],packages=[],bombs=[],arc=[];
 function prime(key){
  if(throwing||me.dead||targetingActive()||me.mantle||me.knife>now)return;
  let lethal=key==='KeyG',i=lethal?me.kit.l:2+me.kit.t;if(!me[lethal?'lethal':'tactical'])return;
- me.aiming=false;cancelReload(me);throwing={key,i,end:i===0?now+C.frag:Infinity}
+ me.aiming=false;cancelReload(me);throwing={key,i,start:now,end:i===0?now+C.frag:Infinity}
 }
 function throwVelocity(a){let v=look(a).multiplyScalar(C.throw);v.y+=4.5;return v}
-function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);throwing=null}
+function releaseGrenade(){let {i,end}=throwing;launch(me,i,throwVelocity(me),end);gun.userData.thrown=now;throwing=null}
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
