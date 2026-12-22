@@ -1234,7 +1234,20 @@ function makeMap(){
  for(let j=-58;j<60;j+=4){tree(j,s*(61+rng()*5),1+rng(),rng()<.5,false);tree(s*(61+rng()*6),j,1+rng(),rng()<.5,false);part('rock',s*61,1,j,7,8+rng()*4,8,rng(),rng(),0,ball)}
  }
  for(let k=-7;k<=7;k++)part('dirt',k*8,-2.55,0,8,.3,12);
- for(let x of bridges){part('road',x,-.2,0,7.2,.4,20);collider('cement',x,-.2,0,7.2,.4,20);for(let s of [-1,1]){for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);for(let z of [-5,5])box('cement',x,-1.44,z,6,2,.56)}}
+ for(let x of bridges){
+ part('road',x,-.2,0,7.2,.4,20);collider('cement',x,-.2,0,7.2,.4,20);
+ for(let s of [-1,1]){
+ for(let z of [-7,7])box('cement',x+s*3.4,.33,z,.4,1.4,5);
+ // Fill the taper behind each abutment. A dropped case must never slide
+ // into a low pocket between the support and the rising bank.
+ box('cement',x,-1.42,s*7.36,7.16,2.04,5.28);
+ for(let side of [-1,1]){
+ let u=x+side*3.59;
+ part('dark',u,-1.39,s*5.04,.036,1.74,.58);
+ for(let j=0;j<4;j++)part('ochre',u+side*.021,-1.94+j*.38,s*5.04,.018,.188,.6,-s*.56)
+ }
+ }
+ }
  layout.forEach(building);silo(31,-22);silo(36,-27);windmill(6,-30);windmill(-34,34);
  fuelStation();
  for(let s of [-1,1]){
@@ -1314,8 +1327,10 @@ for(let mat of Object.values(M)){
 
 // Spatial queries, shot tracing and navigation
 const near=(x,z)=>cells.get(cell(x,z))||[],inside=(x,z,b,r)=>x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r;
-function floorAt(x,z,y,r=C.radius){let h=ground(x,z);for(let b of near(x,z))if(b.y1>h&&b.y1<=y+C.step&&inside(x,z,b,r))h=b.y1;return h}
-function clear(x,y,z,h,r=C.radius){if(ground(x,z)>y+.01)return false;for(let b of near(x,z))if(b.y1>y+.002&&b.y0<y+h-.005&&inside(x,z,b,r))return false;return true}
+// ground() is the outdoor surface seen from above. A walker starts at
+// the bank and only stands on the deck collider if it is within step height.
+function floorAt(x,z,y,r=C.radius){let h=bank(z);for(let b of near(x,z))if(b.y1>h&&b.y1<=y+C.step&&inside(x,z,b,r))h=b.y1;return h}
+function clear(x,y,z,h,r=C.radius){if(bank(z)>y+.01)return false;for(let b of near(x,z))if(b.y1>y+.002&&b.y0<y+h-.005&&inside(x,z,b,r))return false;return true}
 function slab(o,d,x0,y0,z0,x1,y1,z1){
  let ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9),a=(x0-o.x)*ix,b=(x1-o.x)*ix,c=(y0-o.y)*iy,e=(y1-o.y)*iy,f=(z0-o.z)*iz,g=(z1-o.z)*iz;
  let t=Math.max(0,Math.min(a,b),Math.min(c,e),Math.min(f,g));return t<=Math.min(Math.max(a,b),Math.max(c,e),Math.max(f,g))?t:Infinity
@@ -1344,8 +1359,30 @@ function visible(a,b){
  for(let f of smoke)if(a.clone().addScaledVector(d,clamp(f.p.clone().sub(a).dot(d),0,l)).distanceTo(f.p)<f.r)return false;
  return !trace(a,d,l).obj
 }
-const N=119,grid=new Uint8Array(N*N),node=(x,z)=>clamp(Math.round(x)+59,0,118)+N*clamp(Math.round(z)+59,0,118),pos=i=>V(i%N-59,0,Math.floor(i/N)-59);
+const N=119,grid=new Uint8Array(N*N),node=(x,z)=>clamp(Math.round(x)+59,0,118)+N*clamp(Math.round(z)+59,0,118);
+const lowerNode=new Uint16Array(grid.length),passages=[],links=new Map();
+const pos=i=>i<grid.length?V(i%N-59,0,Math.floor(i/N)-59):passages[i-grid.length].clone();
 for(let i=0;i<grid.length;i++){let {x,z}=pos(i);grid[i]=clear(x,ground(x,z),z,1.83,.43)?1:0}
+// Give each cell inside the piers a second address. Only the dry creek
+// entrances connect those addresses to the ordinary outdoor grid.
+for(let x of bridges)for(let i=-3;i<=3;i++)for(let z=-4;z<=4;z++){
+ if(!clear(x+i,bank(z),z,1.83,.43))continue;
+ lowerNode[node(x+i,z)]=grid.length+passages.length;
+ passages.push(V(x+i,bank(z),z))
+}
+function linkPassage(n,m){
+ if(!links.has(n))links.set(n,[]);
+ links.get(n).push(m)
+}
+for(let [i,p] of passages.entries())for(let k of [-1,1,-N,N]){
+ let n=grid.length+i,q=node(p.x,p.z)+k,m=lowerNode[q];
+ if(m)linkPassage(n,m);
+ else if(grid[q]){
+ let exit=pos(q);
+ if(ground(exit.x,exit.z)!==p.y)continue;
+ linkPassage(n,q);linkPassage(q,n)
+ }
+}
 // The ground and upper floors share map coordinates but have different obstacles.
 const upstairs=new Uint8Array(N*N);
 function upperFloor(p){
@@ -1356,13 +1393,15 @@ for(let s of stairs){
  if(floorAt(x,z,3.3,0)>=3.3&&clear(x,3.3,z,1.83,.43))upstairs[node(x,z)]=1
 }
 function closest(p,walkable=grid){
- let n=node(p.x,p.z);if(walkable[n])return n;
+ let n=node(p.x,p.z);
+ if(p.y<-.4&&lowerNode[n]&&walkable!==upstairs)return lowerNode[n];
+ if(walkable[n])return n;
  for(let r=1;r<=12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
  let a=n+i+j*N;if(walkable[a])return a
  }
  return node(0,0)
 }
-const prev=new Int32Array(N*N),costMap=new Float32Array(N*N);
+const prev=new Int32Array(grid.length+passages.length),costMap=new Float32Array(prev.length);
 // The floor above the foot of each staircase is a landing, not a step.
 function onSteps(p){
  if(p.y>0)return stairs.find(s=>Math.abs(p.x-s.foot.x)<1.45&&Math.abs(p.z-s.z)<3.4&&(p.y<3.2||p.z<s.z))
@@ -1385,6 +1424,13 @@ function floorRoute(a,b,walkable=grid){
  let best=0;for(let j=1;j<open.length;j++)if(open[j][1]<open[best][1])best=j;
  let n=open[best][0];open[best]=open[open.length-1];open.pop();
  if(n===end){while(n!==start){path.push(pos(n));n=prev[n]}break}
+ if(walkable!==upstairs&&links.has(n))for(let m of links.get(n)){
+ if(m<grid.length&&!walkable[m])continue;
+ let score=costMap[n]+1;
+ if(score>=costMap[m]-.001)continue;
+ costMap[m]=score;prev[m]=n;open.push([m,score+1.16*dist(pos(m),dest)])
+ }
+ if(n>=grid.length)continue;
  for(let k of [1,-1,N,-N,N+1,N-1,-N+1,-N-1]){
  let m=n+k;if(!walkable[m]||Math.abs(m%N-n%N)>1)continue;
  let diagonal=Math.abs(k)!==1&&Math.abs(k)!==N;
@@ -3624,8 +3670,9 @@ function callSquad(target=null){
  let anchor=target?{p:center,h:C.height[0]}:me;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
  let x=Math.round(center.x)+dx,z=Math.round(center.z)+dz;
- if(Math.abs(x)>58||Math.abs(z)>58||!walkable[node(x,z)])continue;
- let p=V(x,high?3.3:ground(x,z),z);
+ let cell=node(x,z),below=center.y<-.4&&lowerNode[cell];
+ if(Math.abs(x)>58||Math.abs(z)>58||!below&&!walkable[cell])continue;
+ let p=below?pos(below):V(x,high?3.3:ground(x,z),z);
  if(Math.abs(p.y-center.y)>=.65||dist(p,me.p)<1||dist(p,center)>=2.6)continue;
  // An eye-level ray can pass over a sill even though the spot is inside.
  let d=p.clone().sub(center),length=d.length();
@@ -5030,7 +5077,14 @@ function relayHud(x,y){
  ctx.save();ctx.translate(x+98,107);ctx.rotate(angle(watch.p,r.next)-watch.yaw);
  ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(0,2);ctx.lineTo(-5,5);ctx.fill();ctx.restore()
  }
- if(!me.dead&&!inside)marker(r.p.clone().add(V(0,2,0)),r.owner===0?'DEFEND':'TAKE',c,true)
+ if(!me.dead&&!inside)marker(r.p.clone().add(V(0,2,0)),objectiveLevel(r.p,r.owner===0?'DEFEND':'TAKE'),c,true)
+}
+function objectiveLevel(p,name){
+ if(Math.abs(p.z)<4.72&&bridges.some(x=>Math.abs(x-p.x)<3.6)){
+ if(p.y<-.4&&me.p.y>=-.4)return name+' BELOW';
+ if(p.y>=0&&me.p.y<-.4&&dist(me.p,p)<12)return relay?'ZONE ABOVE':name+' ABOVE'
+ }
+ return name
 }
 function empMarker(){
  let carrier=emp.carrier,enemy=carrier?.team===1;
@@ -5042,7 +5096,7 @@ function empMarker(){
  if(emp.defuser!==me){name='COVER';color=blue}
  }else if(now+defuseTime(me)>=emp.end)name='EMP'
  }
- marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
+ marker(p.clone().add(V(0,carrier===me?3:2.24,0)),objectiveLevel(p,name),color,true)
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
@@ -5366,7 +5420,7 @@ function hudDraw(){
  let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
  caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
  }else caption='OUT  '+b.name;
- marker(b.p.clone().add(V(0,1,0)),caption,blue,true,progress)
+ marker(b.p.clone().add(V(0,1,0)),objectiveLevel(b.p,caption),blue,true,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
