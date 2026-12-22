@@ -31,6 +31,8 @@ Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](
 
 **Hardcore** starts on in Cyber Attack and is available in every match mode. It drops health from 100 to 30, disables health regeneration, enables friendly fire and hides much of the HUD.
 
+In Hardcore, bots on both teams [hold their fire](docs/fire-lanes/compare.webm) when a teammate crosses their sights. Give them a clear lane. Stray shots and explosives can still hurt allies.
+
 ### Cyber Attack
 
 ![The yellow and black EMP case on the bridge, with the pickup marker five metres away](docs/readme/cyber.jpg)

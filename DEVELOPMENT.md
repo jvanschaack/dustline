@@ -544,6 +544,12 @@ In [#77](https://github.com/jvanschaack/dustline/pull/77), check the frag, stick
 
 ## 71 · Steel practice by range
 
-On `codex/range-course`, Steel and Swing show the active plate’s distance during a run and break down hits, centers, misses and accuracy by range afterward. A single tip responds to inactive plates, hip-fire misses or the range with the most misses. Each trigger counts once, even with the Bracken. Only personal bests persist.
+In [#78](https://github.com/jvanschaack/dustline/pull/78), Steel and Swing show the active plate’s distance during a run and break down hits, centers, misses and accuracy by range afterward. A single tip responds to inactive plates, hip-fire misses or the range with the most misses. Each trigger counts once, even with the Bracken. Only personal bests persist.
 
 [Before](docs/practice/before.jpg) · [After at 640×360](docs/practice/after.jpg) · [Swing](docs/practice/swing.jpg). Matched 29-shot comparisons kept the original scores. 27 Node tests and ten Chromium suites passed, including storage, early retry, inactive plates, compact layout and shotgun pellets.
+
+## 72 · Hardcore fire discipline
+
+On `codex/fire-lanes`, bots check their barrel direction before firing through a teammate. The clearance accounts for stance, elevation and shotgun spread. They keep moving and resume fire as soon as the lane clears. The player still controls every shot. Friendly damage remains enabled.
+
+In a controlled [crossing](docs/fire-lanes/compare.webm) the ally previously [shot the player](docs/fire-lanes/before.jpg). Now he waits for the sidestep, then [engages the opponent](docs/fire-lanes/after.jpg). Friendly kills fell from 47 to 1 across six 90-second seeded simulations. On 12 more seeds (734–745, all three modes alternating 6v6 and 10v10), friendly kills fell from 140 to 22 and enemy kills changed from 556 to 626. Regular, Hardcore, 60 Hz, idle player. Trajectories diverge and balance still needs human play. 27 Node and 15 browser suites passed.
