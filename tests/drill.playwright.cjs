@@ -69,12 +69,56 @@ async function run() {
     await page.keyboard.press('Escape');
     await page.click('#leave');
     await page.reload();
+    await page.click('#range');
+    await page.keyboard.press('m');
+    await page.evaluate(()=>{
+      if(!drill.moving)throw Error('Swing selector');
+      const o=eye(me);
+      for(let n=0;n<360;n++){
+        now=n/12+.01;posePlates();
+        for(const [i,{p,normal,face}] of drill.plates.entries()){
+          setPlate(i);
+          if(face.getWorldPosition(V()).addScaledVector(normal,-.03).distanceTo(p)>1e-6)
+            throw Error('Rendered face diverged from scoring plane');
+          const across=V(normal.z,0,-normal.x);
+          for(let k=0;k<9;k++){
+            const t=k*pi/4,r=k===8?0:.54;
+            const q=p.clone().addScaledVector(across,r*Math.cos(t));q.y+=r*Math.sin(t);
+            const ray=q.sub(o).normalize(),hit=plateHit(o,ray);
+            if(hit?.points!==(k===8?150:100)||trace(o,ray,hit.t).obj)
+              throw Error('Occluded target '+[n,i,k]);
+          }
+        }
+      }
+      opt.slot=0;start('swing');dt=1/60;ads=1;
+      const p=drill.plates[3].p;
+      me.yaw=angle(me.p,p);me.pitch=Math.atan2(p.y-o.y,dist(me.p,p));
+      fire(me);
+      if(me.score!==150||drill.shots!==1)throw Error('Swing center missed');
+    });
+    await page.keyboard.press('m');
+    assert.equal(await page.evaluate(()=>drill.moving),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>{
+      const p=drill.plates[0].p.clone();loop(last+80);
+      return p.equals(drill.plates[0].p);
+    }),true);
+    await page.getByRole('button',{name:'Resume'}).click();
+    await page.evaluate(()=>{scoreTrigger(100);now=ends;tick()});
+    assert.deepEqual(await page.evaluate(()=>[opt.swingBest,opt.drillBest]),[250,150]);
+    await page.getByRole('button',{name:'Try again'}).click();
+    assert.deepEqual(await page.evaluate(()=>[drill.moving,drill.shots]),[true,0]);
+    await page.evaluate(()=>{scoreTrigger(0);now=ends;tick()});
+    await page.getByRole('button',{name:'Fixed plates'}).click();
+    assert.equal(await page.evaluate(()=>drill.moving),false);
+    await page.reload();
+    assert.equal(await page.evaluate(()=>opt.swingBest),250);
     assert.deepEqual(await page.evaluate(() => {
       start();
       return [opt.drillBest,opt.hc,opt.mode,units.length,!!emp,phase,drill,first];
     }), [150,true,1,11,true,'warm',null,true]);
     assert.deepEqual(errors,[]);
-    console.log('Steel drill timing, plate geometry, reload, shotgun scoring, retry and Cyber restore passed');
+    console.log('Fixed and swinging steel, 22680 moving rays, timing, records, retry and Cyber restore passed');
   } finally {
     await browser.close();
   }
