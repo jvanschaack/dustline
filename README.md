@@ -200,6 +200,8 @@ In Team Deathmatch, Relay and Salvage, use **[** and **]** during the [four-seco
 
 [Watch the 4× scope come up](docs/scope/compare.webm). The right side shows the current view in slow motion. The center dot stays on the shot line when you take damage. Recoil and breathing still affect aim. Turn on **Reduce camera motion** to remove the brief tilt on impact.
 
+For close fights, the [reflex sight](docs/reflex/after.jpg) leaves the area around the dot clear. The dark rim helps you follow it across [red paint](docs/reflex/red.jpg) and [bright sky](docs/reflex/sky.jpg). Right-click to bring it to the center of the screen.
+
 For a long shot, wait for the [four amber marks](docs/settle/after.jpg) around the dot to disappear. The scope opens just before the weapon finishes coming up. The marks stay still with reduced motion and are hidden in Hardcore matches. Recoil eases as the weapon rises.
 
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. The Lodestar keeps its [built-in 4× scope](docs/kits/after.jpg) with every attachment. Adding a [suppressor](docs/kits/suppressed.jpg) makes shots quieter and moves falloff from 75 m to 55.5 m. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
