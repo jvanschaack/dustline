@@ -98,7 +98,7 @@ In Cyber Attack, [defend the north site](docs/rematch/map.jpg) on the first two 
 
 ### Personal records
 
-Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Salvage counts enemy radios you took yourself. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count.
+Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber Attack adds up your plants, defuses and revives, and Relay counts whole seconds you spent holding the zone. Salvage counts enemy radios you took yourself. Each mode has one record across all difficulties and team sizes. A tie keeps the previous best. Leaving early doesn't count. Back in **Play**, cycle the modes to see your best [time held](docs/lobby-best/after.jpg), [radios taken](docs/lobby-best/salvage.jpg), kills or objectives. The label appears after your first positive score in that mode.
 
 ![Team Deathmatch report showing 15 kills, 89 hits from 376 shots, a practice tip and both team rosters](docs/report/shots.jpg)
 
