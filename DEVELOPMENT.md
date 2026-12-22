@@ -504,6 +504,12 @@ Clearer maps and contact rules make movement and flanking easier to reason about
 
 ## 65 · Reload and chamber sounds
 
-On `codex/weapon-cues`, first-person magazine release, insertion, seating and readiness have distinct cues timed to the action. The Bracken loads each shell separately. The pump, bolt and sidearm swap have their own sounds. With no reserve, a trigger press gives one dry click. Bots keep their existing positional cues.
+In [#72](https://github.com/jvanschaack/dustline/pull/72), first-person magazine release, insertion, seating and readiness have distinct cues timed to the action. The Bracken loads each shell separately. The pump, bolt and sidearm swap have their own sounds. With no reserve, a trigger press gives one dry click. Bots keep their existing positional cues.
 
 27 Node tests and 16 Chromium suites passed, including cancellations, mute, reload timing, combat transitions and playback cleanup. Compare the six-second stereo mix [before](docs/audio/handling-before.mp3) and [after](docs/audio/handling-after.mp3). At 80% volume, release, seat and dry peaks were 0.20, 0.23 and 0.18 against 0.58 for the shot. Offline Web Audio render only. Physical speaker balance is unverified.
+
+## 66 · Last-second Relay contests
+
+On `codex/relay-contests`, both teams keep their runners on the current fight if either could win before rotation. A winning hold shows the seconds left to contest it on the HUD and field map. The final zone no longer announces a rotation. [Before](docs/relay-close/before.jpg) · [After](docs/relay-close/after.jpg)
+
+In five seeded 60 Hz Regular simulations with an idle player, scores and durations were unchanged. In the 6v6 match with seed 111, blue scout time leaving a decisive enemy hold dropped from 9.78 seconds to zero. An eight-second hold on the rotation boundary wins, while a hold 0.01 seconds short rotates. 27 Node tests and eight Chromium suites passed after integration. Human small-team balance remains open in #30.

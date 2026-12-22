@@ -2875,7 +2875,7 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=false;
+ r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
@@ -2924,12 +2924,19 @@ function relayLogic(){
  if(Math.max(...score)>=relayLimit||until>=ends){finish();return}
  if(until>=r.until)moveRelay()
  }
- if(!r.warned&&r.until-now<=10){
- r.warned=true;sound(1070,.18,.19);
+ let left=Math.min(ends,r.until)-now;
+ let needed=r.owner===0||r.owner===1?relayLimit-r.held[r.owner]:Infinity;
+ r.final=r.until>=ends-1e-7;
+ r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
+ r.warned=left<=10&&!r.final&&!r.winIn;
+ if(r.warned&&!r.alerted){
+ r.alerted=true;sound(1070,.18,.19);
+ // Keep both squads on a contest that could still decide the match.
+ if(Math.max(...r.held)+left>=relayLimit-1e-7)return;
  // One unengaged runner can rotate early while teammates stay on the fight.
  for(let team of [0,1]){
  let squad=units.filter(a=>a.team===team&&a!==me&&!a.dead);
- if(squad.length<3||score[team]+10>=relayLimit)continue;
+ if(squad.length<3)continue;
  let runner=squad.filter(a=>!a.target&&!inZone(a)&&!rally?.goals.has(a)).sort((a,b)=>dist(a.p,r.next)-dist(b.p,r.next))[0];
  if(runner){r.scouts.push(runner);runner.path=[];runner.nextPath=0}
  }
@@ -4110,7 +4117,10 @@ function fieldMap(w,h){
  let l=Math.round((w-s-panel)/2),t=Math.round((h-s)/2),x=l+s/2,y=t+s/2;
  let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
  let active=relay?relay.name.toUpperCase():emp?emp.planted?(emp.team?'DEFUSE':'PROTECT'):emp.carrier?(emp.carrier===me?'PLANT':emp.carrier.team?'INTERCEPT':'ESCORT'):'TAKE EMP':'FIRST TO 75';
- let time=timeStr((emp?.planted?emp.end:relay?relay.until:ends)-now);
+ let until=emp?.planted?emp.end:relay?Math.min(ends,relay.until):ends;
+ let time=timeStr(relay?.winIn||until-now);
+ let call=relay?.winIn?relay.owner?'ENEMY WINS IN':'HOLD TO WIN':relay?.final?'FINAL ZONE':'';
+ if(!panel&&call)active=call;
  if(phase==='warm')active='SETUP';
  let tint=relay?relayColor():gold;
  paint(0,0,w,h,'#091218');
@@ -4129,7 +4139,7 @@ function fieldMap(w,h){
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
  v+=gap;
- let sub=relay?relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION':emp?'ROUND  '+round:'REMAINING';
+ let sub=relay?call||(relay.warned?'NEXT   '+relaySites[(relay.index+1)%relaySites.length][0].toUpperCase():'UNTIL ROTATION'):emp?'ROUND  '+round:'REMAINING';
  label(sub,a,v,13,'#b7c8ce','left','Consolas',r);
  if(s>=340){
  v+=gap;
@@ -4213,13 +4223,17 @@ function map(x,y,s,full=false,guide=false){
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
 function relayHud(x,y){
- let r=relay,c=relayColor(),left=r.until-now,inside=inZone(me);
+ let r=relay,c=relayColor(),left=Math.min(ends,r.until)-now,inside=inZone(me);
  let state=r.owner===2?'CONTESTED':r.owner===1?'ENEMY':r.owner===0?(inside?'HOLDING':'BLUE'):'OPEN';
- let title=r.name.toUpperCase()+'   /   '+state;
+ let title=(r.final?'FINAL  ·  ':'')+r.name.toUpperCase()+'   /   '+state;
  paint(x-111,65,222,29,ink);paint(x-111,92,222*clamp(left/relayCycle,0,1),3,c);
- label(title,x-102,79,13,c,'left');
+ label(title,x-102,79,13,c,'left','Arial Narrow',154);
  label(timeStr(left),x+102,79,14,white,'right','Consolas');
- if(r.warned&&!(markerSpace.danger?.v<152)){
+ if(r.winIn&&!(markerSpace.danger?.v<152)){
+ paint(x-111,96,222,22,ink);
+ label(r.owner?'ENEMY WINS IN':'HOLD TO WIN',x-101,107,12,c,'left');
+ label(timeStr(r.winIn),x+102,107,14,white,'right','Consolas')
+ }else if(r.warned&&!(markerSpace.danger?.v<152)){
  let [name]=relaySites[(r.index+1)%relaySites.length];
  paint(x-111,96,222,22,ink);label('NEXT   /   '+name.toUpperCase(),x-101,107,12,white,'left');
  label(Math.round(dist(watch.p,r.next))+'m',x+82,107,12,white,'right');
@@ -4304,7 +4318,7 @@ function warningPosition(g,x,y){
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
- if(Math.abs(u-x)<126)v=Math.max(v,relay?relay.warned&&y>=210?154:130:112);
+ if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
  return {u,v,angleTo}
 }
 function grenadeWarning(g,{u,v,angleTo}){
@@ -4593,7 +4607,7 @@ function hudDraw(){
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
- if(!hc&&!a.dead&&!relay?.warned&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
+ if(!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
