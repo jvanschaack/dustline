@@ -91,8 +91,33 @@ async function run() {
       return [active,batch.count,pools.brass.batch===batch,renderer.getContext().getError()];
     });
     assert.deepEqual(firing,[56,0,true,0]);
+    const uniforms=await page.evaluate(()=>{
+      Object.assign(opt,{allies:9,enemies:10});
+      const counts=[];
+      for(let run=0;run<3;run++){
+        start();me.p.set(0,0,8);me.yaw=0;
+        for(const a of units.slice(1)){
+          a.p.set(a.id%5-2,0,-Math.floor(a.id/5));
+          a.kit.w=3;a.scoped=true;a.h=a.id%2?1.2:1.8;
+        }
+        loop(last);
+        const batches=[...squads.values()].filter(b=>b.visible);
+        for(const b of batches){
+          if(b.count>b.instanceMatrix.count||!b.instanceMatrix.array.every(Number.isFinite))
+            throw Error('Invalid uniform instance');
+        }
+        const glints=batches.find(b=>b.material===M.lamp).count;
+        if(glints!==19||me.body.visible)throw Error('Player or glint visibility');
+        counts.push([squads.size,renderer.info.memory.geometries]);
+        me.yaw=Math.PI;loop(last);
+        if([...squads.values()].some(b=>b.visible))throw Error('Offscreen soldier still submitted');
+      }
+      return counts;
+    });
+    assert.deepEqual(uniforms[0],uniforms[1]);
+    assert.deepEqual(uniforms[0],uniforms[2]);
     assert.deepEqual(errors,[]);
-    console.log('Idle redraw, grass, 18 lighting scenarios, sight alignment, flash and casing reuse passed');
+    console.log('Idle redraw, grass, 18 lighting cases, firing effects, 20-player uniforms and culling passed');
   } finally {
     await browser.close();
   }

@@ -10,26 +10,32 @@ async function run() {
     const errors=[];
     page.on('pageerror', e=>errors.push(e.message));
     await page.addInitScript(()=>{
-      let seed=42;
-      Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+      window.simSeed=42;
+      Math.random=()=>((window.simSeed=Math.imul(1664525,window.simSeed)+1013904223>>>0)/4294967296);
       window.requestAnimationFrame=()=>0;
     });
     await page.goto(pathToFileURL(join(__dirname,'..','Dustline.html')).href);
     const stats=await page.evaluate(()=>{
+      // The game captured rand at load. Give Three.js IDs a separate random stream.
+      let renderSeed=1;
+      Math.random=()=>((renderSeed=Math.imul(1664525,renderSeed)+1013904223>>>0)/4294967296);
+      window.simSeed=42;
       dt=1/60;paused=false;
       let arrivals=new Set(),shots=0,exits=0;
-      start();
-      for(let i=0;i<60*90;i++){
-        tick();
-        const active=[0,0];
-        for(const a of units){
-          if(a.withdraw)exits++;
-          if(!a.post)continue;
-          if(++active[a.team]>1||a===me||a.dead)throw Error('Invalid guard assignment');
-          if(a.post.holding){
-            if(a.p.y<3.2||a.stance||a.p.distanceTo(a.post.point)>1.2)throw Error('Guard drift');
-            arrivals.add(a.team);
-            if(a.shot===now)shots++;
+      for(let run=0;run<4;run++){
+        start();
+        for(let i=0;i<60*90;i++){
+          tick();
+          const active=[0,0];
+          for(const a of units){
+            if(a.withdraw)exits++;
+            if(!a.post)continue;
+            if(++active[a.team]>1||a===me||a.dead)throw Error('Invalid guard assignment');
+            if(a.post.holding){
+              if(a.p.y<3.2||a.stance||a.p.distanceTo(a.post.point)>1.2)throw Error('Guard drift');
+              arrivals.add(a.team);
+              if(a.shot===now)shots++;
+            }
           }
         }
       }
