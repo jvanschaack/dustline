@@ -1281,8 +1281,14 @@ Only three of 36 simulated Cyber rounds reached a plant. In a separate compariso
 
 ## 171 · Pick up the EMP at a sprint
 
-On `codex/running-pickup`, the 0.18 s pickup keeps its two-metre reach and clear path checks but no longer cancels after moving 1.5 m. A sprinting Vanguard could cover 1.56 m in the required hold. The carrier can now keep moving while taking the case, as with a teammate handoff. Planting, defusing, reviving and capturing a crate keep the displacement limit.
+In [#180](https://github.com/jvanschaack/dustline/pull/180), the 0.18 s pickup keeps its two-metre reach and clear path checks but no longer cancels after moving 1.5 m. A sprinting Vanguard could cover 1.56 m in the required hold. The carrier can now keep moving while taking the case, as with a teammate handoff. Planting, defusing, reviving and capturing a crate keep the displacement limit.
 
 Across eight frame rates and two directions, Vanguard improved from 0 to 16 successful pickups and Raider from 14 to 16. All 32 walking controls passed both times. These were open-deck crossings without opposition. Getting a case to the other site under fire is still difficult.
 
 Passed 27 Node checks and 24 Chromium suites. Tested releasing F between ticks, leaving reach, blocking the path and keeping longer holds stationary. [Before](docs/running-pickup/before.jpg) · [After](docs/running-pickup/after.jpg) · [Half-speed crossing](docs/running-pickup/compare.webm)
+
+## 172 · Learn controls for the current drill
+
+On `codex/drill-controls`, pause and press H to see what works in the current drill. The old screen promised squad commands, movement in a stationary drill and a field map. Following its rally instruction during a timed attempt could instead restart the drill. The new guide explains hold-to-retry, pre-shot plate switching, and when a sidestep can count. It follows the selected aim mode and weapon. Gameplay and scores are unchanged.
+
+Passed 27 Node checks and 23 Chromium suites. An additional 19 Chrome input checks included reloads, wheel swaps, sprint, slide and mantle. Those input checks stubbed pointer capture. The screenshots used Chrome capture. [Old controls](docs/drill-controls/before.jpg) · [Steel](docs/drill-controls/steel.jpg) · [Creek retry](docs/drill-controls/retry.jpg) · [Portrait](docs/drill-controls/portrait.jpg)
