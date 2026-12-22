@@ -4776,18 +4776,26 @@ let page=0,first=true,hadLock=false,cursorPoint=null;
 function step(k,t){let n=options[k].length,l=k==='enemies'?1:0;opt[k]=(opt[k]+n+t-l)%n+l;if(k==='mode')opt.hc=opt.mode===1;if(k==='weather')lighting();menu(page)}
 function row(k,name,ico){return '<div class="row">'+icon(ico)+name+'<div class="step">'+arrow(k,-1)+'<b>'+options[k][opt[k]-(k==='enemies'?1:0)]+'</b>'+arrow(k,1)+'</div></div>'}
 function toggle(k,label,ico){return '<div class="row">'+icon(ico)+label+'<button aria-label="'+label+'" aria-pressed="'+!!opt[k]+'" class="toggle '+(opt[k]?'on':'')+'" onclick="opt.'+k+'=+!opt.'+k+';lighting();menu(page)">'+(opt[k]?'ON':'OFF')+'<i></i></button></div>'}
-function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
+function choose(label,values,n,action,disabled=false){return '<label>'+label+'<select '+(disabled?'disabled':'')+' onchange="'+action+';menu(1)">'+values.map((v,i)=>v==null?'':'<option value="'+i+'" '+(i===n?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
 function setStreak(i,v){let s=opt.kits[opt.slot].s,j=s.indexOf(v);if(j>=0)s[j]=s[i];s[i]=v}
-function weaponSheet(k){
+// The Lodestar always has its scope. Show one optic without overwriting a
+// saved reflex choice when the player changes primaries and switches back.
+const lodestarAtt=[null,'Built-in 4×',...att.slice(2)];
+function attachmentView(k){
+ return k.w===3?{names:lodestarAtt,id:Math.max(1,k.a)}:{names:att,id:k.a}
+}
+function weaponSheet(k,{names,id}=attachmentView(k)){
  let i=k.w,w=W[i],range=+fullRange(i,k).toFixed(1),capacity=mag({kit:k},i);
  let stats=[['Base dmg',w.dmg+(i===4?' × 8':'')],['Fire rate',w.rpm+' rpm'],['Magazine',capacity+' rds'],
  ['Falloff',range+' m'],['Aim time',Math.round(w.ads*1000)+' ms'],[i===4?'Per shell':'Full reload',+reloadSeconds(i,k,false).toFixed(2)+' s']];
- let effect=['Red dot for close targets','Hold Shift to steady your aim','Quieter shots, shorter range','Adds '+(capacity-w.cap)+' rounds','34% less vertical kick'][k.a];
- if(i===3&&k.a===0)effect='Built-in 4× scope overrides the reflex sight';
+ let title=names[id]+(i===3&&id>1?' + 4×':''),lostRange=+(w.range-range).toFixed(1);
+ let effect=['Red dot for close targets','Hold Shift to steady your aim',
+ 'Quieter shots · Falloff '+lostRange+' m earlier',
+ 'Adds '+(capacity-w.cap)+(i===4?' shells':' rounds'),'34% less vertical and horizontal recoil'][id];
  return '<aside class="weaponSheet" aria-label="Primary weapon details"><small>'+w.type+'</small><h2>'+w.name+
  '</h2><div class="product"><canvas id="preview" aria-hidden="true"></canvas></div><dl class="numbers">'+
  stats.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>').join('')+
- '</dl><p><strong>'+att[k.a]+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
+ '</dl><p><strong>'+title+'</strong> &nbsp;·&nbsp; '+effect+'</p></aside>'
 }
 // Render the same weapon geometry into a still on menu refresh, using the existing WebGL context.
 let showcase;
@@ -4815,8 +4823,9 @@ function drawPreview(canvas){
  renderer.setViewport(0,0,world.width,world.height)
 }
 function loadout(){
- let n=opt.slot,k=opt.kits[n],field=(name,arr,key)=>choose(name,arr,k[key],"opt.kits[opt.slot]."+key+"=+this.value",n<5);
- return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',att,'a')+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k)+'</div>'
+ let n=opt.slot,k=opt.kits[n],attachment=attachmentView(k);
+ let field=(name,arr,key,value=k[key])=>choose(name,arr,value,"opt.kits[opt.slot]."+key+"=+this.value",n<5);
+ return '<div class="bench"><section class="wide"><div class="kicker">'+(playing?emp&&phase==='warm'?'Applies this round':'Applies next spawn':'Armory')+'</div><h2>Create-a-class</h2><div class="grid">'+choose('Active class',classes,n,'opt.slot=+this.value')+field('Primary',W.slice(0,5).map(w=>w.name+' / '+w.type),'w')+field('Attachment',attachment.names,'a',attachment.id)+choose('Secondary',['Skiff / Pistol'],0,'',true)+field('Lethal',['Frag','Sticky charge'],'l')+field('Tactical',['Flashbang','Smoke'],'t')+perks.map((v,i)=>field('Perk 0'+(i+1),v,'pqr'[i])).join('')+k.s.map((v,i)=>choose('Streak ['+(3+i)+']',streak.map((s,t)=>cost[t]+' kills / '+s),v,'setStreak('+i+',+this.value)')).join('')+'</div><br><small>'+(n<5?'Select a custom slot to edit weapons and perks.':canSave?'Custom class saved automatically.':'Browser storage unavailable. Changes last this session.')+'<br>Air support kills do not extend streaks.</small>'+primary('Equip class','menu(0)')+'</section>'+weaponSheet(k,attachment)+'</div>'
 }
 icons.reticle='M20 12a8 8 0 1 1 0-.1M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2';
 icons.moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11zM17 3v6m-3-3h6';
