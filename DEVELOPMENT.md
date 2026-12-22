@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Improve class selection by showing weapon tradeoffs before deployment.
+1. Inspect player and enemy silhouettes at close and medium range, particularly at windows.
 2. Review new player movement, shot feedback and class selection.
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -134,6 +134,12 @@ The drill helped reveal sight obstructions and the window guards make existing b
 
 ## 17 · Breakable windows
 
-On `codex/breakable-windows`, the two sides of a window break separately. Shots, knives, grenade impacts, nearby blasts and player vaults produce falling glass and directional audio. Broken panes last until the next round or lobby. Existing visibility, projectile paths and damage stay intact.
+In [PR #21](https://github.com/jvanschaack/dustline/pull/21), the two sides of a window break separately. Shots, knives, grenade impacts, nearby blasts and player vaults produce falling glass and directional audio. Broken panes last until the next round or lobby. Existing visibility, projectile paths and damage stay intact.
 
 All 25 Node tests and eleven browser suites passed. Tests covered all 192 panes, shot damage, gunship fire, sound event counts, grenade previews, a 56-shard cap and exact matrix resets. Independent review verified crouched and prone mantles. Isolating renderer randomness yielded identical scores and final game random states across six paired 90-second simulations. These took 1.38s before and 1.47s after on one run without drawing. [Intact](docs/glass/glass002.jpg) · [Impact](docs/glass/glass006.jpg) · [Cleared](docs/glass/glass017.jpg) · [Scripted clip](docs/glass/pane.webm).
+
+## 18 · Armory preview
+
+On `codex/armory-preview`, Create-a-Class shows the equipped primary, attachment effects, base damage, fire rate, capacity, falloff, aim time and reload. The existing renderer draws the game model once on menu refresh. Below 760px, a compact strip keeps all six stats. Inspecting the model revealed distorted scopes and suppressors and a floating sight, now corrected. Magazine text reports the actual extra rounds.
+
+All 25 Node tests and twelve Chromium suites passed. Evidence includes all 25 combinations, paused reload continuity, idle rendering and eight display sizes. A Lodestar always uses the built-in scope, so its two optic choices produce the same image. [Before](docs/armory/prearm1366.jpg) · [After](docs/armory/arm1366.jpg) · [854×480](docs/armory/arm854.jpg) · [640×480](docs/armory/arm640.jpg).
