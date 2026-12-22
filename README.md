@@ -122,7 +122,7 @@ Newer copies read older profiles. Once you set a **Creek run** score, import int
 
 ### Reading the field map
 
-Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed.
+Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. Follow the yellow line across the [center](docs/roads/center.jpg) or [west bridge](docs/roads/west.jpg). On the east road, [diagonal stripes](docs/roads/east.jpg) warn of a drop into the creek bed. Climbing out to the north, look for the [two numbered silos](docs/silos/road.jpg). Silo 1 stands beside the barn. Silo 2 is closer to the east road.
 
 If you spot someone behind a teammate, aim down sights and press **B** or click the mouse wheel. A [callout](docs/contact/notice.jpg) warns nearby allies without changing their orders. They turn when free and must see the enemy before firing. Outside Hardcore, a hollow red diamond shows the [last position you reported](docs/contact/map.jpg). It stays there for three seconds even if the enemy moves. Then you can call again.
 
