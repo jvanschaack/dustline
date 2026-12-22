@@ -39,6 +39,16 @@ async function run() {
         [far,nearby]=reset(); opt.hc=hc; nearby.team=me.team;
         melee();
         check(!far.dead && !!nearby.dead===hc,'friendly contact hc='+hc);
+        // Trigger the opposite swing through the dry bot's normal perception and reaction.
+        [far,nearby]=reset(); opt.hc=hc;
+        far.yaw=pi; far.weapon=5; far.nextThink=0;
+        far.ammo[5]=far.reserve[5]=far.ammo[far.kit.w]=far.reserve[far.kit.w]=0;
+        for(let j=0;j<60&&!far.knife;j++){now+=dt;bot(far);}
+        check(far.target===me && far.knife>now,'dry bot did not swing');
+        check(!me.dead && !!nearby.dead===hc,'bot reached through teammate hc='+hc);
+        nearby.p.x=1.5;
+        for(let j=0;j<60&&!me.dead;j++){now+=dt;bot(far);}
+        check(me.dead && feed[0].weapon==='Knife','bot did not connect when clear');
       }
       [far,nearby]=reset();
       far.p.set(1.25,0,20); nearby.p.set(-.5,0,19.7);

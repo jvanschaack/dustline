@@ -1549,7 +1549,7 @@ function melee(a=me){
  a.safe=0;a.aiming=false;a.ready=now+.55;cancelReload(a);a.knife=now+.4;sound(150,.22,.25,a.p,.77);
  let o=eye(a),d=look(a),limit=trace(o,d,C.melee).t,hit=null,assist=null;
  for(let b of units){
- if(b===a||b.dead||a!==me&&b!==a.target)continue;
+ if(b===a||b.dead)continue;
  let p=eye(b),v=p.clone().sub(o),length=v.length();
  if(length>=C.melee)continue;
  // Prefer the nearest body under the reticle, even when looking at legs
@@ -1563,7 +1563,7 @@ function melee(a=me){
  }
  // Keep close-range assistance for glancing swings, but never reach around
  // a nearer wall or pick by roster order.
- if(hit||!opt.hc&&a.team===b.team)continue;
+ if(hit||!opt.hc&&a.team===b.team||a!==me&&b!==a.target)continue;
  let aim=v.normalize().dot(d);
  if(aim<=.56||length*aim>=limit||!visible(o,p))continue;
  if(!assist||aim>assist.aim||aim===assist.aim&&length<assist.length)assist={b,v,length,aim}
