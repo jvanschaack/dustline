@@ -2359,7 +2359,8 @@ function fire(a){
  }else start=fieldOrigin(a,o);
  // The player's flash is attached to the view model. Keep world effects out of the optic.
  if(!player){
- if(!quiet)fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42);
+ // Keep the same pool allocation and random draws before shot spread.
+ fx('flash',start,V(),.054,i===5?.27:i===4||i===3?.52:.42).visible=!quiet;
  fx('smog',start,V(0,.7,0),.29,.085)
  }
  let right=dir(a.yaw+pi/2),port=o.clone().addScaledVector(d,.52).addScaledVector(right,.13+(player?.21*(1-ads):0));

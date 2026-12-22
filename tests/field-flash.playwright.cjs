@@ -52,7 +52,9 @@ async function run(){
       check(normal.distanceTo(V(0,0,1).applyQuaternion(camera.quaternion))<1e-6,'flash orientation');
       check(first.o.scale.x<size*.6,'flash decay');
       now+=.02;effects();flushEffects();check(!pool.batch.visible,'flash expiry');
+      const allocated=pool.list.length;
       shoot(3,2);check(!pool.batch.visible&&pools.smog.batch.visible,'suppressed');
+      check(pool.list.length===allocated+1,'suppression changed pre-shot allocations');
       shoot(5,2);check(pool.batch.visible&&pool.batch.count===1,'pistol inherited suppressor');
       me.dead=now;replay={duration:2,traceUntil:0};
       flushEffects();check(!pool.batch.visible,'live flash in replay');
