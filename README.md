@@ -19,7 +19,7 @@ You need a keyboard, mouse and a browser with WebGL. There is no install, build 
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ## Match modes
 
@@ -80,6 +80,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
 | Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
+| [ / ] | Choose the previous or next class during a respawn countdown or Cyber setup. |
 | Left / right arrow while spectating | Follow the previous / next living teammate |
 | P / Home | Request mouse capture / level the view |
 | Hold X / arrow keys | Reposition a free cursor without aiming / aim with the keyboard |
@@ -101,6 +102,8 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 ![Create-a-Class showing a custom Rift 30, its reflex sight, weapon preview and six performance stats](docs/readme/armory.jpg)
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
+
+In Team Deathmatch and Relay, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
 
 | Primary | Role | Field tip |
 | --- | --- | --- |
