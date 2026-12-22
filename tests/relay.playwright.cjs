@@ -110,6 +110,24 @@ async function run(){
       if(relay.winIn||!relay.warned||relay.scouts.length!==2)throw Error('premature countdown');
       now=relay.until;roundLogic();
       if(finished||score[1]!==89||relay.index!==1)throw Error('missed rotation');
+      start();
+      for(let i=0;i<5;i++){
+        for(let u of units)u.p.set(48,0,48);
+        now=relay.until-13.1;relay.last=now-.01;roundLogic();
+        if(relay.warned)throw Error('early warning');
+        now=relay.until-13;roundLogic();
+        if(relay.warned!==(relay.name==='Windmill'))throw Error('wrong warning for '+relay.name);
+        if(relay.warned){
+          if(relay.spots.length!==19||!relay.spots.every(p=>inZone({p})&&grid[node(p.x,p.z)]))throw Error('reserved post in hay');
+          const rows=labels(()=>fieldMap(1080,608));
+          if(!rows.some(([text])=>String(text).includes('NEXT   SILOS')))throw Error('missing long crossing');
+          let a=V(-32,1.6,16),b=V(-25,1.6,-14),t=trace(a,b.clone().sub(a).normalize(),a.distanceTo(b));
+          if(!t.obj||t.obj.m!=='hay')throw Error('lost sight break '+t.obj?.m);
+        }
+        now=relay.until-10;roundLogic();
+        if(!relay.warned)throw Error('standard warning');
+        moveRelay()
+      }
       start();now=ends-9;roundLogic();
       if(!relay.final||relay.warned||relay.scouts.length)throw Error('rotation at match timeout');
       if(!labels(()=>fieldMap(1080,608)).some(([s])=>s==='FINAL ZONE'))throw Error('missing final zone');
