@@ -658,6 +658,12 @@ Across 18 seeded Regular simulations at 60 Hz with an idle player, each ending b
 
 ## 87 · Return a frag
 
-On `codex/frag-return`, press E within 1.65 m of a bounced enemy frag, aim and release. The original fuse keeps ticking. The live object follows the player, drops on death and transfers credit at release. An occupied hand cannot revive, use a weapon or consume another grenade. A competing earlier blast keeps its warning. The grab breaks intervening glass and respects hard cover. Hardcore omits the pickup prompt.
+In [#94](https://github.com/jvanschaack/dustline/pull/94), press E within 1.65 m of a bounced enemy frag, aim and release. The original fuse keeps ticking. The live object follows the player, drops on death and transfers credit at release. An occupied hand cannot revive, use a weapon or consume another grenade. A competing earlier blast keeps its warning. The grab breaks intervening glass and respects hard cover. Hardcore omits the pickup prompt.
 
 27 Node checks and 60 browser tests passed. Review caught a map dismissal swallowing E, overlapping prompts at 640×360, a blocked return during multiple threats and intact glass. Verified the portable copy in offline Chrome with mouse, profile and Relay checks. [Staged 30 fps return against a stationary opponent](docs/throw-back/return.webm) · [Warning](docs/throw-back/warning.jpg) · [Remaining fuse](docs/throw-back/held.jpg) · [Result](docs/throw-back/result.jpg) · [Compact](docs/throw-back/compact.jpg)
+
+## 88 · Keep the sight on the shot
+
+On `codex/sight-alignment`, iron and reflex sights meet the reticle as hip fire gives way to aiming. The Bracken cycles without dropping the sight. During camera shake the weapon pivots about the eye to stay on the center of the shot pattern. Aiming reduces camera bob by 90%. Shot spread, recoil, mouse input and the 4× view are unchanged.
+
+The Bracken reflex dot was 43 pixels low at 117 ms on a 960×540 display. The maximum error across 1,741 poses measured at eight metres was 0.111 pixels after the change. Passed 27 Node checks and nine browser tests including nine rendered alignment samples. [Bracken before](docs/sights/pump-before.jpg) · [After](docs/sights/pump.jpg) · [Rift before](docs/sights/rifle-before.jpg) · [After](docs/sights/rifle.jpg)
