@@ -76,7 +76,7 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
-| Hold M in a match | Check the field map. Release to return to your view. |
+| Hold M in a match | Check the field map. Point and tap T to send allies. Release M to return to your view. |
 | 3, 4, 5 / 6 | Use an equipped streak / use the bonus streak from a crate |
 | Hold Tab / Esc | Show the scoreboard / pause. Scroll long rosters with the wheel. |
 | Space during a killcam | Skip the replay. Respawn and bleed-out timers keep running. |
@@ -88,9 +88,13 @@ Finish a match to set a personal best. Team Deathmatch counts your kills, Cyber 
 
 Hold **M** while alive or during Cyber setup. North stays at the top. The white arrow points where you're facing. The center and west roads cross the dry creek on bridges. On the east road, expect to drop into the creek bed.
 
-![Field map showing a red ring at Bridge and a dashed white ring at Mill Yard for the next Relay rotation](docs/field-map/bridge.jpg)
+![A blue rally flag at the north end of the bridge and two circled allies south of it](docs/orders/sent.jpg)
 
-The clock keeps running and **WASD** still moves you. Incoming damage closes the map. In [Hardcore](docs/field-map/cyber.jpg), objectives remain visible but player contacts stay hidden. You can check the map without earning or spending an airstrike.
+**Send allies ahead.** During live play, keep **M** held and point to ground within 50 m. A [gold cursor](docs/orders/mark.jpg) marks a possible destination. Tap **T** to send up to two available allies. The blue flag marks the order. Release **M** to watch the approach or tap **T** again to cancel. [Watch two allies cross the bridge](docs/orders/bridge.webm).
+
+Squadmates need a route they can complete before the 14-second order expires. Combat and rescues can interrupt them. The EMP carrier stays on task, and planting ends the order. To rally on an upper floor, stand there and press **T** with the map closed.
+
+The clock keeps running and **WASD** still moves you. Incoming damage closes the map. A dashed ring marks the [next Relay zone](docs/field-map/bridge.jpg). In [Hardcore](docs/field-map/cyber.jpg), objectives remain visible but player contacts stay hidden. You can check the map without earning or spending an airstrike.
 
 ## Build a class
 

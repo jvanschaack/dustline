@@ -566,6 +566,12 @@ The free-cursor and terrain fixes make looking down a lane more reliable. The gr
 
 ## 74 · Reload behind cover
 
-On `codex/cover-routing`, wounded and reloading Deathmatch bots can crouch behind low cover or take a short clear route away from a visible shooter. They avoid teammates’ reserved spots and reconsider blocked approaches. An independent review caught two bots jumping into the same gap at the depot. The regression now checks both arrival orders and an ally moving into a planned route. This preserves objective behavior in Relay and Cyber.
+In [#81](https://github.com/jvanschaack/dustline/pull/81), wounded and reloading Deathmatch bots can crouch behind low cover or take a short clear route away from a visible shooter. They avoid teammates’ reserved spots and reconsider blocked approaches. An independent review caught two bots jumping into the same gap at the depot. The regression now checks both arrival orders and an ally moving into a planned route. This preserves objective behavior in Relay and Cyber.
 
 [Depot setup](docs/cover/start.jpg) · [Before](docs/cover/before.jpg) · [After](docs/cover/after.jpg) · [Comparison](docs/cover/compare.webm). In five seeded 95-second simulations at 60 Hz, 293 of 319 retreats broke eye contact with the original shooting position for at least 12 ticks total, up from 98 of 216. Reloading time exposed to a living enemy within 54 m fell from 70.7% to 64.7%. A shoulder can still be visible. Idle player, three difficulties and two team sizes. 27 Node tests and 14 browser suites passed after integration.
+
+## 75 · Forward rallies
+
+On `codex/forward-rally`, point on the live field map and press T to send up to two available allies to reachable ground within 50 m. The order respects route length, cover, casualties, the EMP carrier and the 14-second limit. It works with mouse capture and a free cursor. Plain T still calls allies to your position. A hazard interrupt cannot turn a map order into a local rally.
+
+[Mark](docs/orders/mark.jpg) · [Send](docs/orders/sent.jpg) · [Arrival](docs/orders/arrived.jpg) · [Scripted crossing](docs/orders/bridge.webm). In 160 controlled attempts, 43 marks were too far and 11 were blocked. Both assigned allies arrived at all 106 valid marks without combat. Chrome and Chromium pointer lock passed. After merging the cover changes, 27 Node tests and 14 Chromium suites passed. Combat can still interrupt a route.
