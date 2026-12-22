@@ -4073,6 +4073,28 @@ function botGrenade(a,yaw,l){
  launch(a,i,v);a.grenTime=now+15;a.ready=now+.46;
  return true
 }
+// Screen a casualty on the approach, using only the medic's last report.
+// Close helpers should start the hold immediately, without waiting for smoke.
+function screenRescue(a){
+ let b=a.aid;
+ if(!b?.down||emp.planted||a===emp.carrier||a.action||a.kit.t!==1||!a.tactical||
+ a.grenTime>=now||a.reload||weaponReadyAt(a)>now||a.blind>now||!a.memory||now>=a.forget)return false;
+ let p=b.p,d=a.p.distanceTo(p),arrival=now+(d-plantRadius)/botSpeed(a);
+ if(d<8||d>17||Math.abs(a.p.y-p.y)>1||arrival+C.revive>=Math.min(ends,b.dead+C.bleed)||
+ Math.abs(wrap(angle(a.p,p)-a.yaw))>1.2||!inReach(a,p))return false;
+ if(!visible(p.clone().add(V(0,1,0)),a.memory.clone().add(V(0,1.6,0)))||
+ smoke.some(f=>f.p.distanceTo(p)<6)||grenades.some(g=>g.i===3&&g.a.team===a.team&&g.p.distanceTo(p)<20))return false;
+ // A low throw bounces toward the reported side of the casualty.
+ let v=p.clone().addScaledVector(dir(angle(p,a.memory)),1.5).sub(a.p);v.y=3;
+ // Don't spend the grenade on a low ceiling or an intervening wall.
+ let q=eye(a),w=v.clone();
+ for(let i=0;i<24;i++)if(grenadeStep(q,w,.035,false)){
+ if(q.distanceTo(p)>7)return false;
+ break
+ }
+ launch(a,3,v);a.grenTime=now+15;a.ready=now+.46;
+ return true
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -4089,7 +4111,8 @@ function bot(a){
  }
  movement(a,V(),0);return
  }
- if(a.awards.length&&rand()<dt*.52){
+ let screening=emp&&!b&&screenRescue(a);
+ if(!screening&&a.awards.length&&rand()<dt*.52){
  // Strike only a recent report. A target may already have moved out of sight.
  let contact=now<a.forget&&a.memory;
  let j=a.awards.find(j=>j===2?contact:j!==0||uav[a.team]<=now);
