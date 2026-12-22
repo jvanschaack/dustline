@@ -150,9 +150,11 @@ The clock keeps running and **WASD** still moves you. Incoming damage closes the
 
 ## Build a class
 
-![Create-a-Class showing a custom Rift 30, its reflex sight, weapon preview and six performance stats](docs/readme/armory.jpg)
+![Create-a-Class showing a custom Lodestar and the Equip class and Try in Steel drill buttons](docs/try-kit/edit.jpg)
 
 Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to edit a kit. Pick a primary, one attachment, lethal and tactical equipment, three perks and three streaks. Every kit includes the Skiff pistol. Select **Equip class**. Mid-match changes apply on your next spawn.
+
+**Try a class first.** From the lobby, pick a kit and select [Try in Steel drill](docs/try-kit/small.jpg). Pause and choose **Back to class**, or finish and choose [Edit class](docs/try-kit/result.jpg) to return to the same kit. Custom edits save automatically and completed drills count toward records. Your equipped slot stays the same until you select **Equip class**.
 
 In Team Deathmatch and Relay, use **[** and **]** during the [four-second countdown](docs/redeploy/after.jpg) to choose your next class. This works during the replay and while [watching a teammate](docs/redeploy/spectate.jpg). In Cyber Attack, a revive keeps your current equipment. Change classes during setup instead.
 
