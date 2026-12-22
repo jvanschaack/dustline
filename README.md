@@ -65,6 +65,8 @@ Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile a
 
 Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. Look for the [Mill Creek sign](docs/station/dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
 
+**Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker.
+
 If the current holder is within ten seconds of winning here, look for **HOLD TO WIN** or [**ENEMY WINS IN**](docs/relay-close/after.jpg). Contest the zone to stop that countdown. **FINAL** means the match clock will run out before another rotation.
 
 ### Switch ends

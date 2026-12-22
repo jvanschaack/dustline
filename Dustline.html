@@ -4367,7 +4367,7 @@ function moveRelay(){
  let r=relay;
  r.index=(r.index+1)%relaySites.length;
  let [name,x,z]=relaySites[r.index];
- r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.final=false;r.winIn=0;
+ r.name=name;r.p.set(x,0,z);r.until+=relayCycle;r.owner=-1;r.warned=r.alerted=r.rechecked=r.final=false;r.winIn=0;
  if(r.ring)dynamic.remove(r.ring);
  r.ring=relayRing(!r.index);r.ring.position.copy(r.p);dynamic.add(r.ring);
  let [,nx,nz]=relaySites[(r.index+1)%relaySites.length];
@@ -4431,12 +4431,15 @@ function relayLogic(){
  r.final=r.until>=ends-1e-7;
  r.winIn=needed<=Math.min(10,left)+1e-7?Math.ceil(needed-1e-7):0;
  r.warned=left<=10&&!r.final&&!r.winIn;
- if(r.warned&&!r.alerted){
- r.alerted=true;sound(1070,.18,.19);
+ // One more chance to send an uncommitted scout if nobody was free at the warning.
+ if(r.warned&&(!r.alerted||!r.rechecked&&left<=7.5)){
+ r.rechecked=left<=7.5;
+ if(!r.alerted){r.alerted=true;sound(1070,.18,.19)}
  // Keep both squads on a contest that could still decide the match.
  if(Math.max(...r.held)+left>=relayLimit-1e-7)return;
  // One unengaged runner can rotate early while teammates stay on the fight.
  for(let team of [0,1]){
+ if(r.scouts.some(a=>a.team===team))continue;
  let squad=units.filter(a=>a.team===team&&a!==me&&!a.dead);
  if(squad.length<3)continue;
  let runner=squad.filter(a=>!a.target&&!inZone(a)&&!rally?.goals.has(a)).sort((a,b)=>dist(a.p,r.next)-dist(b.p,r.next))[0];
@@ -6105,6 +6108,18 @@ function fieldMark(){
  if(Math.max(Math.abs(x),Math.abs(z))>58||!grid[node(x,z)])return {hint:'RALLY   /   BLOCKED'};
  return {point,hint:'T   RALLY   /   '+Math.round(range)+' m'}
 }
+function advanceScout(){
+ if(!relay?.warned||opt.hc)return;
+ return relay.scouts.find(a=>!a.team&&!a.dead&&!rally?.goals.has(a)&&orders(a)===relay.next)
+}
+function scoutMark(x,y,r,bearing=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(bearing);
+ for(let pass of [0,1])for(let v of [-.48,.32]){
+ let c=pass?blue:ink,w=pass?r*.42:r*.83;
+ line(-r*.8,(v+.56)*r,0,v*r,c,w);line(0,v*r,.8*r,(v+.56)*r,c,w)
+ }
+ ctx.restore()
+}
 function fieldMap(w,h){
  let {bar,s,panel,l,t,x,y}=fieldLayout(w,h);
  let mode=relay?'RELAY':emp?'CYBER ATTACK':'TEAM DEATHMATCH';
@@ -6140,7 +6155,8 @@ function fieldMap(w,h){
  if(!panel)return;
  let a=l+s+19,b=l+s+panel-16,r=b-a;
  let reported=!opt.hc&&me.contact?.until>now;
- let gap=reported?Math.min(34,s/12):clamp(s/11,22,34),v=t+gap*.64;
+ let scout=advanceScout();
+ let gap=reported||scout?Math.min(34,s/12):clamp(s/11,22,34),v=t+gap*.64;
  label(mode,a,t-bar/2,bar*.42,white,'left','Arial Narrow',r);
  label(active,a,v,clamp(s*.055,17,26),tint,'left','Impact',r-51);
  label(time,b,v,16,white,'right','Consolas');
@@ -6164,6 +6180,7 @@ function fieldMap(w,h){
  if(shape==='self'){
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a+6,v-7);ctx.lineTo(a,v+6);ctx.lineTo(a+6,v+3);ctx.lineTo(a+12,v+6);ctx.fill()
  }else if(shape==='report')contactDiamond(a+6,v,4);
+ else if(shape==='scout')scoutMark(a+6,v-1,6);
  else circle(a+6,v,5,c,shape==='ring'?1.8:0);
  label(text,a+24,v,14,white,'left','Arial Narrow',r-22)
  }
@@ -6171,6 +6188,7 @@ function fieldMap(w,h){
  if(!opt.hc){item('Squad',blue);item('Hostile contact',red)}
  if(reported)item('Last seen   '+Math.ceil(me.contact.until-now)+'s',red,'report');
  if(relay){item(['Holding','Enemy held','Contested'][relay.owner]||'Open zone',tint,'ring');if(relay.warned)item('Next zone',white,'ring')}
+ if(scout)item('Scout   /   '+scout.name,blue,'scout');
  if(emp){item('EMP',gold);item('Home site',blue,'ring');item('Enemy site',red,'ring')}
  if(rally)item('Rally',blue,'ring');
  if(v+gap*1.35<t+s&&s/6<r-41){
@@ -6211,10 +6229,12 @@ function map(x,y,s,full=false,guide=false){
  for(let b of buildings)paint(b.x-b.w/2,b.z-b.d/2,b.w,b.d,'#171f22');
  for(let b of solids)if(b.y1>.7&&b.y0<1.7)paint(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0,'#99a096');
  if(guide)fieldLandmarks(scale);
+ let scout=guide&&advanceScout();
  if(!guide||!opt.hc)for(let a of units)if(a!==me&&!a.dead){
  let p=!a.team||uav[0]>now&&a.kit.p!==1?a.p:a.loud?.until>now?a.loud.p:null;
- if(p)circle(p.x,p.z,1.3,teamColor(a))
+ if(p&&a!==scout)circle(p.x,p.z,1.3,teamColor(a))
  }
+ if(scout)scoutMark(scout.p.x,scout.p.z,7/scale,angle(scout.p,relay.next));
  if(!opt.hc&&me.contact?.until>now)contactDiamond(me.contact.p.x,me.contact.p.z,Math.min(2.1,8/scale));
  if(emp)circle(emp.p.x,emp.p.z,1.8,gold);
  if(relay){
