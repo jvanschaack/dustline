@@ -1251,6 +1251,22 @@ function makeGun(){
  if(gun)hands.remove(gun);
  ({gun,magazine,bolt,arms,blade,muzzle}=buildWeapon(hands,me.weapon,me.weapon===5?-1:me.kit.a))
 }
+// Bake the glove and magazine details once. Swapping weapons only clones the joints.
+const glove=rigidPart(add=>{
+ add(0x161b20,-.35,.52,.33,.42,.79,.41,new T.SphereGeometry(.5,8,5),0,0,-.24);
+ for(let j=0;j<3;j++)add(0x282d2e,-.48,.01,-.33+j*.2,.13,.66,.155,cube,.09)
+});
+const magTrim=rigidPart(add=>{
+ add(0x171e22,0,-.485,0,1.08,.085,1.06);
+ add(0x192329,0,.445,0,1.04,.108,1.02);
+ add(0xc58936,0,.255,0,1.035,.062,1.02);
+ for(let z of [-.26,0,.26])add(0x53626a,0,-.118,z,1.04,.53,.08)
+});
+const magRound=rigidPart(add=>{
+ add(0xe4a443,0,0,.01,.045,.087,.045,tube,pi/2);
+ add(0xf1c474,0,0,.054,.048,.009,.048,tube,pi/2);
+ add(0xbe7640,0,0,-.043,.025,.028,.025,tube,pi/2)
+});
 function buildWeapon(parent,i,k,display=false){
  let gun=group(parent),pistol=i===5,shot=i===4,len=[.73,.54,.81,.96,.78,.32][i],stock=shot?'grip':i===3?'sleeve':'poly';
  const b=(m,...v)=>mesh(gun,m,...v);
@@ -1289,7 +1305,12 @@ function buildWeapon(parent,i,k,display=false){
  }
  }else{
  magazine.position.z=pistol?-.06:-.24;
- mesh(magazine,'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12)
+ let body=mesh(magazine,'gun',0,-.159,0,i===2?.205:.092,k===3?.34:.26,i===2?.195:.124,.12);
+ body.add(magTrim.clone());
+ if(!display){
+ let round=magRound.clone();round.position.y=body.scale.y*.5-.136;round.rotation.x=.12;
+ round.visible=false;magazine.add(round)
+ }
  }
  let bolt=b(shot?'grip':'slate',shot?0:.077,shot?-.073:.027,shot?-.5:-.12,shot?.14:.066,.06,shot?.23:.085);
  if(k===4)b('poly',0,-.14,-.42,.065,.19,.08);
@@ -1303,23 +1324,55 @@ function buildWeapon(parent,i,k,display=false){
  else{b('gun',0,.084,-len+.064,.015,.111,.021);b('lamp',0,.141,-len+.064,.012,.01,.022);for(let j of [-1,1])b('poly',j*.04,.096,-.03,.024,.065,.046)}
  if(display)return gun;
  let arms=group(gun);mesh(arms,'sleeve',-.219,-.26,-.17,.15,.15,.57,-.55,-.51,0);mesh(arms,'poly',-.071,-.112,-.38,.161,.144,.183);
- if(shot){
- let hand=arms.children[1];
- mesh(hand,'rubber',-.35,.52,.33,.42,.79,.41,ball,0,0,-.24);
- for(let j=0;j<3;j++)mesh(hand,'dark',-.48,.01,-.33+j*.2,.13,.66,.155,.09)
- }
+ arms.children[1].add(glove.clone());
  b('sleeve',.115,-.256,.123,.178,.17,.46,.44,.39);b('poly',.027,-.153,-.039,.164,.177,.173);let blade=b('steel',-.24,.05,-.45,.04,.07,.52);
  let muzzle=new T.Sprite(flashMaterial);muzzle.position.set(0,.01,-len-.12);gun.add(muzzle);
  return {gun,magazine,bolt,arms,blade,muzzle}
 }
 function scoped(a){return a.weapon===3||a.weapon!==5&&a.kit.a===1}
+const sleeveRest=new T.Quaternion().setFromEuler(new T.Euler(-.55,-.51,0));
+function supportArm(sleeve,hand,reach=1){
+ // Anchor the forearm below the view while the receiver rolls in the hand.
+ let elbow=V(-.22,-.51,-.16).sub(gun.position).applyQuaternion(gun.quaternion.clone().invert());
+ sleeve.position.lerpVectors(elbow,hand.position,.5);
+ sleeve.scale.z=Math.max(.1,elbow.distanceTo(hand.position)-.125);
+ sleeve.quaternion.setFromUnitVectors(V(0,0,1),hand.position.clone().sub(elbow).normalize());
+ if(reach<1){
+ sleeve.position.lerp(V(-.219,-.26,-.17),1-reach);
+ sleeve.scale.z=mix(.57,sleeve.scale.z,reach);
+ sleeve.quaternion.slerp(sleeveRest,1-reach)
+ }
+}
+function changeMagazine(i,t,loaded){
+ // Sample the actual reload clock, including partial magazines and Quick Hands.
+ if(!t&&!magazine.userData.changing)return;
+ magazine.userData.changing=!!t;
+ let [sleeve,hand]=arms.children,[body,round]=magazine.children;
+ const ease=T.MathUtils.smoothstep;
+ let reach=ease(t,.025,.205)-ease(t,.785,.99);
+ let hold=ease(t,0,.225)-ease(t,.8,1),roll=hold*(opt.reduceMotion?.735:1);
+ gun.rotation.z-=1.4*roll;gun.rotation.y+=.245*roll;
+ gun.position.x+=.014*roll;gun.position.y+=((i===5?.066:.022)+(opt.reduceMotion?.044:0))*hold;
+ gun.position.z-=(i===5?.24:.14)*hold;
+ // Pull straight out, then lower the hand. Exchange magazines below the frame.
+ let out=ease(t,.18,.39)-.44*ease(t,.412,.58)-.56*ease(t,.595,.78);
+ let dip=ease(out,.59,.98),fresh=ease(t,.35,.455);
+ magazine.position.set(.47*dip,-(i===5?.63:.483)*out,(i===5?-.06:-.24)+mix(.045,-.105,fresh)*dip);
+ magazine.rotation.x=mix(.14,-.53,fresh)*dip;
+ round.visible=out>.01&&(loaded||fresh>.5);
+ // Keep the glove on the base plate, including the wider Rampart box.
+ let grip=V(i===2?-.105:-.067,-.159-body.scale.y*.46,i===5?-.04:.004);
+ grip.applyQuaternion(magazine.quaternion).add(magazine.position);
+ hand.position.set(-.071,-.112,-.38).lerp(grip,reach);
+ supportArm(sleeve,hand,reach)
+}
 function viewModel(){
  // The weapon scene uses camera space. Keep the sun fixed to the landscape as we turn.
  handSun.position.copy(sun.position).transformDirection(camera.matrixWorldInverse);
  handSky.position.copy(hemi.position).transformDirection(camera.matrixWorldInverse);
  let a=me,run=T.MathUtils.smoothstep(a.lower,0,1),i=a.weapon,age=a.firedWeapon===i?now-a.shot:Infinity;
- let back=clamp(1-age/.11,0,1),reload=a.reload?Math.sin(pi*(a.reload-now)/a.reloadTime):0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,knife=Math.max(0,(a.knife||0)-now)*2.5;
- let shell=i===4&&a.reload,load=shell?clamp(1-(a.reload-now)/a.reloadTime,0,1):0;
+ let back=clamp(1-age/.11,0,1),reload=0,cycle=(i===3||i===4)?Math.sin(pi*clamp((age-.15)*1.84,0,1)):0,knife=Math.max(0,(a.knife||0)-now)*2.5;
+ let load=a.reload?clamp(1-(a.reload-now)/a.reloadTime,0,1):0,shell=i===4&&a.reload;
  if(shell){
  let lastShell=a.ammo[4]+1>=mag(a,4)||a.reserve[4]===1;
  reload=T.MathUtils.smoothstep(now-a.loadStart,0,.16)*(lastShell?1-T.MathUtils.smoothstep(load,.8,1):1)
@@ -1335,15 +1388,11 @@ function viewModel(){
  gun.rotation.z-=reload*.68;gun.rotation.x-=reload*.23;gun.position.y+=reload*.081;
  let [sleeve,hand]=arms.children;
  hand.position.set(-.071+reach*.084,-.112-reach*.088,-.38+reach*.19);
- // Anchor the forearm below the view while the receiver rolls in the hand.
- let elbow=V(-.22,-.51,-.16).sub(gun.position).applyQuaternion(gun.quaternion.clone().invert());
- sleeve.position.lerpVectors(elbow,hand.position,.5);
- sleeve.scale.z=elbow.distanceTo(hand.position)-.125;
- sleeve.quaternion.setFromUnitVectors(V(0,0,1),hand.position.clone().sub(elbow).normalize());
+ supportArm(sleeve,hand);
  magazine.visible=load>.22&&load<.8;
  magazine.position.set(-.09*(1-push),mix(-.18,-.061,push),mix(-.209,-.31,push));
  magazine.rotation.x=-.38*(1-push)
- }else{magazine.position.y=-reload*.36;arms.position.y=-reload*.21}
+ }else changeMagazine(i,load,!!a.ammo[i]);
  bolt.position.z=(i===4?-.5:-.12)+cycle*.14;blade.visible=knife>0;aim*=Math.exp(-dt*14);
  let flash=1-age/.055;
  muzzle.visible=flash>0&&(i===5||a.kit.a!==2);
