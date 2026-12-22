@@ -928,6 +928,12 @@ A rally can bring teammates within range of a crate. Warnings at the crate and d
 
 ## 125 · Keep rifle fire out of the creek bank
 
-On `codex/bank-sight`, a trace now checks every change in creek slope and finds the first crossing between them. Sampling every 78 cm sometimes let a shooter on the road see through the crest while a prone player could not see back. In 34,686 staged probes, hidden detections fell from 661 to zero and one-way detections from 212 to zero. In 96 moving bot trials, 52 through-ground damage events fell to zero. The bot can still advance and fire over the lip.
+In [#132](https://github.com/jvanschaack/dustline/pull/132), a trace now checks every change in creek slope and finds the first crossing between them. Sampling every 78 cm sometimes let a shooter on the road see through the crest while a prone player could not see back. In 34,686 staged probes, hidden detections fell from 661 to zero and one-way detections from 212 to zero. In 96 moving bot trials, 52 through-ground damage events fell to zero. The bot can still advance and fire over the lip.
 
 A batch of 14,336 mixed rays took a median 14.2 ms before and 14.5 ms after. Route batches kept all 3,039 waypoints. Passed 27 Node checks and 17 browser suites including 1,080 two-way sight tests and 72 shots. [Before, 48 HP](docs/bank-sight/before.jpg) · [After, 100 HP](docs/bank-sight/after.jpg)
+
+## 126 · Try a kit before equipping it
+
+On `codex/try-kit`, use Try in Steel drill from the lobby armory, then return to the selected slot from pause or the report. Custom edits still save immediately. Equip class selects the slot used on deployment. A trial keeps the equipped slot intact through retries, moving targets and profile saves. A completed trial still counts toward the drill record. Paused matches keep their existing class controls.
+
+Passed 27 Node checks and 15 Chromium suites including keyboard navigation, stored records, profile validation and layouts down to 640×360. [Before](docs/try-kit/before.jpg) · [Armory](docs/try-kit/edit.jpg) · [Small screen](docs/try-kit/small.jpg) · [Report](docs/try-kit/result.jpg)
