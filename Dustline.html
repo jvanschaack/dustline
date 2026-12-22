@@ -2377,7 +2377,7 @@ function empMarker(){
  let color=emp.planted?(emp.team?red:blue):enemy?red:carrier&&carrier!==me?blue:gold;
  marker(p.clone().add(V(0,carrier===me?3:2.24,0)),name,color,true)
 }
-const markerBoxes=[];
+const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
 function marker(p,text,c,objective=false){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
@@ -2420,6 +2420,10 @@ function marker(p,text,c,objective=false){
  let dx=Math.abs(x-innerWidth/2),dy=y-innerHeight/2;
  if(dx<62&&Math.abs(dy)<46||dx<130&&dy>=40&&dy<103)return;
  markerBoxes.push({x,y:y+20,half:26})
+ }
+ if(pops.length&&now-pops[0].t<1.5&&x>0&&x<innerWidth){
+ ctx.font='bold 14px Arial Narrow,Arial';
+ nameBoxes.push({x,y,half:ctx.measureText(text).width/2})
  }
  label(text,x,y,14,c)
  }
@@ -2518,7 +2522,7 @@ function ammoPanel(a,w,h,small){
  label('/ '+(drill?'∞':a.reserve[i]),edge,top+height*.78,small?13:16,white,'right','Consolas')
 }
 function hudDraw(){
- markerBoxes.length=0;
+ markerBoxes.length=nameBoxes.length=0;
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scoped(me)&&ads>.88&&!me.dead;
  let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
@@ -2563,11 +2567,22 @@ function hudDraw(){
  }
  if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
- // On narrow displays, fit the latest two notices between the reticle and weapon hint.
+ // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
+ let scoreX=x+47;
+ if(!compact&&nameBoxes.length){
+ let rows=pops.filter(p=>now-p.t<1.5);
+ ctx.font='bold 17px Arial Narrow,Arial';
+ let width=Math.max(...rows.map(p=>ctx.measureText(p.s).width));
+ for(let box of nameBoxes.sort((a,b)=>a.x-b.x)){
+ if(box.y<y-30-rows.length*22||box.y>y-13||box.x+box.half<scoreX-8||box.x-box.half>scoreX+width+8)continue;
+ scoreX=box.x+box.half+10
+ }
+ if(scoreX+width>w-16)compact=true
+ }
  pops.forEach((p,j)=>{
  if(now-p.t>=1.5)return;
- if(!compact)label(p.s,x+47,y-32-j*22,17,gold,'left');
+ if(!compact)label(p.s,scoreX,y-32-j*22,17,gold,'left');
  else if(j<2)label(p.s,x,y+43-j*19,14,gold)
  });
  if(a.out)label('RETURN TO COMBAT AREA   '+Math.ceil(a.out-now),x,y-104,27,red);
