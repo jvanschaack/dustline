@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Offer a steady camera option and evaluate ammunition exhaustion during longer lives.
+1. Finish ammunition recovery and check small-screen combat readability.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -212,10 +212,16 @@ All 25 Node checks and nineteen Chromium suites passed. Browser checks cover all
 
 ## 28 · Wind at Mill Creek
 
-On `codex/mill-wind`, two working windmills share a procedural rotor. The grass shader bends blade tips in waves, strongest on overcast days. Pausing freezes both effects. The static shadow map omits the wheels to avoid stale shadows. [Before](docs/wind/windoldclose.jpg) · [After](docs/wind/windnewclose.jpg) · [Dusk](docs/wind/windnewbarn.jpg) · [Scripted 20 Hz clip](docs/wind/mill.webm).
+In [PR #33](https://github.com/jvanschaack/dustline/pull/33), two working windmills share a procedural rotor. The grass shader bends blade tips in waves, strongest on overcast days. Pausing freezes both effects. The static shadow map omits the wheels to avoid stale shadows. [Before](docs/wind/windoldclose.jpg) · [After](docs/wind/windnewclose.jpg) · [Dusk](docs/wind/windnewbarn.jpg) · [Scripted 20 Hz clip](docs/wind/mill.webm).
 
 25 Node checks and 19 Chromium suites passed. Independent review checked the live uniforms and caught a spoke gap, fixed before the final lighting rerun. Two 12-draw samples per version at 1080×608 with 20 players in SwiftShader averaged 150.3→147.9 ms at spawn, 128.8→124.0 at the crossing and 117.8→121.8 near the mill. Draw calls changed by +4, −1 and zero respectively. This small sample shows variability and cannot establish a speedup.
 
 ### Design review after cycle 28
 
 Relay gives the farm landmarks tactical value and makes rotation a team decision. The new sounds and landmarks support that loop without more HUD prompts. Hold off on more modes until we have player feedback on travel and early leads. Prioritize control over camera motion and check whether long lives strand players without ammo. Keep progression focused on earned match rewards and improving drill times for now. The lighting suite is growing, so give the next settings work its own focused scenarios.
+
+## 29 · Reduce camera motion
+
+On `codex/steady-view`, Settings can turn off blast and damage shake, head bob, weapon bob and cosmetic weapon lag. The first default follows the system motion preference. A saved choice overrides it. Shot recoil, breathing, zoom and weapon actions stay intact. [Before](docs/motion/before.jpg) · [After](docs/motion/after.jpg) · [Scripted comparison](docs/motion/steady.webm) with the standard view on the left and reduced motion on the right.
+
+25 Node checks and 20 Chromium suites passed. The new browser check verifies keyboard selection, persistence, 60 poses with artificial shake, ray alignment and zoom. Human comfort still needs evaluation. The separate `codex/ammo-recovery` worktree has a local implementation at `7f198c0` awaiting marker fixes and integration.
