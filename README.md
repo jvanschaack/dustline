@@ -281,6 +281,8 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 
 **Race your last finish.** After all eight plates, choose **Try again**. The [next ring arrow](docs/pace/moving.jpg) shows whether you're ahead or behind. **Time** counts from your first shot through the second hit at each ring. Under **Vs last**, a minus sign means faster. A timeout or an early retry keeps the same comparison. Leaving Creek run clears the times and keeps your best score.
 
+**Try four strafe hits.** On a [retry](docs/creek-strafe/prompt.jpg), stay in each ring and hold **A** or **D** as you hit the second plate. Start the step just before firing. If you need to reload, wait for it to finish before stepping. The [hit notice](docs/creek-strafe/hit.jpg) counts successful rings and the [report](docs/creek-strafe/report.jpg) underlines their names. This optional goal leaves your points and time bonus alone. [Watch a scripted four-hit retry](docs/creek-strafe/run.webm) against preset split times.
+
 ![Creek run retry report showing a quarter-second deficit at Truck and a finish 0.32 seconds faster](docs/pace/after.jpg)
 
 ## Steel drill
