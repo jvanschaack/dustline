@@ -310,6 +310,10 @@ function batch(){
  let g=geo;
  if(M[m].map&&geo===cube){g=cube.clone();let uv=g.attributes.uv;for(let i=0;i<uv.count;i++){let side=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(side<2?1.7:2),uv.getY(i)*1.4)}}
  let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
+ if(m==='weed'||m==='straw'){
+ o.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ grassCells.push({mesh:o,source:o.instanceMatrix.array.slice()})
+ }
  if(m==='glass')list.forEach((matrix,index)=>{
  let p=V().setFromMatrixPosition(matrix),size=V().setFromMatrixScale(matrix);
  panes.push({batch:o,index,matrix,p,size,box:new T.Box3().setFromCenterAndSize(p,size),broken:false})
@@ -498,7 +502,29 @@ function millWheel(){
  b(0xe5d9bc,0,0,.31,.26,.11,.26,tube,pi/2)
  })
 }
+const grassCells=[],grassCenter=V(),grassStep=2,fullField=220,grassRange={value:fullField};
+let lastGrassRange=fullField;
+function updateGrass(){
+ // Scale with magnification and follow the camera even during a replay.
+ let p=camera.position,range=playing?clamp(50/Math.tan(camera.fov*pi/360),55,fullField):fullField;
+ grassRange.value=range;
+ if(range===fullField&&lastGrassRange===fullField)return;
+ if(Math.abs(range-lastGrassRange)<=grassStep&&dist(p,grassCenter)<=grassStep)return;
+ grassCenter.copy(p);lastGrassRange=range;
+ // Keep fading in the shader every frame. Pad for both travel and zoom between uploads.
+ let limit=range===fullField?Infinity:(range+2*grassStep)**2;
+ for(let {mesh,source} of grassCells){
+ let dst=mesh.instanceMatrix.array,n=0;
+ for(let i=0;i<source.length;i+=16){
+ if((source[i+12]-p.x)**2+(source[i+14]-p.z)**2>limit)continue;
+ for(let j=0;j<16;j++)dst[n++]=source[i+j]
+ }
+ mesh.count=n/16;mesh.visible=n>0;
+ if(n)mesh.instanceMatrix.needsUpdate=true
+ }
+}
 function fieldWind(){
+ updateGrass();
  windTime.value=now;
  windStrength.value=[1,.68,1.42][opt.weather];
  for(let i=0;i<rotors.length;i++)rotors[i].rotation.z=i*.58-now*(.36+i*.033)-.14*Math.sin(now*.8+i)
@@ -514,7 +540,8 @@ function windmill(x,z){
 function grassShader(shader){
  shader.uniforms.windTime=windTime;
  shader.uniforms.windStrength=windStrength;
- shader.vertexShader='uniform float windTime,windStrength;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ shader.uniforms.grassRange=grassRange;
+ shader.vertexShader='uniform float windTime,windStrength,grassRange;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
  #include <begin_vertex>
  #ifdef USE_INSTANCING
    vec2 root=instanceMatrix[3].xz;
@@ -523,6 +550,7 @@ function grassShader(shader){
    float bend=(.084+.073*gust+.036*ripple)*windStrength*position.y*position.y*instanceMatrix[1].y;
    vec2 dir=vec2(.92,.39);
    transformed.xz+=bend*vec2(dot(instanceMatrix[0].xz,dir),dot(instanceMatrix[2].xz,dir));
+   transformed*=1.0-smoothstep(.8*grassRange,grassRange,distance(root,cameraPosition.xz));
  #endif`)
 }
 // Three double-sided blades share a root. The tip tint is baked into the geometry.
