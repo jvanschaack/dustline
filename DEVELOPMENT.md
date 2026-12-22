@@ -256,6 +256,14 @@ The drill adds a precision challenge with a personal record while keeping the or
 
 ## 33 · The last round
 
-On `codex/last-round`, bots no longer generate emergency pistol magazines. They remember nearby pouches for up to five seconds around obstacles, protect important orders and can switch to a knife for close combat. New jointed arm poses show the stance and strike, including in historical frames. Independent review found a dry bot waiting indefinitely at a crate while an enemy was visible. It now completes the capture unless threatened at close range. [Before](docs/field/lastbase000.jpg) · [Knife stance](docs/field/lastfinal000.jpg) · [Strike](docs/field/lastfinal012.jpg) · [Staged encounter](docs/field/recover.webm).
+In [PR #39](https://github.com/jvanschaack/dustline/pull/39), bots no longer generate emergency pistol magazines. They remember nearby pouches for up to five seconds around obstacles, protect important orders and can switch to a knife for close combat. New jointed arm poses show the stance and strike, including in historical frames. Independent review found a dry bot waiting indefinitely at a crate while an enemy was visible. It now completes the capture unless threatened at close range. [Before](docs/field/lastbase000.jpg) · [Knife stance](docs/field/lastfinal000.jpg) · [Strike](docs/field/lastfinal012.jpg) · [Staged encounter](docs/field/recover.webm).
 
 25 Node checks and 23 Chromium suites passed. The initial AI trial reached all 1,389 eligible visible pouches in six seconds per route. No bot knife kills occurred in 14 normal seeded matches. Starting both squads empty in 90-second trials produced 6, 7 and 9 knife kills in TDM, Cyber and Relay, with 7, 5 and 7 recoveries respectively. These stress cases exercise behavior that rarely occurs naturally.
+
+## 34 · Cyber field equipment
+
+On `codex/emp-stations`, the EMP is an original hard case with a beacon that pulses with the fuse tone. The case appears on the carrier's pack, including in replays. A segmented floor marking follows the 2.65 m interaction radius. Team terminals sit against existing solid walls, clearing a freestanding visual obstruction that provided no cover. The same reach and obstruction checks apply.
+
+Independent review found that a drop on a cab could strand the case above bots and a drop 3.51 m from a bridge center could send bots into the creek. Elevated props now shed the case onto nearby walkable ground. Deck and rail drops stay on the bridge. 25 Node checks and 23 Chromium suites passed, including 144 indoor recovery routes, 20 outdoor recoveries, side changes, replay visibility, defuse and range boundaries.
+
+[Old block](docs/cyber-gear/empoldtake.jpg) · [Case](docs/cyber-gear/empnewtake.jpg) · [Carrier](docs/cyber-gear/empnewescort.jpg) · [Site before](docs/cyber-gear/empoldplant.jpg) · [After](docs/cyber-gear/empnewplant.jpg) · [Armed](docs/cyber-gear/plant044.jpg) · [Scripted plant at dusk](docs/cyber-gear/plant.webm).

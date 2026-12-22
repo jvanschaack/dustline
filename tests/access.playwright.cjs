@@ -91,7 +91,64 @@ async function run() {
       assert.deepEqual([revives, plants], [1, 1], 'Rescue and plant from ' + [x, z]);
     assert.ok(results.drops >= 140);
     assert.deepEqual(results.failures, []);
-    console.log('Wall, doorway, smoke, 4 rescues and plants,', results.drops, 'drop recoveries passed.');
+    await page.evaluate(()=>{
+      function check(ok,why){if(!ok)throw Error(why)}
+      const recover=(origin,from)=>{
+        start();phase='live';now=5;dt=1/60;
+        const runner=units[1];units=[runner];runner.p.copy(from);
+        me.p.copy(origin);emp.carrier=me;damage(me,null,200,'Test');
+        for(let i=0;i<720&&!emp.carrier;i++){now+=dt;pathBudget=1;bot(runner)}
+        check(emp.carrier===runner,'unreachable '+origin.toArray()+' dropped at '+emp.p.toArray());
+      };
+      for(const {x,z,foot} of stairs){
+        const landing=caseLanding(V(x,3.3,z));
+        check(landing.y>=3.3&&landing.x===x&&landing.z===z,'upper drop moved downstairs');
+        const y=floorAt(foot.x,z,3.3);
+        check(caseLanding(V(foot.x,y,z)).y===y,'staircase drop moved');
+      }
+      for(const x of bridges)for(const side of [-1,1]){
+        for(const dx of [3.49,3.51,3.8])recover(V(x+side*dx,0,0),V(x,0,0));
+        recover(V(x+side*3.4,1.03,6),V(x,0,0));
+        check(caseLanding(V(x+side*4.5,-2.4,0)).y===-2.4,'creek drop moved onto bridge');
+      }
+      for(const [x,z] of [[8,31],[-8,31],[0,23],[0,39]])recover(V(0,2.11,31.19),V(x,0,z));
+      check(Math.abs(caseLanding(V(61,0,10)).x)<60,'drop beyond wall');
+      start();phase='live';now=5;dt=1/60;
+      const a=units[1],enemy=units[2];
+      a.p.set(0,1.05,1);emp.carrier=a;updateCase();animateUnit(a);
+      const past=recordFrame();
+      check(!emp.o.visible&&a.pack.visible&&!emp.light.intensity,'carrier case');
+      damage(a,enemy,200,'Test');updateCase();animateUnit(a);
+      check(!a.pack.visible&&emp.o.visible&&emp.p.y===0,'airborne drop');
+      animateUnit(a,past.s[1],past.t);animateUnit(enemy,past.s[2],past.t);
+      check(a.pack.visible&&enemy.pack.visible===false,'replay carrier visibility');
+      const old=emp.o;
+      for(let i=0;i<4;i++){
+        newRound();phase='live';now+=3;ends=now+120;
+        check(!old.parent&&old.children[0].geometry===emp.o.children[0].geometry,'case leak');
+        for(let j=0;j<2;j++)check(terminals[j].parent===dynamic&&terminals[j].position.equals(sites[j])
+          &&Math.sign(sites[j].z)===side(j),'wrong site after swap');
+        emp.carrier=me;updateCase();
+        const site=sites[1];
+        me.p.copy(site);me.p.z-=Math.sign(site.z)*(plantRadius+.03);
+        check(!interaction(me),'plant outside perimeter');
+        me.p.z+=Math.sign(site.z)*.06;
+        check(interaction(me)?.[0]==='Plant','no plant inside perimeter');
+        keys.KeyF=true;interact(me);now+=C.plant;interact(me);
+        check(emp.planted&&!emp.carrier,'plant failed');
+        roundLogic();updateCase();
+        const intensity=emp.light.intensity;
+        check(emp.o.visible&&emp.beacon.material===M.dot&&emp.p.equals(site),'armed socket');
+        now+=.2;updateCase();check(emp.light.intensity<intensity,'no pulse');
+        enemy.p.copy(site);interact(enemy);now+=C.defuse;interact(enemy);
+        updateCase();animateUnit(enemy);
+        check(!emp.planted&&enemy.pack.visible&&!emp.o.visible&&!emp.light.intensity,'defuse');
+      }
+      opt.mode=0;start();
+      check(!emp&&terminals.every(o=>!o.parent)&&units.every(a=>!a.pack),'Cyber leaked into TDM');
+    });
+    assert.deepEqual(errors,[]);
+    console.log('Wall, doorway, smoke, 4 rescues and plants,', results.drops, 'indoor drops, 20 outdoor recoveries, carrier and side swaps passed.');
   } finally {
     await browser.close();
   }
