@@ -538,6 +538,12 @@ Chrome 159 offline, from the middle to two pixels below the top and back at fixe
 
 ## 70 · Equipment in hand
 
-On `codex/throw-model`, check the frag, sticky, flash or smoke model in your gloved hand as you line up a throw. The fingers open and the wrist follows through for 230 ms. A new combat action takes priority. Reduced motion shows the item immediately and omits the follow-through. The geometry is procedural. Launch, fuse, collision and damage rules are unchanged.
+In [#77](https://github.com/jvanschaack/dustline/pull/77), check the frag, sticky, flash or smoke model in your gloved hand as you line up a throw. The fingers open and the wrist follows through for 230 ms. A new combat action takes priority. Reduced motion shows the item immediately and omits the follow-through. The geometry is procedural. Launch, fuse, collision and damage rules are unchanged.
 
 [Before](docs/equipment/before.jpg) · [Held](docs/equipment/frag.jpg) · [Release](docs/equipment/release.jpg) · [Comparison clip](docs/equipment/compare.webm). 27 Node tests and 13 Chromium suites passed. Compared all four models, dusk, portrait, 640×360, interrupted actions and reduced motion. Ready and recovered captures matched the earlier build.
+
+## 71 · Steel practice by range
+
+On `codex/range-course`, Steel and Swing show the active plate’s distance during a run and break down hits, centers, misses and accuracy by range afterward. A single tip responds to inactive plates, hip-fire misses or the range with the most misses. Each trigger counts once, even with the Bracken. Only personal bests persist.
+
+[Before](docs/practice/before.jpg) · [After at 640×360](docs/practice/after.jpg) · [Swing](docs/practice/swing.jpg). Matched 29-shot comparisons kept the original scores. 27 Node tests and ten Chromium suites passed, including storage, early retry, inactive plates, compact layout and shotgun pellets.

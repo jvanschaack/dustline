@@ -137,6 +137,10 @@ Choose **Steel drill** in the lobby to practice with your active kit. Press **M*
 
 Hit gold for **100 points** or the red center for **150**. Each hit lights the next plate. A shotgun blast scores once. Reserves are unlimited, but reloads still cost time.
 
+After the first shot, the clock panel shows the [active plate’s distance](docs/practice/range.jpg). The report groups shots by the distance to the gold plate. Hitting a different plate counts as a miss. Check **Next run** for a practice tip based on your shots.
+
+![Swing drill report showing five misses from 20–24 metres and a tip to track the gold plate through its swing](docs/practice/swing.jpg)
+
 To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T** for 0.7 seconds. Release early to cancel. Only completed runs count toward your personal best for each drill. On the results screen, tap **T** or choose **Try again** to repeat the drill. The middle button switches drills.
 
 ## Mouse and performance
