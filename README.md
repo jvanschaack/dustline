@@ -17,11 +17,11 @@
 
 To practice first, press **Tab** twice from Deploy and **Enter** to start Steel. Leaving a drill returns the keyboard to Deploy.
 
-You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
+You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**. On [narrow windows](docs/small-field/tall.jpg), the radar sits beside the score. In a [short window](docs/small-field/after.jpg), health and ammo share a row so you can see [grenade warnings](docs/small-field/frag.jpg) and [pickup prompts](docs/small-field/swap.jpg) around the sight.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
-Under **Conditions**, choose Day, Dusk, Overcast, Dust storm or Rain. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
+Under **Conditions**, choose Day, Dusk, Overcast, Dust storm, Rain or Creek fog. At dusk, look for the lit [depot entrance](docs/dusk/depot.jpg) and [station canopy](docs/dusk/canopy.jpg). During a [gust](docs/dust/gust.webm), distant silhouettes fade and bots lose sight of targets sooner. Listen for the wind to ease before attempting a long shot. Stepping indoors muffles the wind.
 
 ![Rain on the center road with the squad approaching the bridge](docs/rain/bridge.jpg)
 
@@ -69,7 +69,7 @@ The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/int
 
 Walk into the ring to claim it. Gold is open, blue is friendly, red is hostile and white is contested. Both teams inside stop scoring. One teammate holds the zone just as fast as a full squad. Each second you spend holding it earns 15 personal points. Kills count toward streaks.
 
-Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. At Windmill you get [13 seconds to head for Silos](docs/windmill-bank/holding.jpg), the longest crossing. The [hay beside the farmhouse](docs/windmill-bank/crossing.jpg) blocks a view across the creek, but rifle rounds can pass through. Look for the [Mill Creek sign](docs/station/sign-dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point.
+Every 40 seconds the zone moves through **Bridge → Mill Yard → Windmill → Silos → Station**. Watch for the next location and direction with ten seconds left. At Windmill you get [13 seconds to head for Silos](docs/windmill-bank/holding.jpg), the longest crossing. The [hay beside the farmhouse](docs/windmill-bank/crossing.jpg) blocks a view across the creek, but rifle rounds can pass through. Look for the [Mill Creek sign](docs/station/sign-dusk.jpg) on the last approach. The [fuel pumps](docs/station/pump.jpg) can be shot through. Hold **Tab** to compare time on the point. From the [south bank](docs/mill-front/bank.jpg), look for the wheat on the [Flour Mill sign](docs/mill-front/dusk.jpg). [Mill Yard](docs/mill-front/yard.jpg) sits just west of that building.
 
 **Watch the scout.** Hold **M** during a rotation warning. [Two blue chevrons](docs/scout/station.jpg) point from your scout toward the next zone. If everyone is busy at the warning, the squad checks once more with 7.5 seconds left. A rally takes priority and Hardcore hides the scout marker.
 

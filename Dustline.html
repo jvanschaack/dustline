@@ -965,6 +965,71 @@ function millFloor(x,z){
  part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
  }
 }
+// Each wall segment used to stretch its own tile across the gaps between
+// openings. All brick boxes are axis aligned. Carry the bond around a jamb
+// and through adjoining segments at 24 courses per floor.
+M.brick.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+ #if defined(USE_MAP) && defined(USE_INSTANCING)
+   vec3 brick=(instanceMatrix*vec4(position,1.)).xyz;
+   vMapUv=(abs(normal.y)>.5?brick.xz:abs(normal.x)>.5?brick.zy:brick.xy)/2.2;
+ #endif`)
+};
+function millFront(x,z,w,d){
+ // Painted metal with brass rivets, wheat ears and a chipped porcelain edge.
+ const panel=document.createElement('canvas'),g=panel.getContext('2d');
+ panel.width=1024;panel.height=128;
+ let navy='#113d40',brass='#ecac46',cream='#ffefc4';
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ rect(0,0,1024,128,'#17252a');
+ rect(3,3,1018,122,cream);rect(7,7,1010,114,navy);
+ for(let side of [-1,1]){
+ g.save();
+ if(side<0){g.translate(1024,0);g.scale(-1,1)}
+ for(let j=-1;j<=1;j++){
+ rect(25+Math.abs(j)*19,61+j*15,92-Math.abs(j)*19,6,j?cream:brass)
+ }
+ g.save();g.translate(178,107);
+ for(let k=-1;k<=1;k++){
+ g.save();g.rotate(k*.58);rect(-2,-76,4,77,brass);
+ for(let i=0;i<3;i++)for(let s of [-1,1]){
+ g.beginPath();g.ellipse(7*s,-40-i*14,4.6,10,.68*s,0,TAU);g.fill()
+ }
+ g.beginPath();g.ellipse(0,-80,5,10,0,0,TAU);g.fill();
+ g.restore()
+ }
+ g.restore();
+ for(let y of [20,108]){
+ g.fillStyle='#82938a';g.beginPath();g.arc(20,y,5,0,TAU);g.fill();rect(17,y-3,6,2,cream)
+ }
+ g.restore()
+ }
+ g.font='bold 90px Georgia,serif';
+ const mills='FLOUR MILL',metrics=g.measureText(mills);
+ g.save();g.translate(241,99);g.scale(542/metrics.width,74/(metrics.actualBoundingBoxAscent||66));
+ g.fillStyle='#051e27';g.fillText(mills,2,4);g.fillStyle=cream;g.fillText(mills,0,0);g.restore();
+ let seed=33,scratch=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<3200;i++){
+ let x=scratch()*1024,y=scratch()*128,edge=y<10||y>118;
+ rect(x,y,scratch()*(edge?17:5),scratch()*(edge?5:2),edge?'#763c27a0':'#27181454')
+ }
+ const map=new T.CanvasTexture(panel);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ M.flour=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16,roughness:.78});
+ for(let i=0;i<4;i++){
+ let angle=i*pi/2,side=i%2,half=(side?w:d)/2,length=side?d:w;
+ function face(material,u,y,offset,width,height,depth,geo){
+ let dx=[0,1,0,-1][i],dz=[1,0,-1,0][i];
+ part(material,x+u*dz+(half+offset)*dx,y,z-u*dx+(half+offset)*dz,width,height,depth,0,angle,0,geo)
+ }
+ face('dark',0,3.71,.19,8.28,.99,.09);
+ face('flour',0,3.71,.24,8.2,.93,1,shadePlane);
+ for(let s of [-1,1]){
+ let u=s*(length/2-.65);
+ face('slate',u,3.19,.178,.135,6.38,.13);
+ for(let y of [.46,3.12,6.08])face('dark',u,y,.191,.19,.09,.16)
+ }
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -1025,7 +1090,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
- if(type==='mill')millFloor(x,z);
+ if(type==='mill'){millFloor(x,z);millFront(x,z,w,d)}
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
@@ -7603,7 +7668,8 @@ function map(x,y,s,full=false,guide=false){
  ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(-2,2.3);ctx.lineTo(0,1.3);ctx.lineTo(2,2.3);ctx.fill();ctx.restore();
  ctx.strokeStyle='#ffffff63';ctx.lineWidth=1;ctx.strokeRect(x-s/2,y-s/2,s,s)
 }
-function relayHud(x,y){
+function relayHud(x,y,rise=0){
+ ctx.save();ctx.translate(0,-rise);
  let r=relay,c=relayColor(),left=Math.min(ends,r.until)-now,inside=inZone(me);
  let state=r.owner===2?'CONTESTED':r.owner===1?'ENEMY':r.owner===0?(inside?'HOLDING':'BLUE'):'OPEN';
  let title=(r.final?'FINAL  ·  ':'')+r.name.toUpperCase()+'   /   '+state;
@@ -7621,6 +7687,7 @@ function relayHud(x,y){
  ctx.save();ctx.translate(x+98,107);ctx.rotate(angle(watch.p,r.next)-watch.yaw);
  ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(0,2);ctx.lineTo(-5,5);ctx.fill();ctx.restore()
  }
+ ctx.restore();
  if(!me.dead&&!inside)marker(r.p.clone().add(V(0,2,0)),objectiveLevel(r.p,r.owner===0?'DEFEND':'TAKE'),c,true)
 }
 function objectiveLevel(p,name){
@@ -7648,6 +7715,12 @@ function empMarker(){
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
+// Side panels on narrow displays yield to objective and danger markers.
+function fieldOccupied(left,right,y){
+ let d=markerSpace.danger;
+ return d&&d.u>left-31&&d.u<right+31&&Math.abs(y-d.v)<42||
+ markerBoxes.some(b=>b.x+b.half>left&&b.x-b.half<right&&Math.abs(y-b.y+20)<23)
+}
 function marker(p,text,c,objective=false,progress=null,range=null){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
@@ -7661,13 +7734,19 @@ function marker(p,text,c,objective=false,progress=null,range=null){
  if(Math.abs(x-innerWidth/2)<85&&Math.abs(y-innerHeight/2)<80)y=innerHeight/2-81;
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(range??dist(p,me.p))+'m';
+ // Short fields have one clear row between the zone card and the reticle.
+ let strip=shortField();
+ if(strip){
+ y=innerHeight/2-12;
+ if(side)caption=side<0?'◀ '+caption:caption+' ▶'
+ }
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
  let half=w/2,u;
  let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
  for(let pass=0;pass<2;pass++){
  // Leave room below the map, radio calls and kill feed for off-axis objectives.
- if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
- if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
+ if(!strip&&x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
+ if(!strip&&x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
  let hazard=markerSpace.danger;
  if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
@@ -7691,7 +7770,7 @@ function marker(p,text,c,objective=false,progress=null,range=null){
  if(progress!==null)paint(u-half,y-11,w*progress,2,c);
  label(caption,u,y-20,14,c)
  }
- if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
+ if(strip||markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
  label(side?(side>0?'▶':'◀'):'◆',x,y+2,15,c)
  }
  else if(v.z>0&&v.z<1){
@@ -7748,6 +7827,13 @@ function warningPosition(g,x,y,returning){
  if(g.host===me)return {u:x-Math.min(108,x-30),v:y+47,angleTo:0};
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
+ if(hud.width<600){
+ // Compress the orbit vertically rather than placing rear threats on the ammo strip.
+ u=clamp(u,32,2*x-32);
+ v=y-Math.cos(angleTo)*Math.min(r,Math.max(38,y-(shortField()?117:127)));
+ if((me.action||returning||me.reload||me.reloadQueued||throwing?.i===0)&&v>y+12&&Math.abs(u-x)<120)u=x+(u<x?-120:120);
+ return {u,v,angleTo}
+ }
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
  if(v>y+10&&Math.abs(u-x)<113&&(returning||throwing?.frag))v=Math.max(v,y+(returning?87:105));
  if(Math.abs(u-x)<126)v=Math.max(v,relay?(relay.warned||relay.winIn)&&y>=210?154:130:112);
@@ -7919,8 +8005,19 @@ function rescueHud(x,y,helper){
  label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
  paint(x-136,y+18,272*elapsed/f.time,4,blue)
 }
+function shortField(){return hud.width<600&&hud.height<365&&!drill&&!me.dead}
+function shortAmmoWidth(w){return clamp(w-172,195,250)}
 function ammoPanel(a,w,h,small){
  let i=a.weapon,low=a.ammo[i]<5,pad=small?13:30;
+ if(shortField()){
+ let right=w-8,width=shortAmmoWidth(w),left=right-width,y=h-(captured()?21:51);
+ paint(left,y-15,width,30,ink);paint(left,y-15,3,30,gold);
+ label(W[i].name.toUpperCase(),left+9,y,14,white,'left','Arial Narrow',width-140);
+ label('G '+a.lethal+'  Q '+a.tactical,right-80,y,12,gold,'right');
+ label(a.ammo[i],right-47,y,19,low?gold:white,'right','Impact');
+ label('/ '+a.reserve[i],right-6,y,13,white,'right','Consolas',38);
+ return
+ }
  let width=small?178:225,height=small?57:74;
  let right=w-pad,left=right-width,bottom=h-(captured()?pad:36),top=bottom-height;
  let x=left+(small?11:16),edge=right-(small?10:14);
@@ -8061,8 +8158,12 @@ function hudDraw(){
  if(drawOpenMap())return;
  markerBoxes.length=nameBoxes.length=0;
  let w=hud.width,h=hud.height,x=w/2,y=h/2,a=me,hc=opt.hc&&!drill,scoping=scopeVisible();
- let small=w<900||h<520,pad=small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
+ let narrow=w<600&&!a.dead&&!drill,strip=shortField();
+ let small=w<900||h<520,pad=narrow?8:small?13:30,m=small?clamp(h*.25,90,120):clamp(h*.21,122,196);
+ if(narrow)m=Math.min(m,w-242,Math.round(w/4));
+ let boardX=narrow&&!hc?Math.max(x,pad+m+115):x;
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
+ if(narrow&&hc)top=relay?132:emp?94:76;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
  let row=small?22:26,limit=small?clamp(Math.floor((h-300)/row),2,5):6;
  // If the score leaves no room at the right, put the latest elimination above it.
@@ -8075,6 +8176,8 @@ function hudDraw(){
  // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
  let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
  let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
+ let rise=strip&&(danger||relay?.warned||relay?.winIn)?14:0;
+ if(rise)recent=[];
  let offer=!nearby&&offeredPrimary(),tightOffer=offer&&w<640&&h<560;
  markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
  ctx.clearRect(0,0,w,h);
@@ -8104,9 +8207,9 @@ function hudDraw(){
  if(!hc&&Math.max(hit,killed)>now)for(let j of [-1,1])for(let k of [-1,1])line(x+j*5,y+k*5,x+j*13,y+k*13,killed>now?red:white,2.3);
  if(emp&&phase==='live'){
  empMarker();
- if(emp.carrier===me&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
+ if(emp.carrier===me&&!narrow&&(!scoping||hc))label('CARRYING EMP',x,h-80,18,gold)
  }
- if(relay)relayHud(x,y);
+ if(relay)relayHud(boardX,y,rise);
  for(let b of units)if(b!==a&&b.down&&!b.team&&dist(a.p,b.p)<46){
  let helper=rescuer(b),caption=b.name,progress=null;
  if(helper===me)caption='+ '+b.name;
@@ -8140,7 +8243,10 @@ function hudDraw(){
  }
  if(!drill)squadNames(scoping);
  if(!hc&&aircraft.length&&phase==='live'&&!tab&&!targetingActive())hullReadout(x,y);
- if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
+ if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){
+ let bar=y+(strip?78:84);
+ paint(x-103,bar,206,6,ink);paint(x-103,bar,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)
+ }
  if(nearby){
  paint(x-88,y+33,176,28,ink);
  let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):'[E]  THROW BACK';
@@ -8151,7 +8257,12 @@ function hudDraw(){
  }else if(offer){
  let k=offer.primary,{names,id}=attachmentView(k);
  let width=Math.min(w-(tightOffer||h>=560?16:360),330),cy=Math.min(y+64,h-112);
- if(a.reload||a.reloadQueued)weaponHint(a,x,h>=424?cy+34:h>=340?cy-34:y-36);
+ if(a.reload||a.reloadQueued){
+ // The compact ammo strip leaves space below the offer for a reload.
+ // The area above the sight may already show a rotation and its target.
+ if(strip)cy=Math.min(cy,h-116);
+ weaponHint(a,!strip&&h<350?104:x,strip?cy+32:h>=424?cy+34:h>=350?cy-34:y)
+ }
  paint(x-width/2,cy-14,width,28,ink);
  paint(x-width/2+4,cy-10,20,20,gold);
  label('Y',x-width/2+14,cy,15,'#111a1d');
@@ -8179,26 +8290,39 @@ function hudDraw(){
  if(!hc&&!drill){
  map(pad+m/2,pad+m/2,m);if(!small)label('MILL CREEK',pad,m+47,13,white,'left','Consolas');
  let stance=a.slide>now?(a.proneExit?'SLIDE › PRONE':'SLIDE'):a.lower===1&&a.speed>C.speed?(a.tac>now?'TAC SPRINT':'SPRINT'):['STAND','CROUCH','PRONE'][a.stance];
- let bar=Math.min(148,w-2*pad-184);
- paint(pad,h-43,bar,7,ink);paint(pad,h-43,a.hp*bar/100,7,white);label('+ '+Math.ceil(a.hp),pad,h-62,23,white,'left');
- label(stance,pad+bar,h-61,12,white,'right','Arial Narrow',Math.max(36,bar-60));
- // Keep the center lane clear while inspecting a pouch on a short screen.
+ let health=strip?Math.min(148,w-24-shortAmmoWidth(w)):narrow?Math.min(148,w-209):148;
+ let base=strip?h-(captured()?6:36):h-36;
+ paint(pad,base-7,health,7,ink);paint(pad,base-7,a.hp*health/100,7,white);
+ label('+ '+Math.ceil(a.hp),pad,base-(strip?20:26),narrow?18:23,white,'left');
+ label(stance,pad+health,base-(strip?19:25),12,white,'right','Arial Narrow',health-51);
+ let slim=narrow&&w<485&&h<456;
  if(!tightOffer)for(let j=0;j<3;j++){
- let n=a.kit.s[j],ok=a.awards.includes(n),width=small?150:176,height=small?22:30;
+ let n=a.kit.s[j],ok=a.awards.includes(n),width=slim?Math.min(114,x-91):small?150:176,height=slim?18:small?22:30;
  let X=w-pad-width,Y=h-(small?176:222)+j*(height+4);
+ if(strip)Y+=Math.max(0,310-h);
+ if(narrow&&fieldOccupied(X,w-pad,Y+height/2))continue;
  paint(X,Y,width,height,ink);paint(X,Y+height-2,width*(ok?1:Math.min(1,a.streak/cost[n])),2,ok?gold:white);
+ if(slim){
+ label('['+(j+3)+'] '+['UAV','DROP','AIR','HELO'][n],X+5,Y+height/2,12,ok?gold:white,'left','Arial Narrow',width-22);
+ label(cost[n],w-pad-5,Y+height/2,12,gold,'right');
+ continue
+ }
  label('['+(j+3)+']  '+(small?'':['⌁','▣','✈','✜'][n]+'  ')+streak[n].toUpperCase(),X+8,Y+height/2,small?12:13,ok?gold:white,'left');label(cost[n],w-pad-8,Y+height/2,13,gold,'right')
  }
  }
- if(!tightOffer&&a.bonus!=null)label('[6]  '+streak[a.bonus].toUpperCase(),w-pad,h-(small?191:237),small?13:15,gold,'right');
+ let bonusY=h-(small?191:237);
+ if(!tightOffer&&a.bonus!=null&&(!narrow||!fieldOccupied(w-pad-106,w-pad,bonusY)))label('[6]  '+streak[a.bonus].toUpperCase(),w-pad,bonusY,small?13:15,gold,'right');
  if(rally&&!tightOffer){
  let here=0;
  for(let [ally,p] of rally.goals)if(atRally(ally,p))here++;
- let y=h-(hc?52:102);
- let width=small?164:193;
+ let y=strip?h-86:h-(hc?52:102);
+ let width=strip?Math.min(164,x-115):small?164:193;
  paint(pad,y-13,width,26,ink);paint(pad,y+11,width*(rally.end-now)/rallyDuration,2,blue);
+ if(width<156)label('[T] '+here+'/'+rally.goals.size,pad+width/2,y,12,blue,'center','Arial Narrow',width-4);
+ else{
  label('RALLY  '+here+'/'+rally.goals.size,pad+8,y,small?12:14,blue,'left');
  label('[T]  CANCEL',pad+width-8,y,12,white,'right')
+ }
  }
  if(!hc||a.reload)ammoPanel(a,w,h,small);
  }else{
@@ -8237,8 +8361,16 @@ function hudDraw(){
  }
  if(drill)drillHud(x,y);
  else{
+ ctx.save();ctx.translate(boardX-x,-rise);
  paint(x-111,19,222,44,ink);
- for(let j of [0,1]){let c=j?red:blue,u=x+(j?79:-79);paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');if(opt.mode===1)label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)}
+ for(let j of [0,1]){
+ let c=j?red:blue,u=x+(j?79:-79);
+ paint(u-32,19,64,3,c);label(score[j],u,42,26,c,'center','Impact');
+ if(opt.mode===1){
+ if(narrow)paint(u-23,65,46,16,ink);
+ label(units.filter(a=>a.team===j&&!a.dead).length+' UP',u,72,12,c)
+ }
+ }
  let armed=phase==='live'&&emp?.planted,fuse=armed?emp.end-now:0;
  label(timeStr(armed?fuse:ends-now),x,35,21,armed&&fuse<=10?red:white,'center','Consolas');
  let salvageLabel='SALVAGE  /  '+salvageLimit;
@@ -8246,16 +8378,18 @@ function hudDraw(){
  if(ends-now-C.time/2<=15)salvageLabel='SWAP  '+timeStr(ends-now-C.time/2);
  else if(Math.max(...score)>=salvageSwitch-2)salvageLabel='SWAP AT '+salvageSwitch
  }
- label(armed?'EMP ARMED':relay?'RELAY  /  90':opt.mode===3?salvageLabel:opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
+ label(armed?'EMP ARMED':narrow&&emp?.carrier===me?'CARRYING EMP':relay?'RELAY  /  90':opt.mode===3?salvageLabel:opt.mode?'ROUND '+round:'TDM  /  75',x,54,11,gold);
  if(armed)paint(x-111,63,222*clamp(fuse/C.fuse,0,1),3,fuse<=10?red:gold);
+ ctx.restore();
  if(relay&&a.dead)relayHud(x,y);
  let ticks=small||w<1050?2:4;
  let hideCompass=opt.captions&&!a.dead&&!tab&&!targetingActive()&&!drill&&phase==='live'&&
- !(markerSpace.danger?.v<175)&&captionHud(x,h,pad,hc?0:m);
+ !(markerSpace.danger?.v<175)&&captionHud(boardX,h,pad,hc?0:m);
+ if(narrow&&(strip||boardX!==x))hideCompass=true;
  if(!hideCompass&&!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
  let feedWidth=compactFeed?Math.min(w-144,196):small?Math.min(196,x-128):269;
- let edge=compactFeed?x+feedWidth/2:w-pad,size=small?12:14;
+ let edge=compactFeed?boardX+feedWidth/2:w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
  let Y=compactFeed?9:(small?34:42)+j*row,space=feedWidth*.325-10;
  let height=compactFeed?18:row-2;
@@ -8264,9 +8398,10 @@ function hudDraw(){
  label((small?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white,'center','Arial Narrow',feedWidth*.35);
  label(f.b.name,edge-6,Y,size,teamColor(f.b),'right','Arial Narrow',space)
  });
- if(fps)label(fps+' FPS',w-pad,small?12:15,12,white,'right','Consolas');
+ if(fps&&(!narrow||boardX+157<w-pad))label(fps+' FPS',w-pad,small?12:15,12,white,'right','Consolas');
  notices.forEach((p,j)=>{
- label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
+ if(narrow&&fieldOccupied(pad,x-58,top+j*spacing))return;
+ label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-(narrow?58:120)))
  });
  if(targetingActive())strikeMap(w,h);
  }
