@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return live grenades, use the lower bridge routes and change classes between lives. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Downed players see help coming. Crates can resupply a group. Players can return frags, rip off a live charge, use the lower bridge routes and change classes between lives. Creek run retries compare each ring against the last finish. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. Squadmates can watch different approaches to a rally. Footsteps and gunshots respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Test charge removal while moving, check scoped rendering in crowds and review objective match results.
+1. Check bot reactions to loose frags and broken windows. Preserve short throws, cover and the element of surprise.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1067,6 +1067,30 @@ In one staged crossing the charge used to pass through the target, leaving 59 HP
 
 ## 145 · Race the last finish
 
-On `codex/creek-pace`, Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
+In [#153](https://github.com/jvanschaack/dustline/pull/153), Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
 
 A scripted pair of runs finished in 9.20 and 8.88 seconds for 1,400 and 1,410 points, unchanged from the baseline. The second was 0.15 ahead at Road and 0.25 behind at Truck. The tip correctly found a 0.40-second loss on that leg. Passed 27 Node checks and 14 browser suites including first-shot misses, ties, eight layouts and repeated restarts. [Before](docs/pace/before.jpg) · [Live gap](docs/pace/moving.jpg) · [Report](docs/pace/after.jpg) · [320×300](docs/pace/compact.jpg)
+
+## 146 · Recognize the Mill from upstairs
+
+In [#154](https://github.com/jvanschaack/dustline/pull/154), steel supports and an overhead shaft connect two static belt drives at the Mill. The plank deck fits around the stairwell. All details use existing materials and geometry. The Depot stays distinct.
+
+Twelve matched daylight and dusk views averaged 0.33 more draws and 411 more triangles. Scenery batches stayed at 43, with no new textures. Matched exterior, Depot and overwatch images were identical. All 889 colliders, 14,161 navigation cells and 184 panes matched. The climb and turn kept the same positions and health at 94 samples. Passed 27 Node checks and 15 Chromium suites. [Before](docs/mill-interior/before.jpg) · [After](docs/mill-interior/after.jpg) · [Dusk](docs/mill-interior/drive.jpg) · [Matched climb](docs/mill-interior/compare.webm)
+
+## 147 · See your best before deploying
+
+In [#155](https://github.com/jvanschaack/dustline/pull/155), Play shows your best kills, Cyber objectives, time held or radios taken above the selected mode after the first positive result. The arrows and Deploy describe the record to screen readers. A blocked-storage notice stays in the header. A shorter panel keeps the title and controls visible together at 320×300. No changes to scoring or the save format.
+
+The previous lobby hid a saved result until another match ended. Scripted scores, returns to Play, profile import, reload, keyboard focus and blocked storage now pass. The standalone round test also caught the placement of the shared record lookup. Moved it beside scoring. Passed 27 Node checks and 16 Chromium suites. [Before](docs/lobby-best/before.jpg) · [Relay](docs/lobby-best/after.jpg) · [Salvage](docs/lobby-best/salvage.jpg) · [Short screen before](docs/lobby-best/clipped.jpg) and [after](docs/lobby-best/small.jpg)
+
+### Design review
+
+Creek run now gives players a reason to retry besides the points total. Keep these comparisons quick and local. A glance in Play is enough for a returning player. Industrial details make the Mill easy to distinguish from the Depot. The next priority is what a player can get defenders to do with a grenade or a breaking window. Preserve opportunities to surprise a distracted squad. Collect more human match feedback before changing timers or scoring.
+
+A separate offline Chrome check at `ddda96c` ran 20 cycles with 80 match starts, 40 round changes, 60 drills and 60 retries. Over the last eight cycles the WebGL counts stayed at 421 buffers, 341 vertex arrays and 67 programs. Post-collection heap changed from 9.28 to 9.44 MiB. No lost contexts or failed resets. Short stepped sessions excluded audio and pointer capture.
+
+## 148 · Move away from a live frag
+
+On `codex/frag-escape`, a stationary bot can react to a recent bounce once a frag stops nearby. A clear blast path and serious danger are required. After the usual reaction delay, the bot looks for one short level escape, leaving room for teammates and preferring the Relay zone. Defuses, rescues, firefights, scouts and radio runs take priority. No fuse prediction.
+
+Ten staged flanking and smoke throws against six Relay defenders caused 21 deaths before and none after. Of 60 exposures, 28 prompted movement and all defenders stayed in the zone, averaging 38 HP afterward. Five short cooks still caused ten deaths. The bridge deck protected all 30 underpass cases. In eight matched pairs of full 6v6 games at 45 Hz, only three evasions started in 197 throws on the new side. Five pairs ended identically. The other three diverged, too few to infer balance. Passed 27 Node checks and 23 Chromium suites. [Before](docs/frag-escape/before.jpg) · [After](docs/frag-escape/after.jpg) · [Blast](docs/frag-escape/blast.jpg) · [Scripted comparison](docs/frag-escape/compare.webm)

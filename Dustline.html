@@ -16,6 +16,10 @@ nav button{height:100%;position:relative;color:#dde1df}nav button.active{color:v
 .tag{margin-left:auto;font:600 11px Consolas,monospace;letter-spacing:1.4px;gap:10px}.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#98edac;box-shadow:0 0 10px #76fe92}
 main{flex:1;display:flex;align-items:center;padding:20px var(--edge);overflow:auto;position:relative}section{margin:auto 0;width:clamp(350px,min(33vw,57vh),600px)}.line{justify-content:space-between;gap:10px}
 .kicker{color:var(--gold);display:flex;align-items:center;gap:10px;letter-spacing:2.5px}.kicker:before{content:"";display:inline-block;width:24px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 9px)}
+.lobbyBest{font-size:clamp(12px,1vw,16px);letter-spacing:1px;white-space:nowrap;min-width:0}
+.lobbyBest span{color:#f8f7ef;overflow:hidden;text-overflow:ellipsis}
+.lobbyBest:before{flex:none}
+@media(max-width:420px){.lobbyBest{letter-spacing:.4px;gap:7px}.lobbyBest:before{display:none}}
 .arrows{gap:6px}.arrows button{width:32px;height:30px;border:1px solid #ffffff57;background:#171e2266}.arrows button:hover{border-color:var(--gold)}
 h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label);margin:.15em 0;text-transform:uppercase;letter-spacing:.01em}h1{margin-left:-.04em}p{margin:0 0 3.4vh;color:#d4d7d5;font-size:clamp(14px,1.12vw,20px)}
 .row{border-top:1px solid #ffffff36;min-height:clamp(37px,6.05vh,74px);letter-spacing:1.15px;gap:13px;font-size:clamp(13px,1.05vw,19px)}.row:last-of-type{border-bottom:1px solid #ffffff36}.row>svg{color:#cad0d0;width:1.47em;height:1.47em}
@@ -27,7 +31,10 @@ h1,h2,h3{font:normal italic clamp(58px,min(6.1vw,9.65vh),116px)/.97 var(--label)
 .wide{width:min(740px,88vw);padding:24px 32px;background:#0b141bed;border-left:3px solid var(--gold)}select{background:#233139;padding:9px;width:100%;font-size:15px;margin-top:4px}label{font:600 12px "Arial Narrow",Arial;letter-spacing:1.4px;text-transform:uppercase;color:#bec9ce}select{color:#fff}input{accent-color:var(--gold);width:42%;margin-left:auto}table{width:100%;border-collapse:collapse;text-align:right;font:14px Consolas,monospace}td,th{padding:5px 7px}td:first-child,th:first-child{text-align:left}tr:nth-child(odd){background:#ffffff0b}th{color:#aaa;font-size:11px}#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:95vh;overflow:auto;width:min(94vw,940px);z-index:2}#board h2{margin:0 0 12px}#board p{margin-bottom:12px}#board .primary{margin-top:12px}
 [hidden]{display:none!important}@media(max-width:800px){.tag,#place{display:none}nav{gap:14px}.brand{margin-right:24px}nav button{font-size:11px;letter-spacing:1px}section{max-width:86vw}.grid{gap:8px}.panel{padding:18px}}
 .tag.warning{color:var(--gold)}.tag.warning:before{background:currentColor;box-shadow:none}
-@media(max-width:800px){.tag.warning{display:flex;position:absolute;right:12px;top:66px;background:#111b21;padding:5px 9px;z-index:1;font-size:10px}}
+@media(max-width:800px){
+ .tag.warning{display:block;font-size:10px;text-align:right;letter-spacing:.5px;max-width:110px}
+ header:has(.tag.warning) nav{flex-shrink:0;margin-right:8px}
+}
 input:focus-visible{outline:2px solid white}
 button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -50,7 +57,7 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide select{font-size:14px;padding:4px 5px;margin-top:2px}
  .wide label{font-size:11px}.wide small{margin-top:6px}
  .help{min-height:26px;font-size:13px}
- .tag.warning{top:52px}#place{bottom:10vh}
+ #place{bottom:10vh}
 }
 @media(max-width:1200px),(max-height:670px){
  .step{width:49%}.step b{font-size:14px;letter-spacing:.6px}
@@ -296,7 +303,9 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
 }
 @media(max-height:410px){
  main>section:not(.wide) .line:has(.arrows){float:right;margin-top:10px}
- main>section:not(.wide) .line:has(.arrows) .kicker{display:none}
+ main>section:not(.wide) .line:has(.arrows) .kicker:not(.lobbyBest),.lobbyBest:before{display:none}
+ .lobbyBest{display:block;text-align:right;font-size:11px;line-height:1.25;letter-spacing:.4px;max-width:105px}
+ .lobbyBest span{display:block}
  main section:not(.wide) p{clear:right;font-size:13px}
  .bench .wide{padding-block:5px}
  .bench .wide small{line-height:12px}
@@ -341,6 +350,13 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .wide .row{min-height:24px}
  main>.wide{padding-block:5px}
  main>.wide h2{display:none}
+}
+@media(max-height:339px) and (max-width:580px){
+ main section:not(.wide){padding-block:2px}
+ main>section:not(.wide) .line:has(.arrows){margin-top:2px}
+ main section:not(.wide) .row{min-height:22px}
+ main section:not(.wide) p{font-size:12px;line-height:1.1}
+ main section:not(.wide) .primary{height:29px;margin-top:3px}
 }
 .profileLink,#profileClose{color:#e6edf0;font:700 12px "Arial Narrow",Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border:1px solid #ffffff54}
 .profileLink:hover,#profileClose:hover{color:var(--gold);border-color:currentColor}
@@ -903,6 +919,36 @@ function barnLoft(x,z){
  patch('trim',.79,9.71,pi/4);
  patch('red',.45,9.69)
 }
+function millFloor(x,z){
+ // Short end decks meet the long planks on either side of the stairwell.
+ part('threshing',x+1.5,3.3,z,13,1,19,0,0,0,decking);
+ const axle=x+2.64;
+ part('slate',axle,6.32,z,.14,18.6,.14,pi/2,0,0,tube);
+ for(let s of [-1,1]){
+ part('threshing',x-6.5,3.3,z+s*6.25,6.5,1,3,0,pi/2,0,decking);
+ // Steel bents carry the line shaft above a standing jump.
+ const beam=z+s*3.135,face=z+s*9.325;
+ part('slate',x,6.49,beam,15.68,.16,.13);
+ part('dark',x,6.409,beam,15.68,.047,.35);
+ part('ochre',axle,6.32,beam,.34,.26,.27);
+ for(let t of [-1,1]){
+ part('slate',x+t*7.82,4.88,beam,.09,3.16,.32);
+ part('ochre',x+t*7.81,3.94,beam,.1,.18,.33);
+ part('slate',x+t*7.45,6.36,beam,.84,.1,.17,0,0,-t*.26)
+ }
+ for(let [m,y,h] of [['slate',3.46,.32],['ochre',3.63,.045]]){
+ part(m,x,y,face,15.7,h,.09);
+ part(m,x+s*7.825,y,z,.09,h,18.6)
+ }
+ // Belt drives sit against the brick piers between window bays.
+ part('slate',axle,4.77,face,1.8,.09,1.8,pi/2,0,0,tube);
+ part('slate',axle,6.32,face,.32,.09,.32,pi/2,0,0,tube);
+ for(let t of [-1,1])part('dark',axle+t*.466,5.8,face,.084,1.39,.112,0,0,t*.497);
+ for(let i=0;i<3;i++)part('ochre',axle,4.77,face-s*.05,1.53,.12,.03,0,0,i*pi/3);
+ part('dark',axle,4.77,face-s*.068,.38,.38,.036,0,0,pi/4);
+ part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -963,6 +1009,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
+ if(type==='mill')millFloor(x,z);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
@@ -2512,7 +2559,7 @@ function spawn(a,loadout){
  if(rank>bestRank||rank===bestRank&&value>best){bestRank=rank;best=value;a.p=p;exit=lane}
  }
  }
- a.radio=null;
+ a.radio=a.escape=null;
  a.droppedAmmo=false; // A Cyber revive keeps the original life and its drop.
  a.recoveryGoal=a.supplyGoal=null;
  if(a===me){a.travel=V();a.lower=a.nextPass=0;a.runTap=a.stayLow=a.proneExit=a.reloadQueued=a.shellTap=a.dryClick=false}
@@ -2853,7 +2900,7 @@ function damage(b,a,n,weapon,head=false,earnsStreak=!a?.dead,report=a?.p,source=
  // Discard queued jumps and prevent a revive from resuming an old climb.
  if(b.grounded)b.vy=0;
  if(b.mantle){b.mantle=null;b.grounded=false;b.vy=0}
- b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
+ b.dead=now;b.hp=0;b.deaths++;b.action=b.post=b.withdraw=b.escape=null;b.down=opt.mode===1;b.fall=source&&dir(b.yaw).dot(b.p.clone().sub(source))>0?-1:1;
  if(b===me&&emp)emp.takeFrom=null;
  if(emp?.carrier===b){
  emp.carrier=null;emp.p=caseLanding(b.p);
@@ -4433,7 +4480,10 @@ function moveGrenade(g){
  }
  if(g.i===1)g.o.quaternion.setFromUnitVectors(V(0,0,1),hit.n);
  let speed=g.v.dot(hit.n);
- if(!g.bounced||speed< -1)sound(378,.075,.19,g.p,.8);
+ if(!g.bounced||speed< -1){
+ sound(378,.075,.19,g.p,.8);
+ if(!g.i)g.rattle=now
+ }
  g.bounced=true;
  // Reflect only the normal component. Keep sliding along an angled wall.
  g.v.multiplyScalar(.57).addScaledVector(hit.n,-speed*(hit.n.y>.7?.96:1));
@@ -5221,10 +5271,11 @@ function start(practice=false,opening=1,testSlot){
  {Revive:0,Defuse:0,Plant:0,pickups:0}:opt.mode===3?{}:{zones:0,reached:0,contested:0};
  newRound()
 }
+const matchBestKeys=['tdmBest','cyberBest','relayBest','salvageBest'];
 function matchBest(){
  let mode=opt.mode,top=Math.max(...score);
  if(mode===1?top<C.wins:now<ends&&top<(mode===2?relayLimit:mode===3?salvageLimit:C.limit))return;
- let key=['tdmBest','cyberBest','relayBest','salvageBest'][mode],previous=opt[key];
+ let key=matchBestKeys[mode],previous=opt[key];
  let value=mode===0?me.kills:mode===1?me.plants+me.defuses+me.revives:mode===3?me.taken:Math.floor(me.held+1e-7);
  if(value>previous){opt[key]=value;save()}
  if(value||previous)return {mode,value,previous}
@@ -5816,14 +5867,59 @@ function rallyFacing(a,front){
  watch.set(a,best);
  return best
 }
+// A short dash along the current floor. Prefer a clear lane inside the
+// Relay ring, including a little room for the other guards to brake.
+function escapeStep(a,g){
+ let hold=relay&&inZone(a),start=dist(a.p,g.p),best=start,goal;
+ let mates=units.filter(b=>b!==a&&!b.dead&&b.team===a.team);
+ for(let step of coverSteps){
+ let p=a.p.clone();
+ for(let i=1;i<=7;i++){
+ p.add(step);
+ let range=dist(p,g.p);
+ if(range<=start||Math.abs(p.x)>59||Math.abs(p.z)>59||
+ Math.abs(floorAt(p.x,p.z,p.y,0)-p.y)>.05||!clear(p.x,p.y,p.z,C.height[0]))break;
+ if(mates.some(b=>b.p.distanceToSquared(p)<.67**2||b.escape?.goal?.distanceToSquared(p)<.9**2))break;
+ let value=Math.min(range,a.hp<=50?6:4)-.12*i-(hold&&!inZone({p})?1.5:0);
+ if(value>best){goal=p.clone();best=value}
+ }
+ }
+ return goal
+}
+function evadeFrag(a,think){
+ let plan=a.escape;
+ if(plan&&(!plan.g.stuck||!grenades.includes(plan.g)))plan=a.escape=null;
+ if(!plan&&think&&a.speed<.7){
+ for(let g of grenades){
+ // Respond to a nearby impact, never the thrower's position, flight
+ // prediction or exact fuse. Cover blocks the blast, smoke does not.
+ if(g.i!==0||!g.stuck||g.rattle==null||now-g.rattle>.6||g.a!==a&&!opt.hc&&g.a.team===a.team||
+ a.p.distanceToSquared(g.p)>=grenadeRadius**2||blastDamage(g.p,a,grenadeRadius)<.9*a.hp)continue;
+ plan=a.escape={g,react:now+C.reaction[opt.diff]};break
+ }
+ }
+ if(!plan||now<plan.react)return false;
+ if(!plan.goal){
+ if(a.speed<=.7&&blastDamage(plan.g.p,a,grenadeRadius)>=.9*a.hp)plan.goal=escapeStep(a,plan.g);
+ if(!plan.goal){a.escape=null;return false}
+ a.path=[];a.nextPath=a.stuck=0
+ }
+ let v=plan.goal.clone().sub(a.p).setY(0);
+ a.scoped=false;a.stance=0;
+ let speed=v.length()>.23?botSpeed(a):0;
+ movement(a,v.normalize(),speed);
+ return true
+}
 function bot(a){
- if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
+ let think=now>a.nextThink;
+ if(think){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
  if(emp)planRescues();
  let defending=emp?.planted&&a.team!==emp.team;
  if(defending)planDefuse();
  let runner=defending&&emp.defuser===a;
  if(interact(a,emp?a.aid:null)){
+ a.escape=null;
  if(a.action?.name==='Revive'||a.action?.name==='Defuse'||a.action?.name==='Plant'){
  let p=a.action.name==='Plant'?sites[1-a.team]:a.action.target.p;
  a.scoped=false;a.stance=+inReach(a,p,C.height[1]);
@@ -5831,6 +5927,11 @@ function bot(a){
  a.pitch=mix(a.pitch,-.54,Math.min(1,dt*8))
  }
  movement(a,V(),0);return
+ }
+ if(a.escape||think&&grenades.length){
+ if(b||runner||a.aid?.down||a.guard?.down||emp?.carrier===a||relay?.scouts.includes(a)||
+ a.radio?.until>now||a.safe>now||a.blind>now||!a.grounded)a.escape=null;
+ else if(evadeFrag(a,think))return
  }
  let screening=emp&&!b&&screenRescue(a);
  if(!screening&&a.awards.length&&rand()<dt*.52){
@@ -6451,6 +6552,14 @@ function settings(){
  for(let [k,l,min,max,inc] of sliders)s+='<div class="row">'+l+'<input aria-label="'+l+'" type="range" value="'+opt[k]+'" min="'+min+'" max="'+max+'" step="'+inc+'" oninput="opt.'+k+'=+this.value;this.nextSibling.textContent=this.value;save()" onchange="resize()"><b style="width:40px">'+opt[k]+'</b></div>';
  return s+toggle('toggleAim','Toggle aim','reticle')+toggle('shadows','Sun shadows','sun')+toggle('darkFlash','Dark flashbangs','moon')+toggle('reduceMotion','Reduce camera motion','still')+toggle('captions','Combat captions','captions')+primary('Done','menu(0)')+'</section>'
 }
+function modeKicker(){
+ const mode=opt.mode,value=opt[matchBestKeys[mode]];
+ if(playing||!value)return '<div class="kicker">'+(playing?'Paused':'Game mode')+'</div>';
+ const unit=[value===1?'kill':'kills',value===1?'objective':'objectives','held',value===1?'radio taken':'radios taken'][mode];
+ const stat=(mode===2?timeStr(value):value)+' '+unit;
+ const label='Personal best · '+stat+(mode===1?' (plants, defuses and revives)':'')+(canSave?'':' · Session only');
+ return '<div class="kicker lobbyBest" id="lobbyBest" role="note" aria-label="'+label+'" title="'+label+'">Best <span>'+stat+'</span></div>'
+}
 function menu(p=0,edit){
  stopCombatAudio();
  menuDirty=true;
@@ -6470,7 +6579,8 @@ function menu(p=0,edit){
  let shown=testing?drill.testSlot:opt.slot;
  $('foot').textContent=(testing?'TESTING':p===1?'EQUIPPED':'LOADOUT')+'  /  '+classes[shown].toUpperCase()+'    •    '+W[opt.kits[shown].w].name.toUpperCase();
  $('place').hidden=p!==0;$('place').innerHTML='<div class="micro">'+icon('pin')+' Mill sector &nbsp; / &nbsp; 01</div><h2>Mill Creek</h2><small>38° 29′ N &nbsp; 97° 37′ W</small>';
- $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line"><div class="kicker">'+(playing?'Paused':'Game mode')+'</div>'+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>'
+ $('main').innerHTML=p===2?settings():p===1?loadout():'<section><div class="line">'+modeKicker()+(playing?'':'<div class="arrows">'+arrow('mode',-1)+arrow('mode',1)+'</div>')+'</div><h1>'+options.mode[opt.mode]+'</h1><p>'+(opt.mode===3?'Take red radios to score. Save blue radios to deny points. First to '+salvageLimit+' wins.':opt.mode===2?'Hold the rotating zone without enemies. First to 90 seconds wins.':opt.mode?'Arm the EMP or eliminate the enemy. First to 6 rounds.':'First team to 75 kills wins. Respawns enabled.')+'</p>'+(playing?'<div class="row">'+(opt.allies+1)+' VS '+opt.enemies+' &nbsp; / &nbsp; '+options.diff[opt.diff]+(opt.hc?' • HARDCORE':'')+'</div>':row('diff','Bot difficulty','rank')+row('allies','Allied bots','people')+row('enemies','Enemy bots','people')+toggle('hc','Hardcore','skull')+row('weather','Conditions','sun'))+primary(playing?'Resume':'Deploy','deploy()')+'<small>'+(opt.weather===3?'Gusts shorten sight lines for both teams.':'')+'</small></section>';
+ if($('lobbyBest'))for(const button of $('main').querySelectorAll('.arrows button,.primary'))button.setAttribute('aria-describedby','lobbyBest');
  if(drill&&p===0)$('main').innerHTML='<section><div class="kicker">Paused</div><h1>'+(drill.run?'Creek<br>Run':(drill.moving?'Swing':'Steel')+'<br>Drill')+'</h1><p>'+(drill.run?'Shoot two gold plates from each ring. Finish all eight for a time bonus.':'Hit the gold plate. A center hit earns 50 extra points.')+'</p>'+primary('Resume','deploy()')+'</section>';
  if(edit!=null)$('main').querySelector('select').focus();
  else if(navFocus)$('nav').children[p].focus();
