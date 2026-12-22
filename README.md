@@ -123,7 +123,7 @@ Hold **G** for lethal equipment or **Q** for tactical equipment. Check the item 
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm).
+The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. **Dark flashbangs** also dims the glow of [explosions](docs/blasts/compare.webm).
 
 ### Squad tactics and resupply
 
