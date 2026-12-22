@@ -3239,6 +3239,33 @@ function heardReport(a,b){
  let step=b.noise;
  return step?.until>now&&(!shot||step.at>shot.at)&&dist(a.p,step.p)<13?step:shot
 }
+const coverSteps=Array.from({length:8},(_,i)=>dir(i*pi/4).multiplyScalar(.5));
+function nearbyCover(a,b){
+ if(opt.mode){
+ let found=cover.filter(p=>dist(p,a.p)<9).sort((x,y)=>dist(x,a.p)-dist(y,a.p))[0];
+ if(found)return found.clone().addScaledVector(dir(angle(b.p,found)),1.5);
+ return
+ }
+ if(!a.grounded||a.p.y>0||a.withdraw||a.post||outOfAmmo(a))return;
+ let threat=eye(b);
+ // Check actual nearby geometry at crouched eye level, independent of smoke and haze.
+ function shielded(p){
+ let o=p.clone().add(V(0,C.height[1]*.9,0)),ray=threat.clone().sub(o),range=Math.min(6,ray.length());
+ return trace(o,ray.normalize(),range).obj
+ }
+ if(shielded(a.p))return a.p.clone();
+ // Pick the shortest clear dash up to five metres, without a full path search.
+ let best,limit=10;
+ for(let step of coverSteps){
+ let p=a.p.clone();
+ for(let i=1;i<=limit;i++){
+ p.add(step);
+ if(Math.abs(p.x)>59||Math.abs(p.z)>59||ground(p.x,p.z)!==p.y||!clear(p.x,p.y,p.z,C.height[0]))break;
+ if(shielded(p)){best=p;limit=i-1;break}
+ }
+ }
+ return best
+}
 function perceive(a){
  let best=null,value=Infinity,o=eye(a);
  if(a.blind<now)for(let b of foes(a)){
@@ -3255,9 +3282,14 @@ function perceive(a){
  if(best!==a.target){a.react=now+C.reaction[opt.diff]*(.87+rand()*.22);a.burst=0}
  a.target=best;
  if(best){a.memory=best.p.clone();a.memoryAt=now;a.forget=now+2;
- if(a.hide<now&&now-a.lastHit<1.3&&now>(a.peek||0)&&rand()<.14+.12*opt.diff){
- let found=cover.filter(p=>dist(p,a.p)<9).sort((x,y)=>dist(x,a.p)-dist(y,a.p))[0];
- if(found){a.cover=found.clone().addScaledVector(dir(angle(best.p,found)),1.5);a.hide=now+1.28;a.peek=now+3.6}}
+ let reloading=!opt.mode&&now>=a.react&&a.reload>now+.8;
+ if(a.hide<now&&(now-a.lastHit<1.3||reloading)&&now>(a.peek||0)&&rand()<.14+.12*opt.diff){
+ let p=nearbyCover(a,best);
+ if(p){
+ a.cover=p;a.hide=now+1.28;a.peek=now+3.6;
+ if(!opt.mode){a.path=[];a.nextPath=0}
+ }
+ }
  }
 }
 // A dry bot can still fight at arm's length while carrying out a critical order.
@@ -3347,7 +3379,11 @@ function bot(a){
  // A blocked bot already scoring can hold here. A rotation, rally or scout order changes the goal.
  let toZone=relay?.spots.includes(g);
  a.heldSpot=toZone&&inZone(a)&&(a.stuck>.25||a.heldSpot===g)?g:null;
- if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
+ if(!opt.mode&&g===a.cover){
+ v=g.clone().sub(a.p);v.y=0;
+ if(v.length()>.18){v.normalize();speed=botSpeed(a)}else a.stance=1;
+ if(a.memory)a.yaw+=clamp(wrap(angle(a.p,a.memory)-a.yaw),-dt*5,dt*5)
+ }else if(posted||holding||guard||covering||protecting||a.heldSpot||!goal&&relay&&inZone(a)&&dist(a.p,g)<1){
  let facing=protecting?angle(a.p,emp.p):guard?.memory?angle(a.p,guard.memory):side(a.team)>0?0:pi;
  a.path=[];a.yaw+=clamp(wrap(facing-a.yaw),-dt*4,dt*4)
  }else{
@@ -3366,6 +3402,8 @@ function bot(a){
  a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
  if(a.ammo[a.weapon]<mag(a,a.weapon)*.3)reload(a);
+ // A tactical reload can start during the dash. Shell loading can be interrupted.
+ if(!opt.mode&&g===a.cover&&a.weapon!==4)a.hide=Math.max(a.hide,a.reload);
  }
  if(!a.ammo[a.weapon]){
  let other=a.weapon===5?a.kit.w:5;

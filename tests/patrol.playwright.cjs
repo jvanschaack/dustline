@@ -112,9 +112,49 @@ async function run(){
         const lastHit=me.p.clone();me.p.x+=2;
         check(enemy.memory?.equals(lastHit)&&enemy.forget===now+3,'direct hit lost position');
       }
+
+      // Reproduce a retreat at the mill with a live patrol path leading toward the shooter.
+      function encounter(x,z,u,v){
+        const a=setup();a.p.set(x,0,z);me.p.set(u,0,v);
+        a.yaw=angle(a.p,me.p);a.target=me;a.react=now-.1;
+        a.weapon=a.kit.w=0;a.ammo[0]=30;a.reserve[0]=90;
+        a.path=[V(0,0,30)];a.nextPath=now+1;
+        check(visible(eye(a),eye(me)),'invalid exposed starting position');
+        return a
+      }
+      function retreat(a){
+        window.reseed(1);perceive(a);
+        check(a.hide>now&&!a.path.length&&a.nextPath===0,'stale patrol path');
+        check(dist(a.p,a.cover)<=5.01&&clear(a.cover.x,a.cover.y,a.cover.z,1.8),'unreachable cover');
+        for(let i=0;i<60;i++)tick();
+        check(a.stance===1&&!visible(eye(a),eye(me))&&a.shot<0,'failed to break sight');
+      }
+      const hurt=encounter(-11,-17.9,-20.3,11.6);
+      hurt.ammo[0]=3;hurt.kit.q=1;
+      damage(hurt,me,65,W[0].name);retreat(hurt);
+      check(hurt.p.z<-18,'followed old path instead of stepping behind wall');
+      check(hurt.reload>now&&hurt.hide>=hurt.reload,'abandoned tactical reload');
+      // Reload in place behind low cover, or sidestep when a crouch alone is insufficient.
+      for(const x of [-10,22]){
+        const a=encounter(x,12,x,36);
+        a.ammo[0]=0;reload(a);a.react=now+.1;
+        window.reseed(1);perceive(a);check(!a.hide,'reload bypassed reaction time');
+        now=a.react;retreat(a);
+        check(a.hide>=a.reload&&a.reload>now,'left cover during reload');
+        check(x===-10?a.speed===0&&a.p.x===x&&a.p.z===12:Math.abs(a.p.x-x)>1,'wrong use of cover');
+        for(let i=0;i<90;i++)tick();
+        check(!a.reload&&a.ammo[0]&&a.hide<now&&orders(a)!==a.cover,'failed to resume after reload');
+      }
+      const open=encounter(0,50,0,58);
+      damage(open,me,65,W[0].name);window.reseed(1);perceive(open);
+      check(!open.hide&&open.target===me,'abandoned fight for nonexistent cover');
+      const unseen=encounter(-10,12,-10,36);
+      unseen.ammo[0]=0;reload(unseen);smoke.push({p:V(-10,1.5,24),r:4.8});
+      window.reseed(1);perceive(unseen);
+      check(!unseen.target&&!unseen.hide,'selected cover against an unseen shooter');
     });
     assert.deepEqual(errors,[]);
-    console.log('Hidden patrols, flanking lanes, last reports, smoke, Ghost and UAV checks passed');
+    console.log('Hidden patrols, flanking lanes, last reports, smoke, Ghost, UAV and cover checks passed');
   }finally{await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
