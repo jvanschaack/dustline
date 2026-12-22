@@ -414,6 +414,12 @@ Measured 0.098 ms median per turn across 25 batches of 50 camera turns in Chromi
 
 ## 52 · Surface feedback
 
-On `codex/impact-audio`, impacts sound different on wood, soil, masonry and metal. The first pierced panel can supply the sound. Soldier hits and scored plates keep their existing cues. A trigger plays at most one surface sound. World and player limits keep the mix clear. Refine the final terrain step for particles and tracers without changing damage or penetration. The previous ground mark could disappear 0.27 m below the road in the paired shot.
+In [#59](https://github.com/jvanschaack/dustline/pull/59), impacts sound different on wood, soil, masonry and metal. The first pierced panel can supply the sound. Soldier hits and scored plates keep their existing cues. A trigger plays at most one surface sound. World and player limits keep the mix clear. Refine the final terrain step for particles and tracers without changing damage or penetration. The previous ground mark could disappear 0.27 m below the road in the paired shot.
 
 26 Node tests and sixteen browser suites passed. Six browser suites reran after the terrain correction. The [synthesized sample](docs/audio/impacts.mp3) plays wood, soil, masonry and steel at 3 m, then 28 m, then close with the rifle, followed by a burst. At 3 m the impact energy is 17–18 dB below the player's rifle. At 28 m it is about 10 dB quieter again. Checked automatic fire, cutoff, mute, pause and replay. [Before](docs/audio/buried.jpg) · [After](docs/audio/dust.jpg) · [Wood](docs/audio/wood.jpg) · [Metal](docs/audio/steel.jpg).
+
+## 53 · Crowded approaches
+
+On `codex/relay-flanks`, Relay squads plan around teammates already holding the ring. A blocked bot can hold inside until the next order. In 90 unopposed rotations at 30, 60 and 120 Hz across three team sizes, late jumps fell from 796 to zero. All 495 arrivals made it inside. Mean first entry changed from 7.74 to 7.77 seconds. At Windmill seven of ten arrived [before](docs/rotation/before.jpg) and ten [after](docs/rotation/after.jpg). Human small-team balance remains open in [#30](https://github.com/jvanschaack/dustline/issues/30).
+
+The guard test also caught a Cyber squad blocking the truck approach on main. Keep the entrance clear during the first wave and allow late arrivals to cover from there with a clear sight line. All 36 formations passed the original ten-second check. Twelve seeds in a separate 432-scenario sweep produced no stranded guards in 4,104 arrivals, with 2.37 cumulative guard-seconds of late movement. 26 Node tests and five focused browser suites passed on the final logic.
