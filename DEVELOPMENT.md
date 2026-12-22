@@ -1,6 +1,6 @@
 # Dustline development log
 
-Dustline stays a single HTML file with procedural Three.js graphics and Web Audio. Open it directly with WebGL and network access for Three.js 0.160.0. Run `node --test` from the repository root for regression checks. No build step or CI workflow existed at kickoff.
+Dustline stays a single HTML file with procedural Three.js graphics and Web Audio. Open it directly in a WebGL browser. Three.js 0.160.0 and its license are embedded for offline use. Run `node --test` from the repository root for regression checks. No build step or CI workflow existed at kickoff.
 
 ## Run summary
 
@@ -488,6 +488,16 @@ In [#69](https://github.com/jvanschaack/dustline/pull/69), two procedural ridges
 
 ## 63 · Melee targeting and animation
 
-On `codex/takedowns`, V prioritizes the nearest visible body under the crosshair. A secondary glancing swing favors aim instead of roster order. A prone player can now hit a standing target 68 cm away. Friendly bodies block direct swings for both players and bots. Hardcore damage remains. Melee and priming cannot overlap. The glove, wrist and tapered blade follow a 0.4-second swing with a reduced-motion alternative. Reach stays at 2.15 m and recovery at 0.55 seconds.
+In [#70](https://github.com/jvanschaack/dustline/pull/70), V prioritizes the nearest visible body under the crosshair. A secondary glancing swing favors aim instead of roster order. A prone player can now hit a standing target 68 cm away. Friendly bodies block direct swings for both players and bots. Hardcore damage remains. Melee and priming cannot overlap. The glove, wrist and tapered blade follow a 0.4-second swing with a reduced-motion alternative. Reach stays at 2.15 m and recovery at 0.55 seconds.
 
 26 Node tests and 16 browser suites passed. Checked cover, glass, smoke, equipment, aim, reload, stance and an unarmed bot retrying after a teammate steps aside. [Before](docs/melee/before.jpg) · [After](docs/melee/after.jpg) · [36 frames at 30 fps](docs/melee/compare.webm). The comparison stages a target in the doorway and sends V through Chromium, with the old swing on the left.
+
+## 64 · One offline file
+
+On `codex/portable`, a player can save Dustline.html and play with no connection or adjacent folders. This increases the HTML from 241,369 to 912,374 bytes. The same Three.js 0.160.0 build previously fetched from jsDelivr now ships inline with its MIT notice. Verified the npm archive against its registry integrity value and checked both embedded files byte for byte. Keep the vendor block separate from game edits.
+
+All 26 Node tests and 45 browser suites passed before packaging. After packaging 27 Node tests and eight browser suites passed, including an isolated HTML file that reloaded settings, deployed the drill and fired without any subrequests. Chrome 159 with networking disabled showed [the dependency error before](docs/offline/error.jpg) and [the playable lobby after](docs/offline/ready.jpg).
+
+### Design review
+
+Clearer maps and contact rules make movement and flanking easier to reason about. Offline packaging removes an actual startup failure. Concentrate next on late Relay decisions, context loss and reload feedback. Measure render cost in the full-screen map. Keep the current modes and the two open human balance questions.

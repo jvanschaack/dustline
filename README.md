@@ -10,12 +10,12 @@
 
 ## Quick start
 
-1. [Download the ZIP](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract it, and open **Dustline.html** in a desktop browser such as Chrome. You can also [download just the HTML file](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html) using **Save link as**.
+1. Right-click [Dustline.html](https://raw.githubusercontent.com/jvanschaack/dustline/main/Dustline.html), choose **Save link as**, then open the saved file in a desktop browser such as Chrome. **The game works offline.** You can also [download the whole project](https://github.com/jvanschaack/dustline/archive/refs/heads/main.zip), extract the ZIP and open **Dustline.html**.
 2. Choose a mode with the arrows on **Play**. The default match puts you and five allies against six enemies. For a quieter first run, try **Recruit** with two allies and three enemies.
 3. Select **Deploy**. On your first deployment, read the field guide and select **Start match**. Use **WASD** to move, the mouse to look, and the left button to fire.
 4. Press **Esc** to pause. Press **H** from the menu to reopen the controls. After the match, choose **Rematch** to keep your setup.
 
-You need a keyboard, mouse, WebGL and a connection to load Three.js 0.160.0 from jsDelivr. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
+You need a keyboard, mouse and a browser with WebGL. There is no install, build step, account or match server. You are the only human player. Choose 0–9 allied bots and 1–10 enemy bots, from **Recruit** through **Regular** to **Veteran**.
 
 ![Team Deathmatch lobby with Dust storm selected and amber haze over Mill Creek](docs/readme/lobby.jpg)
 
@@ -137,13 +137,15 @@ To abandon a run and [retry at the firing line](docs/retry/hold.jpg), hold **T**
 | Slow frames | Lower **Render scale** or turn off **Sun shadows** in Settings. Try fewer bots. |
 | Camera movement or bright flashes feel uncomfortable | Enable **Reduce camera motion** and **Dark flashbangs**. The first removes camera shake, walking bob and weapon lag. Recoil and scope breathing remain. The second keeps the flash effect's duration. |
 | Holding aim is uncomfortable | Enable **Toggle aim** to alternate between aiming and lowering the weapon with a right-click. |
-| The game does not load | Open the downloaded HTML directly, check WebGL and confirm the browser can reach [Three.js on jsDelivr](https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js). |
+| The game does not load | Check that the saved filename ends in `.html`. Open it directly in a desktop browser with WebGL and hardware acceleration enabled. If you see source text, download and extract the ZIP instead. |
 
 Settings, custom classes, match records and drill records use browser storage. **Session only** means changes may disappear on reload. **Save repaired** means valid settings were kept and damaged fields reset. The last damaged save is backed up under `dustline2.recovery`.
 
 ## Inside the project
 
 [**Dustline.html**](Dustline.html) contains the menu, match simulation, AI, procedural map and models, WebGL rendering, canvas HUD and synthesized Web Audio. The game uses vanilla JavaScript and [Three.js](https://github.com/mrdoob/three.js/tree/r160). The images above are scripted browser captures of the game. The opening shot hides the HUD. The match report uses a preset previous record. Frame counters in these software-rendered captures are not performance benchmarks.
+
+The HTML includes the unmodified `build/three.min.js` from [three 0.160.0](https://www.npmjs.com/package/three/v/0.160.0) and its MIT license. The game code follows the script marked `data-vendor`. The [vendor test](tests/vendor.test.cjs) checks the embedded build and license against the original package.
 
 Run `node --test` from the repository root for the Node regressions. For the optional [browser tests](tests/), install Playwright Core and Chromium separately. For example, in PowerShell with Node.js and npm installed, run the following from the repository root.
 
