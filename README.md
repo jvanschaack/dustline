@@ -73,7 +73,7 @@ The final report gives you a tip for the next match. In Deathmatch, a shell coun
 
 ![Profile confirmation showing Custom 04 with the Lodestar and three improved records](docs/profile/preview.jpg)
 
-You keep the higher score for each match mode and each drill. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
+You keep the higher score for each match mode and each drill. A copy with **Creek run** can read older profiles. Once you set a Creek run score, import your file into another copy that also has Creek run. Profiles stay on your device. If you see **Session only**, export before closing the tab to keep your changes.
 
 ## Controls
 
@@ -165,6 +165,18 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
 - **Watch your reserves.** Eliminated enemies leave gold-strapped pouches for 30 seconds. Walk over one for up to a spare primary magazine. When low, lower your sights to see the **AMMO** marker. Hold **F** at a supply crate for both reserves and a bonus streak. Reload an empty gun with **R**.
 - **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
+
+## Creek run
+
+![The first gold plate in front of a parked truck, with the firing circle on the road](docs/course/start.jpg)
+
+Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-second clock. Hit two gold plates from each of four rings, crossing the bridge from south to north. You can use any class.
+
+1. Shoot the gold plate, then turn to the second one. A hit earns 100 points and a center hit earns 150.
+2. Follow the arrow to the [next ring](docs/course/move.jpg). Use **W** and **Shift** to sprint. The next target lights when you enter. Shots from outside count as misses.
+3. Stay on the [bridge deck](docs/course/bridge.jpg) for ring three. Finish all eight plates for 10 extra points per whole second left.
+
+[Watch a scripted run](docs/course/run.webm) or [see a report by ring](docs/course/report.jpg). Hold **T** during a timed attempt to restart. Tap **T** after the report to run again.
 
 ## Steel drill
 
