@@ -5076,7 +5076,7 @@ function defuseTravel(a,d,hold){
  if(d<plantRadius)return 1;
  let speed=botSpeed(a),direct=(d-plantRadius)/speed,left=emp.end-now;
  if(left>2*C.defuse||direct+hold>=left||a.p.y!==0||inReach(a,emp.p))return direct;
- let costs=emp.detours??=new Map(),cell=closest(a.p);
+ let costs=emp.detours??=new Map(),cell=closest(a.p,grid,true);
  if(!costs.has(cell)){
  let path=route(a.p,emp.p),length=0;
  for(let i=1;i<path.length;i++)length+=dist(path[i-1],path[i]);
