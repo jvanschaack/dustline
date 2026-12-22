@@ -1795,7 +1795,7 @@ for(let s of stairs){
  for(let x=Math.ceil(s.x-s.w/2);x<s.x+s.w/2;x++)for(let z=Math.ceil(s.z-s.d/2);z<s.z+s.d/2;z++)
  if(floorAt(x,z,3.3,0)>=3.3&&clear(x,3.3,z,1.83,.43))upstairs[node(x,z)]=1
 }
-function closest(p,walkable=grid){
+function closest(p,walkable=grid,origin=false){
  let n=node(p.x,p.z);
  if(p.y<-.4&&walkable!==upstairs&&Math.abs(p.z)<5&&bridges.some(x=>Math.abs(x-p.x)<5)){
  if(lowerNode[n])return lowerNode[n];
@@ -1813,6 +1813,21 @@ function closest(p,walkable=grid){
  if(best!=null)return best
  }
  if(walkable[n])return n;
+ // The rounded start can be in a wall. Prefer a close, clear approach
+ // on this side before widening the search. Leave goal selection alone.
+ if(origin){
+ let best,range=Infinity;
+ for(let k of steps8){
+ let i=n+k;
+ if(!walkable[i]||Math.abs(i%N-n%N)>1)continue;
+ let x=i%N-59,z=Math.floor(i/N)-59,d=(x-p.x)**2+(z-p.z)**2;
+ if(d>=range)continue;
+ let u=(p.x+x)/2,v=(p.z+z)/2;
+ if(!clear(u,walkable===upstairs?3.3:ground(u,v),v,1.8))continue;
+ best=i;range=d
+ }
+ if(best!=null)return best
+ }
  for(let r=1;r<=12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
  let a=n+i+j*N;if(walkable[a])return a
  }
@@ -1854,7 +1869,7 @@ function edgeOpen(edges,n,m,bit){
 const pendingCell=[],pendingCost=[];
 function floorRoute(a,b,walkable=grid){
  let edges=walkable===upstairs?upperEdges:streetEdges;
- let start=closest(a,walkable),end=closest(b,walkable),dest=pos(end),size=1,path=[];
+ let start=closest(a,walkable,true),end=closest(b,walkable),dest=pos(end),size=1,path=[];
  costMap.fill(1e7);costMap[start]=0;pendingCell[0]=start;pendingCost[0]=0;
  for(let count=0;size&&count<4300;count++){
  let best=0;for(let j=1;j<size;j++)if(pendingCost[j]<pendingCost[best])best=j;
@@ -5134,6 +5149,21 @@ function screenRescue(a){
  launch(a,3,v);a.grenTime=now+15;a.ready=now+.46;
  return true
 }
+// When teammates meet head-on, choosing a side by ID can steer both
+// into each other. Pass on the open side of the intended path instead.
+function passTeammate(a,v){
+ for(let b of units){
+ if(b===a||b.dead||b.team!==a.team||Math.abs(b.p.y-a.p.y)>=1.4)continue;
+ let x=b.p.x-a.p.x,z=b.p.z-a.p.z;
+ if(x*x+z*z>.74**2||x*v.x+z*v.z<=0)continue;
+ let offset=v.x*z-v.z*x,side=offset>0?1:-1;
+ // If directly in line, avoid choosing the side against a wall.
+ if(Math.abs(offset)<.01&&!clear(a.p.x+side*v.z*.66,a.p.y,a.p.z-side*v.x*.66,a.h))side=-side;
+ v.set(side*v.z,0,-side*v.x);
+ return true
+ }
+ return false
+}
 function bot(a){
  if(now>a.nextThink){perceive(a);a.nextThink=now+.105+rand()*.07}
  let b=a.target;if(b?.dead)a.target=b=null;
@@ -5221,10 +5251,12 @@ function bot(a){
  if(a.stuck>.3){
  // At the narrow site entrance a fixed sidestep can wedge several guards together.
  let crowded=headingToPost||toZone||forward&&[...rally.goals.keys()].some(u=>u!==a&&u.p.distanceTo(a.p)<1.4);
+ if(crowded||!passTeammate(a,v)){
  v.addScaledVector(dir(a.yaw+pi/2),crowded?Math.sin(now*7+a.id)*2.5:a.id%2?1.5:-1.5);
  if(crowded)for(let mate of units)if(mate!==a&&!mate.dead&&mate.team===a.team&&a.p.distanceTo(mate.p)<1)
  v.addScaledVector(a.p.clone().sub(mate.p).setY(0),3.5);
  v.normalize()
+ }
  }
  if(!report)a.yaw+=clamp(wrap(angle(a.p,dest)-a.yaw),-dt*5,dt*5)}
  }
