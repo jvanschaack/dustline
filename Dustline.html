@@ -2287,7 +2287,9 @@ function interaction(a,assigned){
  let b=a.action?.name==='Revive'?a.action.target:null;
  if(!b||!canRescue(a,b)||!nearPoint(b.p)){
  b=null;
- for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
+ // Leave an active teammate's hold intact and offer the next unattended casualty.
+ for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(a!==me||!rescuer(u))&&
+ (!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
  }
  if(b)return ['Revive',b,C.revive]
  }
@@ -2307,6 +2309,7 @@ function interact(a,assigned){
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
  }
@@ -2322,7 +2325,11 @@ function interact(a,assigned){
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
- if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
+ if(name==='Revive'){
+ target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;
+ if(a===me){actionHint='';announce('Revived '+target.name+'   +100')}
+ if(target===me){watch=me;replay=null;announce('Back in action')}
+ }
  else if(name==='Capture'){
  target.taken=true;dynamic.remove(target.o);
  let j=Math.floor(rand()*4);a.awards.push(j);
@@ -3578,7 +3585,7 @@ function empMarker(){
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
-function marker(p,text,c,objective=false){
+function marker(p,text,c,objective=false,progress=null){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
  let a=wrap(angle(me.p,p)-me.yaw),behind=v.z>1||v.z<0;
@@ -3590,6 +3597,9 @@ function marker(p,text,c,objective=false){
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
+ // Near a downed ally the projected caption can pass through the interaction panel.
+ if(emp&&actionHint&&Math.abs(x-innerWidth/2)<w/2+140&&y>innerHeight/2+36&&y<innerHeight/2+122)
+ y=Math.max(innerHeight/2-81,opt.hc?114:132);
  // Leave room below the map, radio calls and kill feed for off-axis objectives.
  if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
  if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
@@ -3608,6 +3618,7 @@ function marker(p,text,c,objective=false){
  if(fits(u)){
  markerBoxes.push({x:u,y,half});
  paint(u-half,y-32,w,23,ink);paint(u-half,y-32,3,23,c);
+ if(progress!==null)paint(u-half,y-11,w*progress,2,c);
  label(caption,u,y-20,14,c)
  }
  if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
@@ -3682,6 +3693,7 @@ function weaponHint(a,x,y){
  paint(x-82,y+12,164*left/C.frag,4,c);
  return
  }
+ if(a.action?.name==='Revive'){rescueHud(x,y,a);return}
  if(actionHint){
  if(emp?.planted&&emp.team&&emp.defuser!==me&&holdingDefuse(emp.defuser)&&emp.p.distanceTo(me.p)<plantRadius&&inReach(me,emp.p)){
  let f=emp.defuser.action;
@@ -3713,7 +3725,7 @@ function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
  paint(x-136,y-22,272,44,ink);
  paint(x-121,y-4,17,5,blue);paint(x-115,y-10,5,17,blue);
- label(helper.name+' is reviving you',x-93,y-2,15,white,'left');
+ label(helper===me?'Reviving '+f.target.name:helper.name+' is reviving you',x-93,y-2,15,white,'left');
  label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
  paint(x-136,y+18,272*elapsed/f.time,4,blue)
 }
@@ -3807,8 +3819,17 @@ function hudDraw(){
  }
  if(relay)relayHud(x,y);
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
- let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
- marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
+ let helper=rescuer(b),caption=b.name,progress=null;
+ if(helper===me)caption='+ '+b.name;
+ else if(helper){
+ let f=helper.action;
+ progress=clamp((now-f.start)/f.time,0,1);
+ caption='+ '+helper.name+' reviving '+b.name+'  '+(f.time*(1-progress)).toFixed(1)+'s'
+ }else if(canRescue(a,b)){
+ let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
+ caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
+ }else if(b.down)caption='OUT  '+b.name;
+ marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),caption,blue,b.down,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
@@ -3818,7 +3839,7 @@ function hudDraw(){
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
- if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
+ if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
