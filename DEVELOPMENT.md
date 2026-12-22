@@ -4,7 +4,7 @@ Dustline stays a single HTML file with procedural Three.js graphics and Web Audi
 
 ## Run summary
 
-Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The depot and flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
+Since `16dc5c2`, Dustline has grown into a portable offline shooter with four match modes and three timed drills. Take enemy radios in Salvage or save the ones your squad drops. Players can race across Mill Creek, follow the next Relay scout on the field map or send a pair upstairs or beneath either bridge from the map. Calling out a flanker can earn an assist. Cyber squads divide rescue and EMP duties and can smoke an exposed approach. Start on the center bridge or in the dry wash. The case can be picked up at a sprint. Downed players see help coming and can spend an unused smoke grenade to screen a rescue. Crates can resupply a group. Technician opens them faster and Medic shortens Cyber revives. Players can return frags, shove a charge off a teammate, use the lower bridge routes and change classes between lives. The optional Creek Relay route runs through two ground floors and the dry wash. The depot and flour mill signs help orient a crossing and dawn fog makes the creek a shorter-range fight. Choose between a fallen weapon and a refill in Deathmatch or Relay. Creek run retries compare each ring against the last finish and track shots on the move. Personal reports and portable profiles carry progress across sessions.
 
 Rain, bridge markings and distinct stairwells help players read the terrain. Rematches can start from either end. A soldier’s weapon, reload and muzzle flash are visible across the lane. First-person hands work the magazine and EMP controls. The Skiff slide locks open on the last shot. The semi-automatic trigger can retain a click just before the next shot is ready. Squadmates can watch different approaches to a rally. Footsteps, gunshots and passing jets respond to walls, and optional captions show which side they came from. Chrome mouse fixes address vertical jumps and unintended edge turns. Home levels the view. Vertical mouse sensitivity can be adjusted independently. Hit arrows separate crossfire, and Steel and Swing show where the sight pointed before spread.
 
@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Check floating window panes in dense smoke and try spending an unused smoke grenade to cover a rescue. Retest physical mouse feel.
+1. Check the first bounce of throws around doorways, the new rescue options in human play and physical mouse feel.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
 4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
@@ -1363,8 +1363,35 @@ The four large buildings are easier to tell apart. The depot stripe helps when t
 
 ## 180 · Keep smoke in the killcam
 
-On `codex/replay-smoke`, a cloud that disperses before the fatal shot still appears in the replay. History samples retain membership while clouds exist. The replay uses the original position and expiry to reconstruct growth, movement in the shader and dissipation. Only the playback meshes are temporarily added to the scene, with shared geometry and material. An opaque screen also hides the YOU marker. The last frame holds at the time of the shot.
+In [#189](https://github.com/jvanschaack/dustline/pull/189), a cloud that disperses before the fatal shot still appears in the replay. History samples retain membership while clouds exist. The replay uses the original position and expiry to reconstruct growth, movement in the shader and dissipation. Only the playback meshes are temporarily added to the scene, with shared geometry and material. An opaque screen also hides the YOU marker. The last frame holds at the time of the shot.
 
 In a staged encounter the attacker had no sight line across the bridge. [The old replay](docs/replay-smoke/before.jpg) showed an exposed player. [The new one](docs/replay-smoke/after.jpg) shows the screen clearing before [the hit](docs/replay-smoke/shot.jpg). [Watch both views](docs/replay-smoke/compare.webm). This comparison uses a scripted shot on a one-health player after the cloud expires. Live projectiles are still excluded.
 
 Passed 28 Node checks and all 133 Chromium suites. After independent review the test counts live smoke submissions during playback and on return to spectator view. It also exercises the fallback overlay, overlapping screens, a late bloom, skip, a fresh round and the separate clock for smoke. A later test from inside an active cloud showed distant panes of glass. Check transparent draw order with both live and recorded smoke.
+
+## 181 · Stop shadows giving away a rescue
+
+In [#190](https://github.com/jvanschaack/dustline/pull/190), smoke surrounding the camera draws after glass and shadows. A contact shadow centered inside a cloud draws before it. The renderer checks the cloud positions in the active view, including killcams. A nearer window outside the smoke still uses the usual ordering.
+
+[Back on your feet before](docs/smoke-depth/before.jpg) · [After](docs/smoke-depth/after.jpg). Hiding the distant windows used to change 12,564 pixels in this 1080 × 608 frame. The truck and soldier shadows changed 1,518 and 167 pixels respectively. All three differences fell to zero. The outside view preserved all 4,367 measured glass pixels. [Watching a rescue](docs/smoke-depth/exposed.jpg), the soldier shadows changed 183 pixels in the cloud. [The corrected view](docs/smoke-depth/cover.jpg) showed zero. These counts compare the same frame with each kind of scenery hidden in turn. Draw calls and triangle counts stayed the same in all five paired views.
+
+Passed 28 Node checks and 25 Chromium suites. The change affects draw order only. Smoke continues to block sight without stopping a shot.
+
+## 182 · Spend smoke while waiting for a rescue
+
+On `codex/downed-smoke`, a grounded Cyber casualty with a living teammate can drop an unused smoke at their own feet. Use [Space to skip the killcam](docs/downed-smoke/skip.jpg), then press Q. The grenade comes from the downed player even when watching someone else. A [separate fuse countdown](docs/downed-smoke/fuse.jpg) leaves the rescue bar visible. Smoke can also obscure a defuse. The [controls](docs/downed-smoke/controls.jpg) show the shortcuts for the selected mode. This uses the same inventory and fuse as a standing throw.
+
+[Approach](docs/downed-smoke/offer.jpg) · [Under cover](docs/downed-smoke/cover.jpg) · [Back up](docs/downed-smoke/revived.jpg) · [Chrome clip](docs/downed-smoke/hold.webm). The player is downed by scripted damage. A stationary teammate provides the camera while the Medic bot approaches and holds. Passed 28 Node checks and 44 Chromium suites. Checked repeated keys, death while priming, killcam and skip, a live defuse, another knockdown after revival, both health rules, four screen sizes and a new round.
+
+### Bridge timing experiment
+
+Each cell counts successful revives in 48 staged encounters without smoke and with Q pressed 0.25 seconds after an indirect knockdown. The simulation used 16 paired seeds, one active Regular bot on each side at 60 Hz, and a helper starting 1.5, 6 or 11 metres from the player. The final version adds a replay hint. The paired trials used the earlier prototype without the hint.
+
+| Enemy approach | Hardcore, without → with | Classic, without → with |
+| --- | --- | --- |
+| Open road | 0 → 0 | 0 → 0 |
+| Early peek | 0 → 1 | 0 → 31 |
+| Far road | 2 → 32 | 4 → 46 |
+| Delayed flank | 0 → 48 | 0 → 48 |
+
+The normal 1.75-second fuse left the helper exposed to immediate fire. On the delayed flank, waiting three seconds to press Q cut successful rescues to zero in Hardcore and three in Classic. Keep the fuse and show the option during replay. In the far-road scenario, frags downed 20 of the 32 rescued Hardcore players and 12 of the 46 rescued Classic players again within six seconds. They stood still after getting up. Human reactions and full matches may differ.
