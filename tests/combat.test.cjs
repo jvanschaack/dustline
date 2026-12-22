@@ -35,7 +35,7 @@ const simulation = new Function('THREE', 'weapon', 'Math', `
   ${section('function kit(', 'function moving(')}
   ${section('function look(', 'function damage(')}
   const walls=[], near=()=>walls, bank=()=>0, aircraft=[], hits=[];
-  const sound=()=>{}, gunshot=()=>{}, makeGun=()=>{}, tracer=()=>{}, impact=()=>{}, fx=()=>{};
+  const sound=()=>{}, gunshot=()=>{}, makeGun=()=>{}, tracer=()=>{}, impact=()=>{}, fx=()=>{}, breakAlong=()=>{};
   function damage(target, shooter, amount, name, head) { hits.push({target, amount, head}); }
   const opt={slot:weapon,kits:Array.from({length:5},(_,i)=>defaults(i))};
   me={team:0};
