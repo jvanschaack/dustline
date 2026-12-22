@@ -64,7 +64,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 - **Take over the run.** Approach a teammate carrying the EMP. Face them within 2.65 m, then press and hold **F** for 0.35 seconds when you see [Take EMP](docs/handoff/hold.jpg). Keep moving with them. Release and press again if interrupted. Walls, intact glass, other interactions and the carrier entering the plant area prevent a handoff. [Watch the switch on the bridge](docs/handoff/compare.webm).
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress. In the last six seconds your squad checks for walls on the way to the EMP. A teammate with a clear run can [take the defuse](docs/site-run/after.jpg) while a Technician circles around.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
-- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
+- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority. If the last attacker is a bot, it will [guard the armed EMP](docs/hold-emp/after.jpg) instead of starting a revive more than 8 m from it. A revive already underway can still finish.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
 
 The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
@@ -161,7 +161,7 @@ To export for an older copy, change unsupported settings first. A record still n
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
-| E | Tap to rip off an attached charge. For a bounced enemy frag, hold to aim and release to throw it back. |
+| E | Tap to remove a charge on you or aim at a teammate’s charge and tap to shove it away. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
 | T | Rally up to two allies to your position or cancel the order |
@@ -263,6 +263,8 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 **Stuck?** A direct hit with a striped charge [sticks to an opponent](docs/moving-charge/after.jpg) until they fall or the 2.2-second fuse runs out. If one [sticks to you](docs/moving-charge/escape.jpg), turn toward open ground and **tap E** immediately to shove it ahead. This interrupts a reload. The charge keeps its fuse and original owner and cannot stick to a second soldier. Move away from the blast. [Hardcore](docs/moving-charge/hardcore.jpg) shows contact without a countdown. [Watch an escape](docs/moving-charge/escape.webm).
 
+**Help a teammate.** Get within 1.65 m, aim at the [charge on their gear](docs/charge-rescue/after.jpg) and tap **E**. You shove it straight ahead. Look for open space beyond them. A wall or bridge rail can keep the blast close. [Watch a scripted rescue at half speed](docs/charge-rescue/shove.webm).
+
 ### Squad tactics and resupply
 
 [Watch a soldier walk, run and crouch](docs/stride/compare.webm). Look for the shorter steps and lower pack when a squadmate moves under cover. The killcam shows the same movement. In [these two slow-motion falls](docs/fall/compare.webm), watch the rifle settle alongside the soldier on the right. A crouching soldier now [raises the rifle above the concrete](docs/field-pose/after.jpg). From the [far side of the rail](docs/field-pose/opposite.jpg), look for the barrel beside the helmet.
@@ -305,6 +307,8 @@ Choose **Creek run** at the bottom of the lobby. Your first shot starts a 30-sec
 [Watch a scripted run](docs/course/run.webm) or [see a report by ring](docs/course/report.jpg). Hold **T** during a timed attempt to restart. Tap **T** after the report to run again.
 
 **Race your last finish.** After all eight plates, choose **Try again**. The [next ring arrow](docs/pace/moving.jpg) shows whether you're ahead or behind. **Time** counts from your first shot through the second hit at each ring. Under **Vs last**, a minus sign means faster. A timeout or an early retry keeps the same comparison. Leaving Creek run clears the times and keeps your best score.
+
+**Try four strafe hits.** On a [retry](docs/creek-strafe/prompt.jpg), stay in each ring and hold **A** or **D** as you hit the second plate. Start the step just before firing. If you need to reload, wait for it to finish before stepping. The [hit notice](docs/creek-strafe/hit.jpg) counts successful rings and the [report](docs/creek-strafe/report.jpg) underlines their names. This optional goal leaves your points and time bonus alone. [Watch a scripted four-hit retry](docs/creek-strafe/run.webm) against preset split times.
 
 ![Creek run retry report showing a quarter-second deficit at Truck and a finish 0.32 seconds faster](docs/pace/after.jpg)
 
