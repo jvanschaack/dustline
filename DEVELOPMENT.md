@@ -442,6 +442,12 @@ Across eight fixed cameras the station cost one or two additional draws and 460�
 
 ## 56 · Retry a drill at the firing line
 
-On `codex/training-restart`, hold T for 0.7 seconds during either drill to start fresh. Release early to keep the run. Tap T on the report to retry. Resetting clears pending shots, reloads and wheel gestures. A tie with the deadline still saves the completed run. The best score appears before the first shot.
+In [#63](https://github.com/jvanschaack/dustline/pull/63), hold T for 0.7 seconds during either drill to start fresh. Release early to keep the run. Tap T on the report to retry. Resetting clears pending shots, reloads and wheel gestures. A tie with the deadline still saves the completed run. The best score appears before the first shot.
 
 All 26 Node tests and ten integrated browser suites passed. Six suites passed after cross-review identified residual wheel movement switching the fresh loadout. Chromium kept mouse lock during the retry and reacquired it from the report in a separate capture test. [Before](docs/retry/before.jpg) · [Hold](docs/retry/hold.jpg) · [360×320 report](docs/retry/results.jpg).
+
+## 57 · Indoor surface cues
+
+On `codex/ground-floors`, the six buildings now have floors instead of grass and soil. The farmhouse runner, barn planks and marked loading lanes show the path between the crates. Baseboards, light fixtures and original canvas textures keep the existing doors, steps and cover. Ground-level footsteps, bullet sounds and fragments use the floor under the contact point.
+
+26 Node tests and 11 integrated browser suites passed. Checked entry and exit footstep changes and fired live rounds at all six floors. All 8,156 successful mantles in 178,044 seeded attempts cleared the obstacles. Reviewed twelve rendered views. [Before](docs/rooms/before.jpg) · [Farmhouse](docs/rooms/farm.jpg) · [Mill](docs/rooms/mill.jpg) · [Barn](docs/rooms/barn.jpg).

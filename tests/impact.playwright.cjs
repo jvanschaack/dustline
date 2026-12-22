@@ -89,9 +89,33 @@ async function run(){
       fireAt(-52.925,-38,0,0,'metal');
       const wall=trace(eye(me),dir(0),42,.73);
       check(wall.entry.m==='tin'&&wall.obj.m==='cement'&&wall.entry.t<wall.t&&wall.loss<1,'first contact changed penetration');
+      // The visible floor, footfalls and weapon debris should agree across thresholds.
+      // Once a pool fills the next impact wraps to its first slot.
+      const latest=({list,i})=>list.at(i?(i-1)%list.length:-1).o;
+      const original=sound;
+      for(const [type,x,z,w,d] of layout){
+        const wood=type==='farm'||type==='barn';
+        const sample=(z,expected)=>{
+          const at=V(x,0,z);
+          check(clear(x,0,z,1.8)&&floorAt(x,z,0)===0,'floor seam at '+type);
+          let step;
+          sound=f=>{step=f};
+          me.p.copy(at);me.foot=0;me.move.set(0,0,-4);dt=1/60;
+          movement(me,dir(0),4);
+          sound=original;
+          check(step===expected,'footstep at '+[type,x,z,step,expected]);
+        };
+        fireAt(x,z,0,-1.4,wood?'wood':'stone');
+        const chip=latest(pools[wood?'wood':'dust']);
+        check(Math.abs(chip.position.x-x)<.1&&Math.abs(chip.position.z-z)<.5,'missing floor hit at '+type);
+        check(chip.position.y>=0&&chip.position.y<.004,'floor debris height at '+type);
+        sample(z,wood?160:330);
+        sample(z+d/2-.5,wood?160:330);
+        sample(z+d/2+.5,82);
+      }
       for(const pitch of [-1.4,-.65,-.19]){
         fireAt(0,24,0,pitch,'soil');
-        const mark=pools.dust.list.at(-1).o.position;
+        const mark=latest(pools.dust).position;
         check(mark.y>=0&&mark.y<.004,'buried or floating soil at '+pitch);
         const trail=pools.trace.list.at(-1).o;
         check(Math.abs(trail.position.distanceTo(mark)-trail.scale.z/2)<.005,'tracer missed impact');
