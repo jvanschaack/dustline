@@ -1109,10 +1109,16 @@ Review reproduced a zero-width drag when shrinking the window below 760 pixels w
 
 ## 151 · Read a throw across the lane
 
-On `codex/field-throw`, the supporting arm follows the grenade as the rifle dips, then returns to the handguard over the existing 460 ms recovery. Rescue smoke takes a lower path. Replay uses the original time and heading. Review found a release hidden by a reload already underway. The most recent action now controls the hand in either order.
+In [#159](https://github.com/jvanschaack/dustline/pull/159), the supporting arm follows the grenade as the rifle dips, then returns to the handguard over the existing 460 ms recovery. Rescue smoke takes a lower path. Replay uses the original time and heading. Review found a release hidden by a reload already underway. The most recent action now controls the hand in either order.
 
 Matched releases preserved projectile positions, velocities, fuses and readiness times. A visible throw cost three draws and 92 triangles over the former pose in a staged view. First use of four existing batches consumed 16 random values for Three.js identifiers, so later seeded matches can diverge. Passed 27 Node checks and 20 Chromium suites including 9,936 poses, refilling during a throw, cancelling a later reload, death and replay. [Before](docs/field-throw/before.jpg) · [After](docs/field-throw/after.jpg) · [Smoke](docs/field-throw/low.jpg) · [Scripted comparison at one third speed](docs/field-throw/compare.webm)
 
 ### Design review after 151 cycles
 
 An idle guard can react to a nearby frag or glass, and a player can see a throw from across the lane. Those cues make the same fight easier to read for both sides. The comparison also showed that a smoke canister and frag look identical in flight. Two classes with the same rifle are similarly hard to tell apart between lives. Fix both before adding more equipment. Then test whether dawn mist makes the creek a worthwhile flanking route without hiding threats on the deck. Preserve current rewards and timers pending human match feedback.
+
+## 152 · Recognize a class before spawning
+
+On `codex/kit-recall`, two custom slots with the same primary used to differ by one digit. The next-life and Cyber setup previews now show attachment, grenade count and types, and three perks. Class changes still wait for respawn or apply during Cyber setup. Under 560 pixels the latest elimination sits above the timer. The replay marker can shift clear of the preview or hide if there is no room.
+
+Passed 27 Node checks and 16 Chromium suites. Tested real bracket inputs, identical primaries with different gear, the built-in scope, long names, a replay and ten sizes from 320 × 300 through 1920 × 1080. No text overlaps in 13 measured scenes. [Suppressed](docs/kit-recall/quiet.jpg) · [Supply](docs/kit-recall/supply.jpg) · [Countdown](docs/kit-recall/respawn.jpg) · [Narrow before](docs/kit-recall/before.jpg) · [Narrow after](docs/kit-recall/replay.jpg)

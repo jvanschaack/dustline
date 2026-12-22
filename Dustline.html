@@ -7807,13 +7807,16 @@ function matchBreak(w,h){
  label(me.taken+' TAKEN     /     '+me.saved+' SAVED',x,y+37,20,white);
  label(timeStr(salvageRemaining)+' LEFT     •     TAKE RED     /     SAVE BLUE',x,y+75,14,gold)
  }else if(warm){
- label(classes[opt.slot].toUpperCase()+'    /    '+W[me.weapon].name.toUpperCase(),x,y+36,21,white);
+ let [name,gear,traits]=classPreview(),width=half*2-32;
+ label(name,x,y+28,20,white,'center','Arial Narrow',width);
+ label(gear,x,y+49,15,white,'center','Arial Narrow',width);
+ label(traits,x,y+66,14,'#bfd1dc','center','Arial Narrow',width);
  for(let i=0;i<2;i++){
  let u=x-124+i*26;
- paint(u-10,y+62,21,23,gold);
- label(i?']':'[',u,y+73,17,'#10191e','center','Consolas')
+ paint(u-10,y+78,21,21,gold);
+ label(i?']':'[',u,y+88,17,'#10191e','center','Consolas')
  }
- label('CHANGE CLASS      •      ESC   MENU',x-77,y+74,14,gold,'left')
+ label('CHANGE CLASS      •      ESC   MENU',x-77,y+89,14,gold,'left','Arial Narrow',half+61)
  }else{
  let cell=(half*2-18)/roundStats.length;
  roundStats.forEach((k,i)=>{
@@ -7828,18 +7831,28 @@ function matchBreak(w,h){
 function canChooseRespawn(){
  return me.dead&&!drill&&!emp&&phase==='live'
 }
+// A respawn selection previews the saved kit, not the one in the replay.
+function classPreview(){
+ let k=opt.kits[opt.slot],attachment=attachmentView(k);
+ let name=classes[opt.slot]+'   /   '+W[k.w].name;
+ let lethal=(k.p===2?'2× ':'')+(k.l?'Sticky':'Frag');
+ let gear=[attachment.names[attachment.id],lethal,k.t?'Smoke':'Flashbang'];
+ let traits=perks.map((choices,i)=>choices[k['pqr'[i]]].split(' · ')[0]);
+ return [name.toUpperCase(),gear.join('  ·  '),traits.join('  ·  ')]
+}
 function nextClass(w,h){
- let x=w/2,name=classes[opt.slot].toUpperCase(),gun=W[opt.kits[opt.slot].w].name.toUpperCase();
- let narrow=w<600,y=narrow?h-106:h-65;
- if(narrow)paint(0,h-120,w,29,ink);
+ let x=w/2,[name,gear,traits]=classPreview(),narrow=w<600;
+ let y=narrow?h-122:h-73,width=narrow?Math.min(w-16,340):Math.min(290,w*.34);
  let half=narrow?Math.min(w*.48,158):60,u=x-half;
  for(let i=0;i<2;i++){
  paint(u+i*23,y-10,19,20,gold);
  label(i?']':'[',u+9+i*23,y,15,'#10191e','center','Consolas')
  }
- label('NEXT CLASS',u+51,y,13,white,'left');
- if(narrow)label(name+'   /   '+gun,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
- else label(name+'   /   '+gun,x,h-32,w<800?15:18,gold,'center','Arial Narrow',Math.min(290,w*.34))
+ label('NEXT CLASS',u+51,y,13,white,'left','Arial Narrow',73);
+ if(narrow)label(name,x+half,y,14,gold,'right','Arial Narrow',2*half-132);
+ else label(name,x,h-49,w<800?15:18,gold,'center','Arial Narrow',width);
+ label(gear,x,narrow?y+21:h-29,w<800?13:15,white,'center','Arial Narrow',width);
+ label(traits,x,narrow?y+37:h-12,w<800?13:14,'#bfd1dc','center','Arial Narrow',width)
 }
 function hullReadout(x,y){
  let ship=aircraft.find(f=>f.hullHit>now-.85&&f.hp>0);
@@ -7902,7 +7915,8 @@ function hudDraw(){
  let top=hc||a.dead?pad+10:m+(small?29:74),spacing=small?18:22;
  let notices=messages.slice(0,small?2:3).filter(p=>now-p.t<2.9);
  let row=small?22:26,limit=small?clamp(Math.floor((h-300)/row),2,5):6;
- let recent=feed.slice(0,limit).filter(f=>now-f.time<5);
+ // If the score leaves no room at the right, put the latest elimination above it.
+ let compactFeed=w<560,recent=feed.slice(0,compactFeed?1:limit).filter(f=>now-f.time<5);
  markerSpace.left=top+spacing*notices.length+25;
  markerSpace.right=(small?60:66)+recent.length*row;
  markerSpace.bottom=hc&&a.bonus==null?h-125:h-(small?212:258);
@@ -8028,6 +8042,7 @@ function hudDraw(){
  }else{
  let t=now-a.dead,playingBack=killcamActive(),helper=rescuer(a);
  let choose=canChooseRespawn(),sideSpace=choose&&w>=600?Math.min(x-130,w*.32-31):x-29;
+ let stacked=choose&&w<600,strip=stacked?139:91,heading=h-(stacked?57:65),detail=h-(stacked?25:32);
  if(helper)rescueHud(x,h-128,helper);
  else if(!playingBack&&a.down){
  let runner=incomingRescue();
@@ -8036,20 +8051,25 @@ function hudDraw(){
  let status=phase==='result'?winner.toUpperCase():opt.mode===1?(a.down?'DOWNED  •  BLEED OUT  '+timeStr(C.bleed-t):'OUT THIS ROUND'):'Redeploy in '+Math.max(0,C.respawn-t).toFixed(1)+'s';
  if(playingBack){
  let u=me.body.position.clone();u.y+=1.8*me.body.scale.y+.3;
- marker(u,'YOU',blue);
- paint(0,h-91,w,91,ink);paint(0,h-91,w*clamp(t/replay.duration,0,1),3,red);
- label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,h-65,14,red,'left');
- label(replay.who.name+'   /   '+replay.weapon,25,h-32,25,white,'left','Impact',sideSpace);
- label('[SPACE]  SKIP',w-25,h-65,15,white,'right');
- label(status,w-25,h-32,16,gold,'right','Arial Narrow',x-28)
+ // Allow a small shift above the body when the score or replay bar covers its label.
+ u.project(camera);
+ let px=x*(1+u.x),py=y*(1-u.y),scoreBottom=relay?(relay.warned||relay.winIn?118:95):emp?80:63;
+ let top=Math.abs(px-x)<130?scoreBottom+11:px>x?markerSpace.right:markerSpace.left;
+ let at=clamp(py,top,h-strip-11);
+ if(u.z>0&&u.z<1&&px>16&&px<w-16&&at>=top&&Math.abs(at-py)<28)label('YOU',px,at,14,blue);
+ paint(0,h-strip,w,strip,ink);paint(0,h-strip,w*clamp(t/replay.duration,0,1),3,red);
+ label('KILLCAM'+(replay.head?'   /   HEADSHOT':''),25,heading,14,red,'left','Arial Narrow',sideSpace);
+ label(replay.who.name+'   /   '+replay.weapon,25,detail,25,white,'left','Impact',sideSpace);
+ label('[SPACE]  SKIP',w-25,heading,15,white,'right');
+ label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }else{
- paint(0,h-91,w,91,ink);
+ paint(0,h-strip,w,strip,ink);
  let cause=replay?.who&&replay.who!==me?replay.who.name+'   /   '+replay.weapon:replay?.weapon||'Downed';
- label(a.down?'DOWNED BY':'ELIMINATION',25,h-65,14,red,'left');
- label(cause,25,h-32,25,white,'left','Impact',sideSpace);
+ label(a.down?'DOWNED BY':'ELIMINATION',25,heading,14,red,'left');
+ label(cause,25,detail,25,white,'left','Impact',sideSpace);
  let cycle=phase==='live'&&units.filter(b=>b.team===a.team&&!b.dead).length>1;
- if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,h-65,15,white,'right','Arial Narrow',sideSpace);
- label(status,w-25,h-32,16,gold,'right','Arial Narrow',sideSpace)
+ if(watch!==me)label((cycle?'[←]  [→]    ':'')+'SPECTATING   /   '+watch.name,w-25,heading,15,white,'right','Arial Narrow',sideSpace);
+ label(status,w-25,detail,16,gold,'right','Arial Narrow',sideSpace)
  }
  if(choose)nextClass(w,h)
  }
@@ -8072,15 +8092,17 @@ function hudDraw(){
  !(markerSpace.danger?.v<175)&&captionHud(x,h,pad,hc?0:m);
  if(!hideCompass&&!hc&&!a.dead&&!relay?.warned&&!relay?.winIn&&!(markerSpace.danger?.v<150))for(let j=-ticks;j<=ticks;j++){let d=Math.round(me.yaw*180/pi/15)+j,px=x+wrap(d*pi/12-me.yaw)*(small?151:178);
  let heading=((d%24)+24)%24;label(heading%3?heading*15:['N','NE','E','SE','S','SW','W','NW'][heading/3],px,relay?107:88,heading%3?11:14,heading%3?'#ddd':white)}
- let feedWidth=small?Math.min(196,x-128):269,edge=w-pad,size=small?12:14;
+ let feedWidth=compactFeed?Math.min(w-144,196):small?Math.min(196,x-128):269;
+ let edge=compactFeed?x+feedWidth/2:w-pad,size=small?12:14;
  recent.forEach((f,j)=>{
- let Y=(small?34:42)+j*row,space=feedWidth*.3;
- paint(edge-feedWidth,Y-row/2+1,feedWidth,row-2,'#10191e99');
+ let Y=compactFeed?9:(small?34:42)+j*row,space=feedWidth*.325-10;
+ let height=compactFeed?18:row-2;
+ paint(edge-feedWidth,Y-height/2,feedWidth,height,'#10191e99');
  label(f.a?.name||'WORLD',edge-feedWidth+6,Y,size,teamColor(f.a),'left','Arial Narrow',space);
  label((small?'':'▰━  ')+f.weapon+(f.head?' ⊕':''),edge-feedWidth/2,Y,size-1,white,'center','Arial Narrow',feedWidth*.35);
  label(f.b.name,edge-6,Y,size,teamColor(f.b),'right','Arial Narrow',space)
  });
- if(fps)label(fps+' FPS',edge,small?12:15,12,white,'right','Consolas');
+ if(fps)label(fps+' FPS',w-pad,small?12:15,12,white,'right','Consolas');
  notices.forEach((p,j)=>{
  label(p.s.toUpperCase(),pad,top+j*spacing,small?13:16,gold,'left','Arial Narrow',Math.min(290,x-pad-120))
  });
