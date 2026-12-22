@@ -8,7 +8,7 @@ Since `16dc5c2`, squad wipes resolve promptly, shooters get consistent chest dam
 
 ## Current priorities
 
-1. Make the creek easier to follow, check end screens after full matches and measure interruptions during rescues.
+1. Check airborne casualties, measure rescue interruptions and improve the plant and defuse animations.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -716,6 +716,12 @@ Movement and scope work help players follow one another through a fight. The nav
 
 ## 95 · Follow the pale wash
 
-On `codex/creek-bed`, a winding band of fine sediment leads under the bridges. Exposed banks, broken layers and clusters of gravel mark the climb back to road level. The field tile and the new wash share a procedurally painted 2048×512 texture. [Before](docs/creek/before.jpg) · [From the bridge](docs/creek/deck.jpg) · [Beneath it](docs/creek/bed.jpg) · [Dust storm](docs/creek/storm.jpg)
+In [#102](https://github.com/jvanschaack/dustline/pull/102), a winding band of fine sediment leads under the bridges. Exposed banks, broken layers and clusters of gravel mark the climb back to road level. The field tile and the new wash share a procedurally painted 2048×512 texture. [Before](docs/creek/before.jpg) · [From the bridge](docs/creek/deck.jpg) · [Beneath it](docs/creek/bed.jpg) · [Dust storm](docs/creek/storm.jpg)
 
 Eight matched views kept the same draw, triangle and texture counts. The larger texture adds about 5 MiB with mipmaps and took 7.6 ms to paint in one startup measurement. Soldier contrast in the deck sample changed from 113 to 111 on a 255-point scale. The art has its own random sequence. Passed 27 Node checks and 11 Chromium suites including context recovery, lighting and navigation.
+
+## 96 · Feedback on the last match
+
+On `codex/match-report`, one line in the final report pairs a personal stat with a next step. Deathmatch counts shots that hit an enemy, with each shell counted once. Cyber highlights interrupted or completed holds. Relay gives contested time or progress reaching rotations. These counters last through respawns, then reset on rematch and stay out of exported profiles.
+
+Passed 27 Node checks and 12 focused Chromium suites. Two sets of three complete scripted matches before and after had matching scores and durations. The captures below use the final camera and soldier poses. Default rosters fit at 640×360. A full 20-player list can scroll. [Before](docs/report/before.jpg) · [Deathmatch](docs/report/shots.jpg) · [Cyber](docs/report/cyber.jpg) · [Rotations](docs/report/zones.jpg) · [Staged contest](docs/report/relay.jpg)
