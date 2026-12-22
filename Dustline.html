@@ -425,7 +425,7 @@ function batch(){
  for(let {m,geo,list} of batches.values()){
  let g=geo;
  if(M[m].map&&geo===cube){g=cube.clone();let uv=g.attributes.uv;for(let i=0;i<uv.count;i++){let side=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(side<2?1.7:2),uv.getY(i)*1.4)}}
- let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
+ let o=new T.InstancedMesh(g,M[m],list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.castShadow=geo!==decking&&!['cloud','weed','straw','hill','grass','dirt','glass','shade'].includes(m);o.receiveShadow=true;o.computeBoundingSphere();scene.add(o);
  if(m==='weed'||m==='straw'){
  o.instanceMatrix.setUsage(T.DynamicDrawUsage);
  grassCells.push({mesh:o,source:o.instanceMatrix.array.slice()})
@@ -480,8 +480,73 @@ function box(m,x,y,z,w,h,d,thin=false){part(m,x,y,z,w,h,d);collider(m,x,y,z,w,h,
 // Mill Creek • layout and landmarks
 const layout=[['barn',19,-24,15,20,'red'],['farm',-21,22,15,17,'white'],['mill',-20,-25,16,19,'brick'],['depot',22,25,14,17,'stucco'],['shed',-47,-37,13,10,'tin'],['shed',46,37,12,11,'red']];
 const bridges=[0,-39],bank=z=>-2.4*clamp((10-Math.abs(z))/4,0,1),ground=(x,z)=>bridges.some(t=>Math.abs(x-t)<3.6)?0:bank(z);
+// A floor sits on the existing terrain plane. The same room boundary
+// selects the surface for footfalls, debris and bullet strikes.
+function roomSurface(p,fallback){
+ if(Math.abs(p.y)<.01)for(let b of buildings){
+ if(Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2)return b.surface
+ }
+ return fallback
+}
+const decking=new T.PlaneGeometry().rotateX(-pi/2);
+function finishFloor(type,x,z,w,d){
+ const home=type==='farm',boards=home||type==='barn',bay=type==='depot'||type==='mill';
+ const key=home?'parlor':boards?'threshing':bay?'loading':'workshop';
+ if(!M[key]){
+ let canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=canvas.height=768;
+ // Keep texture variation independent of both the layout and the match.
+ let n=529;
+ const next=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ function rect(a,b,u,v,color){c.fillStyle=color;c.fillRect(a,b,u,v)}
+ rect(0,0,768,768,boards?'#553925':'#625f57');
+ if(boards){
+ let colors=home?['#bc8856','#b78454','#b88050','#ab734b']:['#856846','#88674c','#866549','#896d53'];
+ for(let i=0;i<48;i++)for(let j=0;j<5;j++){
+ let a=i*16,b=(j-1)*192+i*64%192;
+ rect(a,b,15,191,colors[Math.floor(next()*4)]);
+ for(let t of [2,12])for(let end of [5,186])rect(a+t,b+end,1.3,1.6,'#573f2a');
+ for(let k=0;k<14;k++)rect(a+next()*15,b+next()*115,1,75*next(),next()<.5?'#fff3bd16':'#35150623')
+ }
+ }else{
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+ let a=i*128,b=j*128;
+ rect(a,b,127,127,['#9c998d','#a29e94','#a5a195','#a19f95'][Math.floor(next()*4)]);
+ rect(a,b,126,1,'#ffffff40')
+ }
+ }
+ if(home){
+ // Woven runner between the two crates.
+ for(let [pad,col] of [[0,'#59312a'],[3,'#963725'],[6,'#f4cd87'],[9,'#234849'],[19,'#daa164'],[22,'#842e22']])
+ rect(324+pad,148+pad,120-2*pad,472-2*pad,col);
+ for(let i=0;i<7;i++){
+ c.save();c.translate(384,204+i*60);c.rotate(pi/4);
+ for(let [r,col] of [[18,'#edb561'],[14,'#1f4344'],[8,'#dd9147'],[4,'#8d3b29']])rect(-r,-r,2*r,2*r,col);
+ c.restore()
+ }
+ for(let i=0;i<40;i++)for(let b of [141,620])rect(324+i*3,b,1.7,7,'#f4cf93')
+ }else if(bay){
+ for(let a of [300,463]){
+ rect(a,0,5,768,'#f5b52a');
+ for(let b of [0,680])for(let i=0;i<6;i++)rect(a+(a===300?-10:8),b+i*15,7,8,'#ffc441')
+ }
+ for(let b of [19,746])for(let a=325;a<456;a+=21)rect(a,b,13,4,'#efe4b2')
+ }
+ for(let i=0;i<38500;i++)rect(next()*768,next()*768,1+next()*2,boards?next()*7:2,i%2?'#36190020':'#fff5c61d');
+ // Baked contact shading near the walls.
+ for(let i=0;i<4;i++){
+ let g=c.createLinearGradient(0,0,0,55);
+ g.addColorStop(0,'#1b0e066b');g.addColorStop(1,'#1b0e0600');
+ rect(0,0,768,55,g);c.translate(768,0);c.rotate(pi/2)
+ }
+ let map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ M[key]=new T.MeshStandardMaterial({map,roughness:.92,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+ }
+ part(key,x,0,z,w,1,d,0,0,0,decking);
+ return boards?'wood':'cement'
+}
 function building([type,x,z,w,d,m]){
- const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d});
+ const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
  let l=side?d:w,offset=(side?w:d)/2*s;
  function segment(a,b,y,h,mat=m,solid=true,thick=.28){
@@ -501,6 +566,25 @@ function building([type,x,z,w,d,m]){
  }
  }
  segment(last,l/2,base,3.3);
+ // Extend the interior baseboard only as far as each jamb.
+ if(!level){
+ let opening=barn&&!side?2.35:1.28;
+ for(let k of [-1,1]){
+ let mid=k*(l/2+opening)/2,length=l/2-opening;
+ function rail(mat,height,size,depth){
+ let f=offset-s*(.137+depth/2);
+ part(mat,x+(side?f:mid),height,z+(side?mid:f),side?depth:length,size,side?length:depth)
+ }
+ if(type==='farm'){
+ rail('truck',.41,.82,.014);
+ rail('trim',.84,.067,.05);
+ rail('wood',.07,.14,.048)
+ }else{
+ rail(barn?'wood':'slate',.16,.32,.022);
+ if(two)rail(barn?'trim':'ochre',.32,.045,.027)
+ }
+ }
+ }
  }
  for(let t of [-1,1])segment(t*l/2-.13,t*l/2+.13,0,H,'trim',false,.41);
  segment(-l/2,l/2,H-.21,.21,'trim',false,.4);
@@ -516,6 +600,11 @@ function building([type,x,z,w,d,m]){
  for(let i=0;i<16;i++){let h=(i+1)*3.3/16;box('wood',sx,h/2,z+3-(i+.5)*.375,2.4,h,.375)}
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});part('wood',sx+1.18,2.6,z,.11,.13,6.9,.5);
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
+ for(let k of [-1,1]){
+ let ax=x+k*2.55;
+ part('dark',ax,3.04,z,1.6,.13,.53);
+ part('lamp',ax,2.965,z,1.47,.05,.42)
+ }
  if(type==='farm'){box('brick',x+w*.32,4.8,z-2,1,9.6,1);part('dark',x+w*.32,9.65,z-2,1.3,.26,1.3)}
  }
  if(type==='mill'||type==='depot'){box('cement',x,H+.08,z,w+.6,.25,d+.6);for(let k of [-1,1]){part('brick',x,H+.55,z+k*d/2,w,.84,.38);part('brick',x+k*w/2,H+.55,z,.38,.84,d)}part('tin',x+3,H+1,z,3,1.7,4)}
@@ -1271,7 +1360,7 @@ function movement(a,v,speed){
  let y=floorAt(p.x,p.z,p.y);a.vy-=C.gravity*dt;let next=p.y+a.vy*dt;
  if(next<=y){if(a.vy< -Math.sqrt(2*C.gravity*C.fall))damage(a,null,(-a.vy-12.95)*12,'Fall');a.vy=0;a.grounded=true;p.y=y}
  else {a.grounded=false;if(a.vy>0&&!clear(p.x,next,p.z,a.h))a.vy=0;else p.y=next}
- if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||'grass';sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
+ if(a.grounded&&a.speed>1&&now>a.foot){a.foot=now+clamp(2.1/a.speed,.25,.58);let m=near(p.x,p.z).find(b=>Math.abs(b.y1-p.y)<.03&&inside(p.x,p.z,b,.2))?.m||roomSurface(p,'grass');sound(m==='wood'?160:m==='tin'||m==='cement'?330:82,.087,(a.speed>6?.19:.105)*(a.kit.r ? .95 : .38),p,.76);if(a.kit.r)a.noise=now+.32}
 }
 function mantleClear(from,to,h){
  // Sweep the full standing, crouched or prone body up and then over the ledge.
@@ -1427,7 +1516,8 @@ function fire(a){
  let t=(lo+hi)*.5;
  if(o.y+ray.y*t<bank(o.z+ray.z*t))hi=t;else lo=t
  }
- p.addScaledVector(ray,lo-hitInfo.t)
+ p.addScaledVector(ray,lo-hitInfo.t);
+ hitInfo.obj.m=roomSurface(p,hitInfo.obj.m)
  }
  if(!contact&&(hitInfo.entry||hitInfo.obj)){
  let e=hitInfo.entry;
@@ -2469,7 +2559,9 @@ function interaction(a,assigned){
  let b=a.action?.name==='Revive'?a.action.target:null;
  if(!b||!canRescue(a,b)||!nearPoint(b.p)){
  b=null;
- for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
+ // Leave an active teammate's hold intact and offer the next unattended casualty.
+ for(let u of units)if(canRescue(a,u)&&nearPoint(u.p)&&(a!==me||!rescuer(u))&&
+ (!b||u.p.distanceToSquared(a.p)<b.p.distanceToSquared(a.p)))b=u
  }
  if(b)return ['Revive',b,C.revive]
  }
@@ -2489,6 +2581,7 @@ function interact(a,assigned){
  let task=interaction(a,assigned);
  if(a===me){
  actionHint=task?'[F]  '+task[0].toUpperCase():'';
+ if(task?.[0]==='Revive')actionHint+='  '+task[1].name.toUpperCase();
  if(!task&&emp?.planted&&a.team!==emp.team&&emp.p.distanceTo(a.p)<plantRadius&&inReach(a,emp.p))
  actionHint=holdingDefuse(emp.defuser)?emp.defuser.name.toUpperCase()+'  DEFUSING':'NOT ENOUGH TIME'
  }
@@ -2504,7 +2597,11 @@ function interact(a,assigned){
  if(name==='Defuse')emp.defuser=a;
  if((name==='Plant'||name==='Defuse')&&now>f.beep){sound(1060,.12,.26,a.p);f.beep=now+.37}
  if(now-f.start+1e-6>=time){
- if(name==='Revive'){target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;if(target===me){watch=me;replay=null;announce('Back in action')}}
+ if(name==='Revive'){
+ target.down=false;target.dead=0;target.hp=opt.hc?30:100;target.safe=now+1;target.streak=0;target.action=null;target.path=[];target.lastHit=-10;target.taggers={};a.revives++;a.score+=100;
+ if(a===me){actionHint='';announce('Revived '+target.name+'   +100')}
+ if(target===me){watch=me;replay=null;announce('Back in action')}
+ }
  else if(name==='Capture'){
  target.taken=true;dynamic.remove(target.o);
  let j=Math.floor(rand()*4);a.awards.push(j);
@@ -3789,7 +3886,7 @@ function empMarker(){
 }
 const markerBoxes=[],nameBoxes=[];
 const markerSpace={left:0,right:0,bottom:Infinity};
-function marker(p,text,c,objective=false){
+function marker(p,text,c,objective=false,progress=null){
  let v=p.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
  if(objective){
  let a=wrap(angle(me.p,p)-me.yaw),behind=v.z>1||v.z<0;
@@ -3801,14 +3898,16 @@ function marker(p,text,c,objective=false){
  if(Math.abs(x-innerWidth/2)<190)y=Math.max(y,relay?152:opt.hc?114:132);
  let caption=text+'  '+Math.round(dist(p,me.p))+'m';
  ctx.font='bold 14px Arial Narrow,Arial';let w=ctx.measureText(caption).width+20;
+ let half=w/2,u;
+ let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ for(let pass=0;pass<2;pass++){
  // Leave room below the map, radio calls and kill feed for off-axis objectives.
  if(x-w/2<Math.min(innerWidth/2-115,320))y=Math.max(y,markerSpace.left);
  if(x+w/2>innerWidth-Math.min(innerWidth/2-115,300))y=clamp(y,markerSpace.right,markerSpace.bottom);
  let hazard=markerSpace.danger;
  if(hazard&&Math.abs(x-hazard.u)<w/2+28&&Math.abs(y-12-hazard.v)<47)return;
  // Keep the diamond at the projected position when two captions share a sightline.
- let half=w/2,u=clamp(x,half+5,innerWidth-half-5);
- let fits=t=>t>=half&&t<=innerWidth-half&&!markerBoxes.some(b=>Math.abs(b.y-y)<26&&Math.abs(b.x-t)<b.half+half+4);
+ u=clamp(x,half+5,innerWidth-half-5);
  if(!fits(u)){
  let best=half+65;
  for(let b of markerBoxes)for(let sign of [1,-1]){
@@ -3816,9 +3915,16 @@ function marker(p,text,c,objective=false){
  if(Math.abs(t-x)<best&&fits(t)){best=Math.abs(t-x);u=t}
  }
  }
+ // A nearby objective can push the caption sideways into the interaction panel.
+ // Check both the diamond and final caption, then retry above the reticle once.
+ if(pass||!emp||!actionHint||y<=innerHeight/2+36||y>=innerHeight/2+122||
+ (Math.abs(x-innerWidth/2)>=half+140&&Math.abs(u-innerWidth/2)>=half+140))break;
+ y=Math.max(innerHeight/2-81,opt.hc?114:132)
+ }
  if(fits(u)){
  markerBoxes.push({x:u,y,half});
  paint(u-half,y-32,w,23,ink);paint(u-half,y-32,3,23,c);
+ if(progress!==null)paint(u-half,y-11,w*progress,2,c);
  label(caption,u,y-20,14,c)
  }
  if(markerBoxes.some(b=>Math.abs(b.x-x)<b.half+5&&y>b.y-42&&y<b.y-2))return;
@@ -3908,6 +4014,7 @@ function weaponHint(a,x,y){
  paint(x-82,y+12,164*left/C.frag,4,c);
  return
  }
+ if(a.action?.name==='Revive'){rescueHud(x,y,a);return}
  if(actionHint){
  if(emp?.planted&&emp.team&&emp.defuser!==me&&holdingDefuse(emp.defuser)&&emp.p.distanceTo(me.p)<plantRadius&&inReach(me,emp.p)){
  let f=emp.defuser.action;
@@ -3939,7 +4046,7 @@ function rescueHud(x,y,helper){
  let f=helper.action,elapsed=clamp(now-f.start,0,f.time);
  paint(x-136,y-22,272,44,ink);
  paint(x-121,y-4,17,5,blue);paint(x-115,y-10,5,17,blue);
- label(helper.name+' is reviving you',x-93,y-2,15,white,'left');
+ label(helper===me?'Reviving '+f.target.name:helper.name+' is reviving you',x-93,y-2,15,white,'left');
  label((f.time-elapsed).toFixed(1)+'s',x+122,y-2,16,blue,'right','Consolas');
  paint(x-136,y+18,272*elapsed/f.time,4,blue)
 }
@@ -4033,8 +4140,17 @@ function hudDraw(){
  }
  if(relay)relayHud(x,y);
  for(let b of units)if(b!==a&&(!b.dead||b.down)&&!b.team&&dist(a.p,b.p)<46&&(b.down||visible(eye(a),eye(b)))){
- let helper=rescuer(b),prefix=helper?'+ REVIVING  ':canRescue(a,b)?'+ REVIVE  '+Math.ceil(C.bleed-(now-b.dead))+'s  ':b.down?'OUT  ':'';
- marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),prefix+b.name,blue,b.down)
+ let helper=rescuer(b),caption=b.name,progress=null;
+ if(helper===me)caption='+ '+b.name;
+ else if(helper){
+ let f=helper.action;
+ progress=clamp((now-f.start)/f.time,0,1);
+ caption='+ '+helper.name+' reviving '+b.name+'  '+(f.time*(1-progress)).toFixed(1)+'s'
+ }else if(canRescue(a,b)){
+ let blocked=a.p.distanceTo(b.p)<plantRadius&&!inReach(a,b.p);
+ caption=(blocked?'+ BLOCKED  ':'+ REVIVE  ')+Math.ceil(C.bleed-(now-b.dead))+'s  '+b.name
+ }else if(b.down)caption='OUT  '+b.name;
+ marker(b.p.clone().add(V(0,b.down?1:b.h+.36,0)),caption,blue,b.down,progress)
  }
  for(let f of aircraft)if(f.kind===1&&!f.dropped&&f.owner.team===a.team)marker(f.center,'DROP',gold,true);
  for(let b of bombs)if(b.pack&&b.owner.team===a.team)marker(b.o.position,'DROP',gold,true);
@@ -4044,7 +4160,7 @@ function hudDraw(){
  let top=f.p.clone().add(V(0,.55,0));
  if(visible(eye(a),top))marker(top,'AMMO',gold)
  }
- if(a.action){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
+ if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;

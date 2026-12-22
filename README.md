@@ -38,6 +38,7 @@ Under **Conditions**, choose Day, Dusk, Overcast or Dust storm. During a [gust](
 - **Secure the case.** Follow the gold marker. Hold **F** near the EMP, then take it to the opposing data center. A normal plant takes two seconds. Before a plant, a squad loses if its last standing member falls.
 - **Defend or defuse.** An armed EMP stays live for 35 seconds, even if all attackers fall. Hold **F** for three seconds to defuse it before the deadline. Technician shortens both plant and defuse times. If a teammate is already defusing, cover them. An interruption resets progress.
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. A revive takes four uninterrupted seconds. Watch the bleed-out marker before committing. When you're down, a blue bar names the rescuer and shows their progress.
+- **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority.
 
 The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
 
@@ -95,6 +96,10 @@ Open **Create-a-Class**. Try one of five presets or select **Custom 01–05** to
 The preview reflects attachments and perks. **Falloff** marks where damage starts decreasing. Reload time assumes an empty magazine, except for the Bracken's per-shell time. Press **R** during the Lodestar or Bracken firing cycle to queue a reload.
 
 ### Squad tactics and resupply
+
+![The farmhouse firing lane between two crates, with stairs on the left and a patterned runner pointing toward the exit](docs/rooms/farm.jpg)
+
+Listen for the change from soft ground to wood in the farmhouse and [barn](docs/rooms/barn.jpg). The [mill](docs/rooms/mill.jpg) and depot have concrete floors with a yellow lane between the crates.
 
 - **Rally** lasts 14 seconds. Call from the ground or an upper floor, then cover a different angle. The counter shows arrivals. Allies still fight, revive and handle the EMP. A plant or the caller's death ends the order.
 - **Listen for danger.** Gunfire sounds muffled through walls. A passing sound warns of a near miss from an enemy bullet. A metallic ping or a wooden crack tells you where a shot landed. [Compare the surface sounds](docs/audio/impacts.mp3). For grenades, follow the directional warning and get behind solid cover. In standard play the fuse ring turns red with one second left.
