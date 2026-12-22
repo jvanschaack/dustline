@@ -1053,6 +1053,14 @@ A keyboard start, split sightlines and a runner who can finish a close game make
 
 ## 143 · Skip hidden scenery and soldiers while scoped
 
-On `codex/scope-cull`, the scope's padded screen rectangle also bounds which scenery and soldiers go to the GPU. Aim and projection stay unchanged. Shadow refreshes, sights without a mask, menu views and replays retain the full view.
+In [#151](https://github.com/jvanschaack/dustline/pull/151), the scope's padded screen rectangle also bounds which scenery and soldiers go to the GPU. Aim and projection stay unchanged. Shadow refreshes, sights without a mask, menu views and replays retain the full view.
 
 In Chrome at 960×540 on a Radeon RX 7900 XTX, three frozen 10v10 firefights submitted 79,525 → 64,983 triangles in rain, 70,392 → 55,548 facing the barn and 84,965 → 73,437 from farther down the road. Saved 1–6 draws. World RGB matched pixel for pixel. Median times with a one-pixel readback varied by up to 0.2 ms either way across repeated runs of nine alternating pairs per scene. There is no clear FPS change. Passed 27 Node checks and 19 Chromium suites including portrait, high DPI, shadow refresh, injury and zoom transitions. [Staged flank view](docs/scope-cull/flank.jpg)
+
+## 144 · Stick a charge and rip it off
+
+On `codex/moving-charge`, a live charge can stick to an opponent who crosses its path. It follows their stance and facing or falls where they go down. Teammates and protected spawns are skipped. The striped casing reuses the hand model. Tap E facing open ground to shove one off before handling a nearby frag. The original fuse and thrower remain. Hardcore shows contact even when muted, without direction or countdown. Bots can throw these charges but do not remove them.
+
+In one staged crossing the charge used to pass through the target, leaving 59 HP. It now followed them until a lethal hit at 2.2 seconds. A 14 m bot lob left 0.8 seconds at contact. A quarter-second response on level ground worked standing, crouched and prone in standard and Hardcore play at 45, 60 and 144 Hz. Review caught a lethal prone release and a sprint turn that cancelled the shove. Both are fixed. Running into the blast, throwing at a wall or reacting late can still be fatal. Passed 27 Node checks and 22 browser suites including cover, two live explosives, death and respawn. Human reaction times remain untested.
+
+[Before](docs/moving-charge/before.jpg) · [Direct hit](docs/moving-charge/after.jpg) · [Contact](docs/moving-charge/contact.jpg) · [Muted Hardcore](docs/moving-charge/hardcore.jpg) · [Scripted escape](docs/moving-charge/escape.webm)
