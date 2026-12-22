@@ -12,7 +12,7 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 ## Current priorities
 
-1. Improve reload visibility, cover beneath bridges and feedback while aiming. Monitor smoke-assisted rescue timing.
+1. Identify weapons across the lane, check their muzzle positions and make the blocked west doors usable.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
 3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
@@ -812,6 +812,36 @@ In a fixed 20-player view at 960 × 540 without shadows, the rain pass cost one 
 
 ## 108 · Read the last part of a scoped shot
 
-On `codex/settle`, four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
+In [#115](https://github.com/jvanschaack/dustline/pull/115), four amber arcs clear when the 4× finishes settling. They stay in place with reduced motion and are absent in Hardcore matches. Simultaneously pressing aim and fire used to grant the full 20% recoil reduction. Both axes now follow the fraction raised. Hipfire, fully aimed recoil, dispersion and timing stay the same.
 
 In 10,000 simulated Lodestar attempts per condition at 50 m, a shot immediately after the first scoped frame at 144 Hz hit a centered head 44.49% of the time. Waiting until 380 ms hit 100%. At 30 Hz that first response already landed after 380 ms. The cue explains the timing difference. The fully raised view matched the previous capture. Passed 27 Node tests and 12 Chromium suites, including 20–240 Hz and 2,160 sight projections. [Before](docs/settle/before.jpg) · [Settling](docs/settle/after.jpg) · [640 × 360](docs/settle/small.jpg)
+
+## 109 · Let a squad take cover below the bridge
+
+In [#116](https://github.com/jvanschaack/dustline/pull/116), Deathmatch bots can sprint behind a support when wounded or reloading. Previously their cover search used the road height even when standing on gravel underneath. The search now checks the creek bed below road level. It still rejects a dash off the deck.
+
+In 100 staged reload trials per bridge, sight breaks rose from 0 to 96 on each. Checked 88 deck dashes. In ten paired, unrendered 45 Hz matches with 6–10 per side, mixed difficulties and one idle human slot, every match reached 75 kills. The change produced five new center-bridge escapes across three matches. All five bots reached the destination and four broke sight within 1.3 seconds. No natural west underpass visits in this sample. Mean match length moved from 213 to 211 seconds. The sample cannot establish team balance. Passed 27 Node checks and 14 Chromium suites. [Exposed](docs/creek-cover/before.jpg) · [Behind the support](docs/creek-cover/after.jpg)
+
+## 110 · Read a reload from across the lane
+
+In [#117](https://github.com/jvanschaack/dustline/pull/117), a reloading soldier lifts the barrel, pulls the magazine and seats it again. The support arm follows the magazine through crouches and turns. Bracken users feed individual shells. A sniper can no longer show a scope glint while reloading. Replays use recorded reload times and keep the weapon raised between consecutive shells, including deadlines between history samples. The underlying combat timing is unchanged.
+
+Passed 27 Node checks and 16 Chromium suites. Checked 10,800 poses on both teams, including grip contact, all weapon slots, weapon changes, knife recovery and one shared magazine batch for 19 bots. [Before](docs/field-reload/before.jpg) · [Mid-reload](docs/field-reload/after.jpg) · [Seating](docs/field-reload/seat.jpg) · [Paired scripted clip](docs/field-reload/compare.webm)
+
+### Design review
+
+The new briefing and visible combat cues reward observation without adding keys. Recent tests still show two gaps. The west crossing sees little natural traffic below its deck, and every third-person gun uses the same rifle shape. Keep the existing west route. Across ten simulations, none of 44 planned west deck crossings had a tunnel route within seven extra metres. Give players a way to distinguish the sniper, shotgun and sidearm at a glance. In 36 scripted matches at standard health, none of 165 redeployments observed for three seconds took damage in that window. Keep current protection pending human feedback.
+
+## 111 · Recognize an opponent's weapon
+
+In [#118](https://github.com/jvanschaack/dustline/pull/118), the six weapons have distinct outlines on both teams. Look for the Flicker's extended magazine, Rampart belt box, long Lodestar barrel, wooden Bracken pump or a short Skiff. Reloads and replays follow the equipped weapon. The flash, smoke and tracer begin at the firing pose, with a wall check. Hit detection still starts at the eye.
+
+In a frozen 960 × 540 view of all 19 other soldiers cycling through six weapon types, the ready view rose from 113 to 123 draws and added 2,780 triangles. Chrome medians across 28 warmed redraws per case on an RX 7900 XTX changed from 1.95 to 2.20 ms ready and 1.90 to 2.00 ms with six reloading. Shared-machine timing varied. These exclude simulation. Repeated swaps reused the same batches. Passed 27 Node checks and 16 Chromium suites, including 288 muzzle alignments, a near-wall test and 10,800 reload poses.
+
+[Former Skiff](docs/silhouettes/before.jpg) · [Sidearm](docs/silhouettes/skiff.jpg) · [Sniper shot](docs/silhouettes/fire.jpg) · [Scripted comparison](docs/silhouettes/compare.webm)
+
+## 112 · Enter beside the stairs
+
+On `codex/west-door`, the farmhouse, barn, depot and mill have a west entrance beside the first step. The old doorway led into the side of the stairs. The shifted entrance has a fitted baseboard and lamp, replacing four lower windows and eight breakable panes. Sheds and upper windows keep their layout.
+
+From three metres outside, routes to the foot of the stairs went from 20–23 grid steps to 5–6. Passed 27 Node checks and all 81 browser suites using isolated pages in shared Chromium processes. An offline Chrome Relay run included a two-ally rally, stable aim after closing the map, firing, reloading and throwing. All 24 standing crossings and four upper-floor rallies passed. In eight seeded 90-second Deathmatch openings, combined scores changed from 163–156 to 156–161. That sample cannot establish balance. [Before](docs/west-door/before.jpg) · [After](docs/west-door/after.jpg) · [Steps](docs/west-door/steps.jpg) · [Scripted walk upstairs](docs/west-door/walk.webm)
