@@ -68,6 +68,7 @@ When you hold **F** at a site, the [handheld remote](docs/controller/compare.web
 - **Turn the round around.** A successful defuse gives your side the EMP, or wins the round against a wiped squad. Hold **F** for four seconds, or [three with Medic](docs/rescue-hand/medic.webm). When you stand still, your free hand lifts a [dressing pouch](docs/rescue-hand/after.jpg). If you aim or reload, follow the blue timer to check progress. Watch the bleed-out marker before committing. When you're down, [look for the approaching teammate](docs/inbound/after.jpg) and their distance. They may break off to fight. A [blue progress bar](docs/inbound/arrived.jpg) appears when they start the revive. The spectator camera favors a rescuer when it first picks a teammate. You can still switch with the arrow keys. [Compare the two views](docs/inbound/compare.webm).
 - **Split rescues.** When another teammate is already helping, hold **F** near an unattended ally. [Both timers](docs/rescue/hold.jpg) show who is helping whom. Move around cover if you see **Blocked**. Defusing takes priority. If the last attacker is a bot, it will [guard the armed EMP](docs/hold-emp/after.jpg) instead of starting a revive more than 8 m from it. A revive already underway can still finish.
 - **Watch for smoke.** A bot with a smoke grenade can [screen an exposed rescue](docs/screen/compare.webm) when it has a recent enemy report. Watch the timer over the cloud. Stray shots can still pass through.
+- **Cover your own rescue.** Bring smoke with Raider or a custom class. If you go down with it unused, press **Space** to [skip the killcam](docs/downed-smoke/skip.jpg), then **Q** to [drop it at your body](docs/downed-smoke/offer.jpg). The [1.75-second fuse](docs/downed-smoke/fuse.jpg) runs while your teammate helps. [Watch Echo complete a rescue](docs/downed-smoke/hold.webm). Move to cover once you’re back up. A frag can still hit you inside the cloud. Smoke also blocks your view and the grenade stays spent.
 
 The first setup lasts 15 seconds. Between rounds, a [five-second recap](docs/intermission/recap.jpg) shows your contributions and any side change, followed by five seconds to get ready. During setup, press **[** or **]** to change class, or pause and edit your kit. You'll start that round with the new equipment.
 
@@ -163,6 +164,7 @@ To export for an older copy, change unsupported settings first. A record still n
 | R / V | Reload / melee |
 | 1, 2 or mouse wheel | Select primary, select pistol or switch weapons |
 | G / Q | Lethal / tactical grenade. Hold to aim and release to throw. Holding a frag cooks it. |
+| Q while downed in Cyber | After the replay, drop your unused smoke where you fell. |
 | E | Tap to remove a charge on you or aim at a teammate’s charge and tap to shove it away. For a bounced enemy frag, hold to aim and release to throw it back. |
 | Y | Swap your primary at a gold-strapped pouch in Team Deathmatch or Relay. |
 | Hold F | Take the EMP, plant, defuse, revive or capture a supply crate |
@@ -259,7 +261,11 @@ Watch the other soldiers. They lower their weapon for an [overhand throw](docs/f
 
 ![A gloved hand holding a frag at the farmhouse door with 2.9 seconds on its fuse and an arc through the passage](docs/equipment/frag.jpg)
 
-The guide shows the first impact and shortens as the [frag fuse runs down](docs/throws/cooked.jpg). A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
+**Check the bounce.** Gold dots trace the throw to the first impact. Cyan diamonds show where a frag, [flashbang](docs/bank-guide/dusk.jpg) or [smoke canister](docs/bank-guide/compact.jpg) will head next. Both parts shorten as the [fuse runs down](docs/bank-guide/short.jpg). A [sticky](docs/bank-guide/sticky.jpg) stops at the wall.
+
+![A frag aimed at a concrete bridge rail with cyan diamonds showing it bouncing back to the left](docs/bank-guide/bridge.jpg)
+
+A throw can break a window. Flashbangs affect you and exposed enemies. In Hardcore they can also blind allies. **Reduce camera motion** skips the [throw animation](docs/equipment/compare.webm) and shortens the spray of debris. The **Dark flashbangs** setting also dims [explosions](docs/blasts/compare.webm) and [muzzle flashes](docs/field-flash/dim.jpg). [Compare three bursts](docs/field-flash/compare.webm) in slow motion. The right side shows normal fire, dimmed fire and a suppressed rifle. Suppressors hide the flash, but smoke and tracers can still give you away.
 
 **Watch where the flash lands.** A [blue FLASH cue](docs/turn-flash/warning.jpg) means a live flashbang is in view and close to going off. It may still fly past you. Face away from the burst to shorten the glare and ringing. [Compare the same flash](docs/turn-flash/compare.webm) with **Dark flashbangs** on. The player on the right turns before the burst. Cover and smoke can block the effect entirely. Hardcore hides the warning.
 
