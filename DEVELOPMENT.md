@@ -14,7 +14,8 @@ The first hundred cycles also reduced scenery and weapon draw calls and cut comb
 
 1. Check lobby focus, split squad sightlines at a rally and test how well nearby sound cues translate to text.
 2. Check small-team Relay travel and shutouts in human play. See [#30](https://github.com/jvanschaack/dustline/issues/30).
-3. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
+3. Check Salvage pickups around the side switch with human players. See [#146](https://github.com/jvanschaack/dustline/issues/146).
+4. Check depot pressure with human players before tuning lethality. See [#19](https://github.com/jvanschaack/dustline/issues/19).
 
 Optional browser checks use Chromium and `playwright-core` (tested with 1.66.1). Install separately, set `NODE_PATH` to that node_modules directory and run each `tests/*.playwright.cjs` with Node. These tools are only used for development.
 
@@ -1018,6 +1019,12 @@ The route choices now help players plan a flank without memorizing another key. 
 
 ## 138 · Start from the keyboard
 
-On `codex/entry-focus`, Deploy receives focus on initial load and return from play. Enter opens the first briefing, a separate press starts the match, and two Tabs reach Steel. Previously the first deployment took 15 Tabs and Steel took 17. Forward Tab now reaches Settings in seven presses instead of three. A held Enter or Space cannot activate the next screen. Mouse navigation and manual focus within the lobby are preserved.
+In [#145](https://github.com/jvanschaack/dustline/pull/145), Deploy receives focus on initial load and return from play. Enter opens the first briefing, a separate press starts the match, and two Tabs reach Steel. Previously the first deployment took 15 Tabs and Steel took 17. Forward Tab now reaches Settings in seven presses instead of three. A held Enter or Space cannot activate the next screen. Mouse navigation and manual focus within the lobby are preserved.
 
 Passed 27 Node checks and 18 Chromium suites. In Chrome 159 an offline local copy passed six browser suites, launched Steel and a 12-player match from the keyboard and returned from both pitch limits with Home. [Before](docs/entry/before.jpg) · [After](docs/entry/after.jpg)
+
+## 139 · Guard both ways
+
+On `codex/rally-watch`, two settled allies divide the approaches to a rally. Each checks 24 directions once against terrain and solid cover. The first favors the front and the second favors open ground outside the first guard's view. A remembered contact or a callout takes precedence.
+
+After real bot arrivals in 18 staged situations, the pair could see 2,660 of 3,310 quiet, unobstructed test positions in one perception check, up from 1,249. Coverage directly ahead dipped from 1,120 to 1,115 of 1,213. This measures detection opportunities, not wins. Passed 27 Node checks and 15 Chromium suites. [Before](docs/rally-watch/before.jpg) · [Under the bridge](docs/rally-watch/after.jpg) · [Barn](docs/rally-watch/barn.jpg)
