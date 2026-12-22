@@ -2103,7 +2103,8 @@ function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
  let o=mesh(dynamic,i===1?'rust':i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
- grenades.push({o,a,life:a.deaths,i,v,p:eye(a),end:Number.isFinite(end)?end:now+[C.frag,C.sticky,C.flash,1.75][i]});sound(252,.23,.2,a.p,.8)
+ o.position.copy(eye(a));
+ grenades.push({o,a,life:a.deaths,i,v,p:o.position,last:now,end:Number.isFinite(end)?end:now+grenadeFuses[i]});sound(252,.23,.2,a.p,.8)
 }
 const grenadeRadius=7;
 function blastDamage(p,b,r){
@@ -2129,7 +2130,7 @@ function grenadeThreat(){
  if(g.i>1||g.end<=now||g.end>=(threat?.end??Infinity))continue;
  if(g.a!==me&&(!opt.hc&&g.a.team===me.team||me.safe>g.end))continue;
  // Ignore a fresh throw leaving our hand, but warn about a short cook or a rebound.
- if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>0)continue;
+ if(g.a===me&&!g.stuck&&!g.bounced&&g.end-now>.5&&g.p.clone().sub(eye(me)).dot(g.v)>=0)continue;
  if(blastDamage(g.p,me,grenadeRadius))threat=g
  }
  return threat
@@ -2221,17 +2222,94 @@ function smokeModel(){
  return new T.Mesh(new T.SphereGeometry(depth?1.25:1,32,18),mat)
 }
 const screeningCloud=smokeModel();
+// Both the guide and live throws sweep the grenade body over short ballistic
+// segments. Only a live grenade can break the glass it reaches.
+const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08,creekEdges=[-10,-6,6,10];
+function grenadeStep(p,v,h,live){
+ let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
+ let t=1,n=null,r=grenadeSize;
+ // At most 35 ms per segment. The cell's .6 m padding covers both ends.
+ for(let b of near(p.x+d.x*.5,p.z+d.z*.5)){
+ let s=slab(p,d,b.x0-r,b.y0-r,b.z0-r,b.x1+r,b.y1+r,b.z1+r);
+ if(s>t)continue;
+ let x=p.x+s*d.x,y=p.y+s*d.y;
+ if(Math.abs(x-(d.x>0?b.x0-r:b.x1+r))<1e-6)n=V(-Math.sign(d.x),0,0);
+ else if(Math.abs(y-(d.y>0?b.y0-r:b.y1+r))<1e-6)n=V(0,-Math.sign(d.y),0);
+ else n=V(0,0,-Math.sign(d.z));
+ t=s
+ }
+ // A short segment can cross one creek edge and clear the ground again.
+ // Check the ballistic height at that edge before testing the remaining slope.
+ let lo=0,hi=h*t;
+ if(p.y<=r||p.y+hi*(v.y-7.5*hi)<=r){
+ if(v.z)for(let z of creekEdges){
+ let u=(z-p.z)/v.z;
+ if(u<=0||u>=hi)continue;
+ if(p.y+u*(v.y-7.5*u)<=bank(z)+r)hi=u;else lo=u;
+ break
+ }
+ if(p.y+hi*(v.y-7.5*hi)<=bank(p.z+v.z*hi)+r){
+ for(let k=0;k<14;k++){
+ let u=(lo+hi)*.5;
+ if(p.y+u*(v.y-7.5*u)>bank(p.z+v.z*u)+r)lo=u;else hi=u
+ }
+ t=hi/h;d.y=h*(v.y-7.5*hi);
+ let z=p.z+lo*v.z,slope=Math.abs(z)>6&&Math.abs(z)<10;
+ n=V(0,1,slope?-.6*Math.sign(z):0).normalize()
+ }
+ }
+ if(live&&t>0)breakAlong(p,d.clone().normalize(),t*d.length());
+ p.addScaledVector(d,t);v.y-=15*h*t;
+ if(!n)return;
+ p.addScaledVector(n,.0005);
+ return {n,left:h*(1-t)}
+}
+function moveGrenade(g){
+ // Launch and equipment run in the same tick. Never travel before release
+ // or past a cooked fuse, even at the lowest simulation rate.
+ let left=Math.min(dt,Math.min(now,g.end)-g.last);g.last=now;
+ for(let j=0;j<4&&left>0&&!g.stuck;j++){
+ let hit=grenadeStep(g.p,g.v,left,true);if(!hit)break;
+ let speed=g.v.dot(hit.n);
+ if(!g.bounced||speed< -1)sound(378,.075,.19,g.p,.8);
+ g.bounced=true;
+ // Reflect only the normal component. Keep sliding along an angled wall.
+ g.v.multiplyScalar(.57).addScaledVector(hit.n,-speed*(hit.n.y>.7?.96:1));
+ if(g.i===1||hit.n.y>.7&&g.v.length()<1.3){g.stuck=true;g.v.set(0,0,0)}
+ left=hit.left
+ }
+ // The first few centimetres are inside the first-person camera.
+ g.o.visible=g.a!==me||g.p.distanceToSquared(eye(me))>(g.bounced?.2:.65)**2
+}
+function previewThrow(){
+ let origin=eye(me),p=origin.clone(),v=throwVelocity(me),left=Math.min(throwing.end-now,grenadeFuses[throwing.i]);
+ for(let i=1;i<=36&&left>1e-6;i++){
+ let hit;
+ for(let j=0;j<2&&left>1e-6;j++){
+ let h=Math.min(.035,left);left-=h;
+ hit=grenadeStep(p,v,h,false);if(hit)break
+ }
+ let dot=arc[i]??=mesh(scene,'lamp',0,0,0,.06,.06,.06,ball);
+ dot.position.copy(p);dot.visible=p.distanceToSquared(origin)>.04;
+ if(hit)break
+ }
+}
 function equipment(){
  for(let g of grenades){
- if(!g.stuck){
- g.v.y-=15*dt;let d=g.v.clone().multiplyScalar(dt),ray=d.clone().normalize(),h=trace(g.p,ray,d.length()),p=g.p.clone().add(d);
- breakAlong(g.p,ray,h.t);
- if(h.obj||p.y<=ground(p.x,p.z)+.08){g.bounced=true;sound(378,.075,.19,p,.8);let floor=p.y<=ground(p.x,p.z)+.08;
- if(g.i===1)g.stuck=true;else{if(floor||d.y<0&&clear(p.x,p.y+.35,p.z,.1,.04)){g.v.y*=-.39;g.v.x*=.57;g.v.z*=.57}else g.v.multiplyScalar(-.43);if(g.v.length()<1.3)g.stuck=true}
- }else g.p.copy(p);g.o.position.copy(g.p)}
+ moveGrenade(g);
  if(now<g.end)continue;dynamic.remove(g.o);
  if(g.i<2)blast(g.p,g.a,grenadeRadius,g.i?'Sticky':'Frag',g.life);
- else if(g.i===2){for(let a of units)if(!a.dead&&dist(a.p,g.p)<17&&visible(g.p,eye(a))){a.blind=now+3.7*(1-dist(a.p,g.p)/19);if(a===me)sound(2820,2.7,.32)}sound(690,.29,.66,g.p,1)}
+ else if(g.i===2){
+ for(let a of units){
+ if(a.dead||a!==g.a&&(a.safe>now||a.team===g.a.team&&!opt.hc))continue;
+ let q=eye(a),d=q.distanceTo(g.p);
+ if(d<17&&visible(g.p,q)){
+ a.blind=Math.max(a.blind,now+3.7*(1-d/19));
+ if(a===me)sound(2820,2.7,.32)
+ }
+ }
+ sound(690,.29,.66,g.p,1)
+ }
  else{
  let o=screeningCloud.clone();o.position.copy(g.p);o.position.y+=1;dynamic.add(o);
  smoke.push({o,p:o.position,r:0,end:now+C.smoke})
@@ -2239,11 +2317,7 @@ function equipment(){
  }
  grenades=grenades.filter(g=>now<g.end);
  smoke=smoke.filter(f=>{if(now>=f.end){dynamic.remove(f.o);return false}f.r=4.8*clamp(Math.min(C.smoke-f.end+now,f.end-now),.04,1);f.o.scale.setScalar(f.r);return true});
- if(throwing){let o=eye(me),v=throwVelocity(me);for(let i=1;i<=36;i++){
- let t=i*.07,p=o.clone().addScaledVector(v,t);p.y-=7.5*t*t;
- if(p.y<=ground(p.x,p.z)||!clear(p.x,p.y,p.z,.04,.05))break;
- let dot=arc[i]??=mesh(scene,'lamp',0,0,0,.06,.06,.06,ball);dot.visible=true;dot.position.copy(p)
- }}
+ if(throwing)previewThrow()
 }
 // A fixed firing line gives every loadout the same seven clear sight lines.
 const plateRadius=.55,bullRadius=.18,drillSeconds=30,retryHold=.7;
