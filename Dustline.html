@@ -165,6 +165,26 @@ button.primary:focus-visible{outline:2px solid #13191a;outline-offset:-5px}
  .splits .meter i{display:none}
  .practiceTip{font-size:12px}
 }
+.courseTimes td{font-variant-numeric:tabular-nums}
+.courseTimes td:last-child{width:auto}
+@media(max-height:390px){
+ #board:has(.courseTimes){gap:4px;padding:5px 8px}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:1px;margin-bottom:1px}
+ #board:has(.courseTimes) h2{font-size:24px}
+ #board:has(.courseTimes) .report{padding-block:3px}
+ #board:has(.courseTimes) .practiceTip{padding-block:4px;line-height:1.2}
+ .courseTimes :is(th,td){padding-block:2px}
+}
+@media(max-width:760px){
+ .courseTimes td,.courseTimes th{padding-inline:3px;letter-spacing:0}
+ .courseTimes .meter i{display:none}
+}
+@media(max-width:480px){
+ #board:has(.courseTimes) .line>h2{white-space:nowrap}
+ #board:has(.courseTimes) .kicker{font-size:10px;letter-spacing:.5px;gap:6px}
+ .courseTimes tr:not(.unused) :is(th,td):nth-last-child(2){display:none}
+ #board:has(.courseTimes) .kicker:before{display:none}
+}
 .drillActions button{padding-inline:2%;letter-spacing:1px}
 .drillActions button:nth-child(2){background:#354a59;color:white}
 .drillActions kbd{margin:0;border-color:currentColor;color:inherit}
@@ -900,6 +920,36 @@ function barnLoft(x,z){
  patch('trim',.79,9.71,pi/4);
  patch('red',.45,9.69)
 }
+function millFloor(x,z){
+ // Short end decks meet the long planks on either side of the stairwell.
+ part('threshing',x+1.5,3.3,z,13,1,19,0,0,0,decking);
+ const axle=x+2.64;
+ part('slate',axle,6.32,z,.14,18.6,.14,pi/2,0,0,tube);
+ for(let s of [-1,1]){
+ part('threshing',x-6.5,3.3,z+s*6.25,6.5,1,3,0,pi/2,0,decking);
+ // Steel bents carry the line shaft above a standing jump.
+ const beam=z+s*3.135,face=z+s*9.325;
+ part('slate',x,6.49,beam,15.68,.16,.13);
+ part('dark',x,6.409,beam,15.68,.047,.35);
+ part('ochre',axle,6.32,beam,.34,.26,.27);
+ for(let t of [-1,1]){
+ part('slate',x+t*7.82,4.88,beam,.09,3.16,.32);
+ part('ochre',x+t*7.81,3.94,beam,.1,.18,.33);
+ part('slate',x+t*7.45,6.36,beam,.84,.1,.17,0,0,-t*.26)
+ }
+ for(let [m,y,h] of [['slate',3.46,.32],['ochre',3.63,.045]]){
+ part(m,x,y,face,15.7,h,.09);
+ part(m,x+s*7.825,y,z,.09,h,18.6)
+ }
+ // Belt drives sit against the brick piers between window bays.
+ part('slate',axle,4.77,face,1.8,.09,1.8,pi/2,0,0,tube);
+ part('slate',axle,6.32,face,.32,.09,.32,pi/2,0,0,tube);
+ for(let t of [-1,1])part('dark',axle+t*.466,5.8,face,.084,1.39,.112,0,0,t*.497);
+ for(let i=0;i<3;i++)part('ochre',axle,4.77,face-s*.05,1.53,.12,.03,0,0,i*pi/3);
+ part('dark',axle,4.77,face-s*.068,.38,.38,.036,0,0,pi/4);
+ part('trim',axle,4.77,face-s*.09,.18,.18,.027,0,0,pi/4)
+ }
+}
 function building([type,x,z,w,d,m]){
  const two=type!=='shed',barn=type==='barn',H=two?6.6:3.4,thin=m==='tin'||m==='red'||m==='white',roof=barn?'slate':'tin';buildings.push({x,z,w,d,surface:finishFloor(type,x,z,w,d)});
  function wall(side,s){
@@ -960,6 +1010,7 @@ function building([type,x,z,w,d,m]){
  let sx=x-w/2+1.6;
  box('wood',x+1.5,3.2,z,w-3,.2,d);for(let s of [-1,1])box('wood',sx,3.2,z+s*(d/4+1.5),3,(.2),d/2-3);
  staircase(type,sx,z);
+ if(type==='mill')millFloor(x,z);
  stairs.push({x,z,w,d,foot:V(sx,0,z+4),top:V(sx,3.3,z-4)});
  for(let s of [-1,1])part('wood',x+s*w*.28,3,z,.25,.38,d);
  for(let k of [-1,1]){
@@ -2267,10 +2318,13 @@ function queueInstance(o,matrix){
  }
  batch.setMatrixAt(batch.count++,matrix)
 }
-function prepareInstances(){
+function prepareInstances(crop){
  for(let batch of squads.values())batch.count=0;
  camera.updateMatrixWorld();
- sceneView.setFromProjectionMatrix(sceneProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ // The scope scissor is centred in the drawing buffer. Narrow the culling
+ // frustum to that rectangle without changing the camera or the shot line.
+ const projection=crop?sceneProjection.makeScale(world.width/crop.z,world.height/crop.w,1).multiply(camera.projectionMatrix):camera.projectionMatrix;
+ sceneView.setFromProjectionMatrix(sceneProjection.multiplyMatrices(projection,camera.matrixWorldInverse));
  updateScenery(sceneView);
  if(playing)for(let a of units){
  let root=a.body;if(!root.visible)continue;
@@ -4145,9 +4199,34 @@ function canReturn(g){
  !throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now&&me.blind<=now&&
  g.p.y>=me.p.y-.45&&g.p.y<=me.p.y+me.h&&dist(me.p,g.p)<=1.65
 }
-function takeFrag(){
- let g=grenadeThreat(true);
+function canStrip(g){
+ return g.host===me&&g.end>now&&!throwing&&!me.action&&!keys.KeyF&&!me.mantle&&me.knife<=now
+}
+// Free a hand instantly before trying to pick up a second explosive.
+function attachedCharge(){
+ let first=null;
+ for(let g of grenades)if(g.host===me&&g.end>now&&(!first||first.end>g.end))first=g;
+ return first
+}
+function handleExplosive(){
+ let g=attachedCharge()||grenadeThreat(true);
+ if(g?.host===me&&!canStrip(g))return;
  if(!g)return;
+ if(g.host===me){
+ // A short shove, not a second full throw. Preserve the original fuse
+ // and ownership, and never transfer the charge to another soldier.
+ me.aiming=false;cancelReload(me);
+ g.host=null;g.stuck=false;g.shed=true;g.last=now;
+ g.p.copy(me.p);g.p.y+=me.h*.64;
+ // Carry forward speed, but a quick turn must not cancel the shove.
+ let forward=dir(me.yaw);
+ g.v.copy(forward).multiplyScalar(13+Math.max(0,me.travel.dot(forward)));
+ // Lift a low release enough to keep the half-second arc on level ground.
+ g.v.y=1.8+(C.height[0]-me.h)*1.25;
+ g.o.visible=false;g.warned=false;
+ me.ready=Math.max(me.ready,now+.22);gun.userData.thrown=now;
+ sound(432,.14,.25,me.p,.8);return
+ }
  let reach=eye(me).sub(g.p),length=reach.length();
  if(length>0)breakAlong(g.p,reach.normalize(),length);
  me.aiming=false;me.safe=0;cancelReload(me);
@@ -4171,7 +4250,9 @@ function releaseGrenade(){
 function launch(a,i,v,end){
  a.safe=0;
  if(i<2)a.lethal--;else a.tactical--;
- let o=mesh(dynamic,i===1?'rust':i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
+ let o;
+ if(i===1){o=heldGear[1].clone();o.visible=true;dynamic.add(o)}
+ else o=mesh(dynamic,i===2?'steel':'olive',0,0,0,.15,.21,.15,ball);
  o.position.copy(eye(a));
  grenades.push({o,a,life:a.deaths,i,v,p:o.position,last:now,end:Number.isFinite(end)?end:now+grenadeFuses[i]});sound(252,.23,.2,a.p,.8)
 }
@@ -4295,7 +4376,7 @@ const screeningCloud=smokeModel();
 // Both the guide and live throws sweep the grenade body over short ballistic
 // segments. Only a live grenade can break the glass it reaches.
 const grenadeFuses=[C.frag,C.sticky,C.flash,1.75],grenadeSize=.08;
-function grenadeStep(p,v,h,live){
+function grenadeStep(p,v,h,live,charge){
  let d=v.clone().multiplyScalar(h);d.y-=7.5*h*h;
  let t=1,n=null,r=grenadeSize;
  // At most 35 ms per segment. The cell's .6 m padding covers both ends.
@@ -4328,19 +4409,54 @@ function grenadeStep(p,v,h,live){
  n=V(0,1,slope?-.6*Math.sign(z):0).normalize()
  }
  }
+ // The live charge uses the same body volumes as a bullet. Resolve the
+ // closest contact before breaking glass. Preview dots never reveal a body.
+ let host;
+ if(charge)for(let b of units){
+ if(b.dead||b.safe>now||b.team===charge.a.team)continue;
+ if(Math.abs(b.p.x-p.x)>Math.abs(d.x)+.4||Math.abs(b.p.z-p.z)>Math.abs(d.z)+.4)continue;
+ let hit=soldierHit(p,d,b);
+ if(hit&&hit.t<t){host=b;t=hit.t}
+ }
  if(live&&t>0)breakAlong(p,d.clone().normalize(),t*d.length());
  p.addScaledVector(d,t);v.y-=15*h*t;
+ if(host)return {host};
  if(!n)return;
  p.addScaledVector(n,.0005);
  return {n,left:h*(1-t)}
 }
+function mountCharge(g){
+ let b=g.host;
+ if(b.dead||b.deaths!==g.hostLife){
+ // A carrier who falls leaves the live charge here, even after a revive.
+ g.host=null;g.stuck=false;g.shed=true;g.o.visible=true;return
+ }
+ let normal=dir(b.yaw+g.offset),origin=b.p.clone();
+ origin.y+=b.h*g.height;
+ let gap=Math.max(0,trace(origin,normal,.42).t-.09);
+ g.p.copy(origin).addScaledVector(normal,Math.min(gap,.33));
+ g.o.quaternion.setFromUnitVectors(V(0,0,1),normal);
+ g.o.visible=b!==me
+}
 function moveGrenade(g){
+ if(g.host){mountCharge(g);g.last=now;return}
  if(throwing?.frag===g){g.p.copy(eye(me));g.last=now;return}
  // Launch and equipment run in the same tick. Never travel before release
  // or past a cooked fuse, even at the lowest simulation rate.
  let left=Math.min(dt,Math.min(now,g.end)-g.last);g.last=now;
  for(let j=0;j<4&&left>0&&!g.stuck;j++){
- let hit=grenadeStep(g.p,g.v,left,true);if(!hit)break;
+ let hit=grenadeStep(g.p,g.v,left,true,g.i===1&&!g.shed?g:null);if(!hit)break;
+ if(hit.host){
+ let b=g.host=hit.host;
+ g.hostLife=b.deaths;g.offset=angle(b.p,g.p)-b.yaw;
+ g.height=clamp((g.p.y-b.p.y)/b.h,.22,.81);
+ g.stuck=true;g.v.set(0,0,0);mountCharge(g);
+ sound(760,.16,.33,g.p,.6);
+ if(g.a===me&&!me.dead&&g.life===me.deaths)announce('Charge attached');
+ if(b===me)sound(1120,.3,.44);
+ return
+ }
+ if(g.i===1)g.o.quaternion.setFromUnitVectors(V(0,0,1),hit.n);
  let speed=g.v.dot(hit.n);
  if(!g.bounced||speed< -1)sound(378,.075,.19,g.p,.8);
  g.bounced=true;
@@ -4505,6 +4621,11 @@ function scoreTrigger(points,unlit=false){
  popup(points===150?'+150  CENTER':'+100');
  let n=drill.plates.length;
  if(drill.run){
+ if(split.hits===2){
+ // Integer hundredths keep the displayed gap consistent with both times.
+ split.clear=Math.round(100*clamp(drillSeconds+now-ends,0,drillSeconds));
+ if(drill.pace)split.delta=split.clear-drill.pace[drill.active>>1]
+ }
  if(drill.hits===n){
  drill.bonus=10*Math.floor(Math.max(0,ends-now)+1e-7);
  me.score+=drill.bonus;finishDrill()
@@ -4532,6 +4653,13 @@ function drillHud(x,y){
  let center=drill.ring.position,delta=wrap(angle(me.p,center)-me.yaw),meters=Math.round(dist(me.p,center));
  let direction=Math.abs(delta)<.22?'▲':Math.abs(delta)>2.6?'▼':delta>0?'▶':'◀';
  paint(x-117,82,234,28,ink);
+ let previous=drill.splits[stop-2];
+ if(previous&&previous.clear!=null&&drillSeconds+now-ends-previous.clear/100<2&&y>=160){
+ let {range,clear,delta}=previous;
+ let gap=delta==null?'':delta===0?'   /   EVEN':'   /   '+(Math.abs(delta)/100).toFixed(2)+'s '+(delta<0?'AHEAD':'BEHIND');
+ paint(x-117,110,234,23,ink);
+ label(range.toUpperCase()+'   '+(clear/100).toFixed(2)+'s'+gap,x,120,13,delta<0?blue:delta>0?gold:white)
+ }
  let below=stop===3&&me.p.y<-.04&&dist(me.p,center)<=courseRadius;
  label(below?'RING 3 ON THE BRIDGE':direction+'   MOVE TO RING '+stop+'   /   '+meters+' m',x,96,15,gold);
  return
@@ -4566,7 +4694,19 @@ function practiceTip(){
  if(drill.outside)return drill.outside+' shot'+(drill.outside===1?' was':'s were')+' outside the ring. Step inside before firing.';
  if(drill.hits<8)return 'Sprint to the next ring after each pair. Hold Shift and move forward.';
  if(drill.centers<8)return 'A center hit earns 50 extra points. Each full second left adds 10.';
- return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.'
+ if(drill.pace){
+ // Compare the leg itself. An early loss carries forward in the total.
+ let slow=0,index=0;
+ drill.splits.forEach(({delta},i)=>{
+ let lost=delta-(i?drill.splits[i-1].delta:0);
+ if(lost>slow){slow=lost;index=i}
+ });
+ if(slow>=15){
+ let leg=(index?drill.splits[index-1].range+' to ':'')+drill.splits[index].range;
+ return leg+' took '+(slow/100).toFixed(2)+'s longer.'+(index?' Sprint after the second hit.':' Turn to plate two sooner.')
+ }
+ }
+ return 'Eight center hits. Save time by sprinting as soon as you hit the second plate.';
  }
  let misses=drill.shots-drill.hits;
  if(drill.unlit&&drill.unlit*2>=misses)
@@ -4631,13 +4771,22 @@ function aimReview(){
 }
 function drillReport(){
  let plot=drill.group.length>0;
- let rows=drill.splits.map(({range,shots,hits,centers})=>{
- if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="4">No shots</td></tr>';
+ let timing=drill.run?'<th>Time</th>'+(drill.pace?'<th>Vs last</th>':''):'';
+ let rows=drill.splits.map(({range,shots,hits,centers,clear,delta})=>{
+ if(!shots)return '<tr class="unused"><td>'+range+'</td><td colspan="'+(drill.pace?6:drill.run?5:4)+'">No shots</td></tr>';
  let pct=Math.round(100*hits/shots);
- return '<tr><td>'+range+'</td><td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
+ let times='';
+ if(drill.run){
+ times='<td>'+(clear==null?'—':(clear/100).toFixed(2)+'s')+'</td>';
+ if(drill.pace){
+ let gap=delta==null?'—':delta===0?'Even':(delta<0?'−':'+')+(Math.abs(delta)/100).toFixed(2)+'s';
+ times+='<td style="color:'+(delta<0?blue:delta>0?gold:white)+'">'+gap+'</td>'
+ }
+ }
+ return '<tr><td>'+range+'</td>'+times+'<td>'+hits+' / '+shots+'</td><td>'+centers+'</td><td>'+(shots-hits)+
  '</td><td><div class="meter"><i style="--accuracy:'+pct+'%"></i><b>'+pct+'%</b></div></td></tr>'
  });
- return (plot?'<div class="rangeReview">':'')+'<table class="splits" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th><th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
+ return (plot?'<div class="rangeReview">':'')+'<table class="splits'+(drill.run?' courseTimes':'')+'" aria-label="'+(drill.run?'Shots by firing ring':'Shots by gold plate distance')+'"><thead><tr><th>'+(drill.run?'Ring':'Range')+'</th>'+timing+'<th>Hits</th><th>Centers</th><th>Misses</th><th>Accuracy</th></tr></thead><tbody>'+
  rows.join('')+'</tbody></table>'+(plot?aimReview()+'</div>':'')+'<div class="practiceTip"><strong>Next run</strong>'+practiceTip()+'</div>'
 }
 function finishDrill(){
@@ -5084,7 +5233,10 @@ function newRound(){
 }
 function start(practice=false,opening=1,testSlot){
  openingSide=practice?1:opening;
- drill=practice?{testSlot,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
+ // A retry races the last eight-plate finish. Timeouts and restarts
+ // keep that pace until the player leaves the course.
+ let pace=practice==='run'&&drill?.run?(drill.hits===8?drill.splits.map(s=>s.clear):drill.pace):null;
+ drill=practice?{testSlot,pace,run:practice==='run',moving:practice==='swing',shots:0,hits:0,centers:0,plates:[]}:null;
  lastShift=-9;aim=weaponBob=sway=0;
  units=[];me=null;now=.001;clock=0;score=[0,0];round=0;finished=false;playing=true;winner='';
  let bots=drill?0:opt.allies+opt.enemies;
@@ -6445,7 +6597,7 @@ function help(deploying){
 function showControls(deploying){
  $('overlay').setAttribute('aria-label','Controls');
  let list=[['W A S D','Move'],['Mouse','Look'],['Space','Jump / mantle / skip killcam'],['Shift ×2','Tactical sprint'],['Shift','Sprint / steady scope'],['C','Crouch / slide in sprint'],['Z','Prone'],['LMB / RMB','Fire / aim'],['R','Reload'],['1 / 2 / Wheel','Swap weapons'],['Hold G / Q','Lethal (cook frag) / tactical'],['V','Melee'],['Hold F','Interact / plant / defuse / revive'],['3 / 4 / 5 / 6','Streaks / 6 for bonus'],['Tab / Esc','Scoreboard / menu']];
- list.push(['E','Grab frag · release to return'],['Hold M','Field map · point and tap T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
+ list.push(['E','Return frag / rip off charge'],['Hold M','Map · wheel for floor · T to rally'],['T','Rally allies here / cancel'],['B / Middle','Call out enemy in sights'],['← / →','Spectate previous / next ally'],['P / Home','Lock mouse / level view'],['Hold X','Reposition free mouse']);
  $('overlay').innerHTML='<div class="panel"><div class="kicker">Field guide &nbsp; / &nbsp; Mill Creek</div><h2>Controls</h2><div class="grid">'+guideKeys(list)+'</div>'+primary(deploying?'Start match':'Back',deploying?'enterMatch()':"hideHelp()")+'</div>'
  $('overlay').querySelector('.primary').focus()
 }
@@ -6740,7 +6892,7 @@ onkeydown=e=>{
  if(drill&&k==='KeyM'){switchPlates();return}
  if(drill&&!['KeyR','Digit1','Digit2'].includes(k)&&!(drill.run&&['Space','ShiftLeft','ShiftRight','KeyC','KeyZ','ControlLeft'].includes(k)))return;
  if(k==='Space')jump();
- if(k==='KeyE'&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey)takeFrag();
+ if(k==='KeyE'&&!tab&&!e.ctrlKey&&!e.altKey&&!e.metaKey)handleExplosive();
  if(k==='KeyT')callSquad();
  if(k.startsWith('Shift')&&!wantsAim()){if(now-lastShift<.31&&(!me.tac||now>me.tac+1))me.tac=now+C.tacTime;lastShift=now}
  if(k==='KeyC'||k==='ControlLeft')changeStance(1);
@@ -7259,6 +7411,7 @@ function squadNames(scoping){
  }
 }
 function warningPosition(g,x,y,returning){
+ if(g.host===me)return {u:x-Math.min(108,x-30),v:y+47,angleTo:0};
  let angleTo=wrap(angle(me.p,g.p)-me.yaw),r=clamp(y*.34,94,135);
  let u=x+Math.sin(angleTo)*r,v=y-Math.cos(angleTo)*r;
  if(v>y+42&&Math.abs(u-x)<126&&me.action)v=Math.max(v,y+113);
@@ -7270,10 +7423,15 @@ function grenadeWarning(g,{u,v,angleTo}){
  let left=g.end-now,c=left<=1?red:gold;
  circle(u,v,20,'#10181ef2');
  ctx.save();ctx.translate(u,v);ctx.rotate(angleTo);
- ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(8,-22);ctx.lineTo(-8,-22);ctx.fill();
+ if(g.host!==me){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(8,-22);ctx.lineTo(-8,-22);ctx.fill()}
  ctx.restore();
  ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();
  ctx.arc(u,v,17,-pi/2,-pi/2+TAU*clamp(left/(g.i?C.sticky:C.frag),0,1));ctx.stroke();
+ if(g.i===1){
+ paint(u-9,v-10,18,20,'#b34a28');paint(u-9,v-5,18,10,'#232a2c');
+ for(let x of [-5,0,5])line(u+x-1,v+3,u+x+1,v-3,gold,2);
+ return
+ }
  // Grenade silhouette stays upright while the outer pointer tracks the threat.
  circle(u,v+3,7,white);paint(u-3,v-7,6,5,white);
  line(u-4,v-8,u+5,v-8,white,2);line(u+5,v-8,u+10,v,white,2)
@@ -7284,11 +7442,16 @@ const scopeRadius=h=>h*.438;
 function scopeVisible(){
  return !paused&&!me.dead&&scoped(me)&&ads>.88&&!(emp&&(phase==='warm'||phase==='result'))
 }
-function drawThroughScope(){
+const scopeRect=new T.Vector4();
+function scopeCrop(){
+ if(!scopeVisible()||renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)return null;
  let r=scopeRadius(hud.height)+2;
  let x=Math.max(0,Math.floor(world.width*(.5-r/hud.width)));
  let y=Math.max(0,Math.floor(world.height*(.5-r/hud.height)));
- renderer.setScissor(x,y,world.width-2*x,world.height-2*y);
+ return scopeRect.set(x,y,world.width-2*x,world.height-2*y)
+}
+function drawThroughScope(crop){
+ renderer.setScissor(crop);
  renderer.setScissorTest(true);
  try{renderer.render(scene,camera)}
  finally{renderer.setScissorTest(false)}
@@ -7561,7 +7724,9 @@ function hudDraw(){
  markerSpace.bottom=hc&&a.bonus==null?h-125:h-(small?212:258);
  let threat=!a.dead&&phase==='live'&&grenadeThreat();
  let danger=threat&&!hc&&!targetingActive()&&!tab;
- let nearby=danger&&(canReturn(threat)?threat:grenadeThreat(true));
+ // Direct contact is felt even in Hardcore. Keep the timer and direction hidden there.
+ let stuck=!a.dead&&phase==='live'&&!targetingActive()&&!tab&&attachedCharge();
+ let nearby=stuck||danger&&(canReturn(threat)?threat:grenadeThreat(true));
  markerSpace.danger=danger?warningPosition(threat,x,y,nearby):null;
  ctx.clearRect(0,0,w,h);
  if(phase==='warm'||emp&&phase==='result'&&!killcamActive()){
@@ -7629,7 +7794,11 @@ function hudDraw(){
  if(a.action&&(a.action.name!=='Revive'||throwing?.i===0)){paint(x-103,y+84,206,6,ink);paint(x-103,y+84,206*clamp((now-a.action.start)/a.action.time,0,1),6,gold)}
  if(nearby){
  paint(x-88,y+33,176,28,ink);
- label('[E]  THROW BACK   '+(nearby.end-now).toFixed(1)+'s',x,y+47,15,nearby.end-now<=1?red:gold)
+ let hint=stuck?(canStrip(stuck)?'[E]  RIP OFF':'STUCK'):'[E]  THROW BACK';
+ if(hc&&hint!=='STUCK')hint='STUCK   '+hint;
+ if(!hc)hint+='   '+(nearby.end-now).toFixed(1)+'s';
+ label(hint,x,y+47,15,nearby.end-now<=1?red:gold);
+ if(throwing?.i===0)weaponHint(a,x,y+80)
  }else weaponHint(a,x,y+64);
  // Keep nearby teammates identifiable even as several scoring notices arrive.
  let compact=small&&!drill;
@@ -7920,7 +8089,8 @@ function loop(ms){
  if(!(scoped(me)&&ads>.88))viewModel();
  requestAnimationFrame(loop);return
  }
- prepareInstances();flushEffects();sky.position.copy(camera.position);renderer.clear();
+ const crop=scopeCrop();
+ prepareInstances(crop);flushEffects();sky.position.copy(camera.position);renderer.clear();
  if(killcamActive()){
  // Keep current projectiles and smoke out of the historical view. The simulation continues.
  let hidden=[...grenades,...aircraft,...bombs,...packages,...pouches,...smoke].map(f=>f.o);
@@ -7929,7 +8099,7 @@ function loop(ms){
  for(let o of hidden)o.visible=false;
  renderer.render(scene,camera);
  for(let o of hidden)o.visible=true
- }else if(scopeVisible()&&!(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate))drawThroughScope();
+ }else if(crop)drawThroughScope(crop);
  else renderer.render(scene,camera);
  if(!paused){
  if(!me.dead&&!(scoped(me)&&ads>.88)){viewModel();renderer.clearDepth();renderer.render(hands,handCam)}

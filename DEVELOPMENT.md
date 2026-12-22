@@ -1043,10 +1043,36 @@ In a 30-second scripted 12-player Relay run, 60 samples of positions, kills, hea
 
 ## 142 · Leave a crate for the winning radio
 
-On `codex/radio-first`, a Salvage runner can give up a crate hold for an assigned radio that could settle the match sooner, or to score before the radio expires, sides switch or time runs out. The estimate uses straight-line distance and can miss detours. Combat, deliberate rallies and manual F captures retain priority. With no primary ammo, guidance now distinguishes scoring radios, supplies, inbound flights, available drop keys and melee. A blue save does not replenish a gun.
+In [#150](https://github.com/jvanschaack/dustline/pull/150), a Salvage runner can give up a crate hold for an assigned radio that could settle the match sooner, or to score before the radio expires, sides switch or time runs out. The estimate uses straight-line distance and can miss detours. Combat, deliberate rallies and manual F captures retain priority. With no primary ammo, guidance now distinguishes scoring radios, supplies, inbound flights, available drop keys and melee. A blue save does not replenish a gun.
 
 Staged 24–24 finishes varied approach, final shot versus spare ammo, distance and time left. With a landed crate the bot went from 0/16 wins to 16/16, reaching the radio in 1.05–1.43 seconds. Without a crate both versions won 16/16. These are scripted cases with one seed. Passed 27 Node checks and 16 Chromium suites. [Before](docs/radio-first/before.jpg) · [After](docs/radio-first/after.jpg) · [Empty weapon](docs/radio-first/ready.jpg)
 
 ### Design review
 
 A keyboard start, split sightlines and a runner who can finish a close game make a squad easier to direct. The loft now has a clear landmark. Optional captions help players follow a fight with the sound down, but every added label competes with the shot. Keep the next equipment interaction on E and test it muted and prone before changing the loadouts. Check scoped rendering in crowded lanes and the usefulness of the end screen after an objective win. Human matches still need to settle pacing and balance.
+
+## 143 · Skip hidden scenery and soldiers while scoped
+
+In [#151](https://github.com/jvanschaack/dustline/pull/151), the scope's padded screen rectangle also bounds which scenery and soldiers go to the GPU. Aim and projection stay unchanged. Shadow refreshes, sights without a mask, menu views and replays retain the full view.
+
+In Chrome at 960×540 on a Radeon RX 7900 XTX, three frozen 10v10 firefights submitted 79,525 → 64,983 triangles in rain, 70,392 → 55,548 facing the barn and 84,965 → 73,437 from farther down the road. Saved 1–6 draws. World RGB matched pixel for pixel. Median times with a one-pixel readback varied by up to 0.2 ms either way across repeated runs of nine alternating pairs per scene. There is no clear FPS change. Passed 27 Node checks and 19 Chromium suites including portrait, high DPI, shadow refresh, injury and zoom transitions. [Staged flank view](docs/scope-cull/flank.jpg)
+
+## 144 · Stick a charge and rip it off
+
+In [#152](https://github.com/jvanschaack/dustline/pull/152), a live charge can stick to an opponent who crosses its path. It follows their stance and facing or falls where they go down. Teammates and protected spawns are skipped. The striped casing reuses the hand model. Tap E facing open ground to shove one off before handling a nearby frag. The original fuse and thrower remain. Hardcore shows contact even when muted, without direction or countdown. Bots can throw these charges but do not remove them.
+
+In one staged crossing the charge used to pass through the target, leaving 59 HP. It now followed them until a lethal hit at 2.2 seconds. A 14 m bot lob left 0.8 seconds at contact. A quarter-second response on level ground worked standing, crouched and prone in standard and Hardcore play at 45, 60 and 144 Hz. Review caught a lethal prone release and a sprint turn that cancelled the shove. Both are fixed. Running into the blast, throwing at a wall or reacting late can still be fatal. Passed 27 Node checks and 22 browser suites including cover, two live explosives, death and respawn. Human reaction times remain untested.
+
+[Before](docs/moving-charge/before.jpg) · [Direct hit](docs/moving-charge/after.jpg) · [Contact](docs/moving-charge/contact.jpg) · [Muted Hardcore](docs/moving-charge/hardcore.jpg) · [Scripted escape](docs/moving-charge/escape.webm)
+
+## 145 · Race the last finish
+
+In [#153](https://github.com/jvanschaack/dustline/pull/153), Creek run measures cumulative time to the second hit in each ring. Finish all eight and retry to see your lead or deficit between rings. The report also identifies a slower leg after eight center hits. Timeouts and early retries keep the last complete comparison until you leave the course. No profile fields or scoring changes. A short-screen layout keeps the result and actions visible together.
+
+A scripted pair of runs finished in 9.20 and 8.88 seconds for 1,400 and 1,410 points, unchanged from the baseline. The second was 0.15 ahead at Road and 0.25 behind at Truck. The tip correctly found a 0.40-second loss on that leg. Passed 27 Node checks and 14 browser suites including first-shot misses, ties, eight layouts and repeated restarts. [Before](docs/pace/before.jpg) · [Live gap](docs/pace/moving.jpg) · [Report](docs/pace/after.jpg) · [320×300](docs/pace/compact.jpg)
+
+## 146 · Recognize the Mill from upstairs
+
+On `codex/mill-interior`, steel supports and an overhead shaft connect two static belt drives at the Mill. The plank deck fits around the stairwell. All details use existing materials and geometry. The Depot stays distinct.
+
+Twelve matched daylight and dusk views averaged 0.33 more draws and 411 more triangles. Scenery batches stayed at 43, with no new textures. Matched exterior, Depot and overwatch images were identical. All 889 colliders, 14,161 navigation cells and 184 panes matched. The climb and turn kept the same positions and health at 94 samples. Passed 27 Node checks and 15 Chromium suites. [Before](docs/mill-interior/before.jpg) · [After](docs/mill-interior/after.jpg) · [Dusk](docs/mill-interior/drive.jpg) · [Matched climb](docs/mill-interior/compare.webm)
