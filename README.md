@@ -264,7 +264,7 @@ The guide shows the first impact and shortens as the [frag fuse runs down](docs/
 
 ![Flint and Echo beside a supply crate with the prompt to resupply both allies](docs/team-supply/hold.jpg)
 
-- **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak.
+- **Use your streaks.** Recon UAV costs 3 kills, Supply drop 5, Airstrike 7 and Gunship 11. On the strike map, move the pointer to preview the pass, press **R** to rotate, then left-click to commit or right-click to cancel. Air support kills do not extend your streak. When you hear [jets passing overhead](docs/strike-audio/mix.mp3), move under cover before the bombs land. The [Jets caption](docs/strike-audio/caption.jpg) follows the sound of the formation. It doesn’t mark the impact point.
 - **Shoot down a gunship.** Fire from cover while it engages a teammate. Aim at the cabin or tail. Bullets pass between the spinning blades. Look for [dark engine smoke](docs/exhaust/after.jpg) as damage builds. Outside Hardcore, a hit briefly shows [remaining hull](docs/counter/hull.jpg) while you keep it in sight. The [finishing shot](docs/counter/down.jpg) earns 100 personal points and leaves team kills and streaks unchanged. [Watch a scripted Rampart burst](docs/exhaust/burst.webm).
 
 ## Creek run
